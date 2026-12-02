@@ -1,0 +1,311 @@
+{
+  "items": [
+    {
+      "id": "skin_recruit",
+      "name": "Ember Sovereign King",
+      "description": "Hand-painted royal crimson tunic, iron breastplate, and crown of the Ember Kingdom. Included free for every commander.",
+      "category": "character_skin",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "char_recruit_torso",
+      "previewColor": "#c94032",
+      "skinTheme": "recruit"
+    },
+    {
+      "id": "skin_cyber_vanguard",
+      "name": "Royal Mechanist King",
+      "description": "Sapphire-gilded royal regalia forged by the Citadel Artificers with luminous arcane trim. Purely cosmetic.",
+      "category": "character_skin",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 450,
+      "assetId": "char_cyber_vanguard_torso",
+      "featured": true,
+      "previewColor": "#2563eb",
+      "skinTheme": "cyber_vanguard"
+    },
+    {
+      "id": "skin_volcanic_raider",
+      "name": "Obsidian Warlord King",
+      "description": "Scorched siege-iron mantle and blazing royal ember crest forged in the Ember Bastion. Purely cosmetic.",
+      "category": "character_skin",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 650,
+      "assetId": "char_volcanic_raider_torso",
+      "featured": true,
+      "previewColor": "#ea580c",
+      "skinTheme": "volcanic_raider"
+    },
+    {
+      "id": "skin_frost_knight",
+      "name": "Ivory Citadel King",
+      "description": "Hand-painted Ivory Kingdom regalia with silvered battle crown and azure royal cloak. Purely cosmetic.",
+      "category": "character_skin",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 1200,
+      "assetId": "char_frost_knight_torso",
+      "featured": true,
+      "previewColor": "#38bdf8",
+      "skinTheme": "frost_knight"
+    },
+    {
+      "id": "wskin_standard",
+      "name": "Standard Issue Finish",
+      "description": "Brushed steel arsenal finish for all ballistic launchers.",
+      "category": "weapon_skin",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "weapon_mortar",
+      "previewColor": "#94a3b8"
+    },
+    {
+      "id": "wskin_neon_pulse",
+      "name": "Neon Pulse Arsenal",
+      "description": "Cyan photonic trim and glowing barrel coils across your weapon rack.",
+      "category": "weapon_skin",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 320,
+      "assetId": "wskin_neon_pulse",
+      "featured": true,
+      "previewColor": "#22d3ee"
+    },
+    {
+      "id": "wskin_molten_core",
+      "name": "Molten Core Arsenal",
+      "description": "Superheated volcanic ironwork with slag-orange cooling vents.",
+      "category": "weapon_skin",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 500,
+      "assetId": "wskin_molten_core",
+      "previewColor": "#ef4444"
+    },
+    {
+      "id": "wskin_glacial_prism",
+      "name": "Glacial Prism Arsenal",
+      "description": "Frosted silver receivers etched with permafrost runes.",
+      "category": "weapon_skin",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 900,
+      "assetId": "wskin_glacial_prism",
+      "previewColor": "#7dd3fc"
+    },
+    {
+      "id": "wskin_gilded_royal",
+      "name": "Gilded Royal Arsenal",
+      "description": "Championship gold engraving celebrating precision artillery aces.",
+      "category": "weapon_skin",
+      "rarity": "epic",
+      "currency": "gold",
+      "price": 1600,
+      "assetId": "wskin_gilded_royal",
+      "previewColor": "#facc15"
+    },
+    {
+      "id": "trail_standard",
+      "name": "Classic Smoke Ribbon",
+      "description": "Clean ballistic propellant trail.",
+      "category": "trail",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "ui_trail_standard",
+      "previewColor": "#cbd5e1"
+    },
+    {
+      "id": "trail_plasma_arc",
+      "name": "Plasma Arc Ribbon",
+      "description": "Crackling cyan ionization stream following every shot.",
+      "category": "trail",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 600,
+      "assetId": "ui_trail_plasma",
+      "previewColor": "#06b6d4"
+    },
+    {
+      "id": "trail_solar_flare",
+      "name": "Solar Flare Comet",
+      "description": "Trailing embers and radiant corona sparks.",
+      "category": "trail",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 240,
+      "assetId": "ui_trail_solar",
+      "featured": true,
+      "previewColor": "#fb923c"
+    },
+    {
+      "id": "trail_aurora_prism",
+      "name": "Aurora Starlight",
+      "description": "Shifting emerald and violet stardust trail.",
+      "category": "trail",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 380,
+      "assetId": "ui_trail_aurora",
+      "previewColor": "#a855f7"
+    },
+    {
+      "id": "exp_standard",
+      "name": "Ordnance Detonation",
+      "description": "Classic 5-stage high-explosive blast.",
+      "category": "explosion",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "ui_exp_standard",
+      "previewColor": "#f97316"
+    },
+    {
+      "id": "exp_cyber_nova",
+      "name": "Cyber Nova Burst",
+      "description": "Holographic grid shockwave and cyan plasma petals.",
+      "category": "explosion",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 300,
+      "assetId": "ui_exp_cyber",
+      "featured": true,
+      "previewColor": "#22d3ee"
+    },
+    {
+      "id": "exp_frost_shatter",
+      "name": "Glacial Shatter Bloom",
+      "description": "Crystalline snowflake ring and sapphire ice burst.",
+      "category": "explosion",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 750,
+      "assetId": "ui_exp_frost",
+      "previewColor": "#38bdf8"
+    },
+    {
+      "id": "exp_supernova_gold",
+      "name": "Imperial Supernova",
+      "description": "Golden sunburst shockwave and royal confetti sparks.",
+      "category": "explosion",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 450,
+      "assetId": "ui_exp_gold",
+      "previewColor": "#fbbf24"
+    },
+    {
+      "id": "emote_gg",
+      "name": "GG Salute Sticker",
+      "description": "Respectful mid-match salute bubble.",
+      "category": "emote",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "emote_gg",
+      "previewColor": "#22c55e"
+    },
+    {
+      "id": "emote_boom",
+      "name": "BOOM! Sticker",
+      "description": "Celebrate huge crater shots with comic flair.",
+      "category": "emote",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 350,
+      "assetId": "emote_boom",
+      "previewColor": "#ef4444"
+    },
+    {
+      "id": "emote_crown",
+      "name": "Artillery Crown Sticker",
+      "description": "Flash the royal crown after a 65-degree wind snipe.",
+      "category": "emote",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 150,
+      "assetId": "emote_crown",
+      "previewColor": "#facc15"
+    },
+    {
+      "id": "emote_freeze",
+      "name": "Chill Out Sticker",
+      "description": "Playful icy sticker for clutch freeze combos.",
+      "category": "emote",
+      "rarity": "rare",
+      "currency": "gold",
+      "price": 400,
+      "assetId": "emote_freeze",
+      "previewColor": "#38bdf8"
+    },
+    {
+      "id": "banner_standard",
+      "name": "Fortress Standard Banner",
+      "description": "Clean steel knockout callout banner.",
+      "category": "kill_banner",
+      "rarity": "common",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "ui_rarity_common",
+      "previewColor": "#64748b"
+    },
+    {
+      "id": "banner_inferno",
+      "name": "Inferno Ace Banner",
+      "description": "Blazing molten crest displayed on every elimination.",
+      "category": "kill_banner",
+      "rarity": "epic",
+      "currency": "gold",
+      "price": 850,
+      "assetId": "ui_rarity_epic",
+      "previewColor": "#f97316"
+    },
+    {
+      "id": "banner_celestial",
+      "name": "Celestial Sovereign Banner",
+      "description": "Prismatic gold-and-violet emblem for legendary artillery commanders.",
+      "category": "kill_banner",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 350,
+      "assetId": "ui_rarity_legendary",
+      "previewColor": "#eab308"
+    }
+  ],
+  "gemBundles": [
+    {
+      "id": "gems_pouch",
+      "name": "Scout Gem Pouch",
+      "gems": 300,
+      "bonusGems": 0,
+      "priceUsd": 2.99
+    },
+    {
+      "id": "gems_satchel",
+      "name": "Artillery Satchel",
+      "gems": 750,
+      "bonusGems": 100,
+      "priceUsd": 6.99,
+      "badge": "POPULAR"
+    },
+    {
+      "id": "gems_chest",
+      "name": "Citadel Vault",
+      "gems": 1800,
+      "bonusGems": 350,
+      "priceUsd": 14.99,
+      "badge": "BEST VALUE"
+    },
+    {
+      "id": "gems_sovereign",
+      "name": "Commander Hoard",
+      "gems": 4000,
+      "bonusGems": 1000,
+      "priceUsd": 29.99,
+      "badge": "+25% BONUS"
+    }
+  ]
+}

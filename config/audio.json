@@ -1,0 +1,25 @@
+{
+  "maxVoices": 16,
+  "defaultVolumes": {
+    "master": 0.85,
+    "sfx": 0.9,
+    "ambience": 0.45,
+    "music": 0.55,
+    "ui": 0.75
+  },
+  "compressor": {
+    "threshold": -12,
+    "knee": 18,
+    "ratio": 6,
+    "attack": 0.004,
+    "release": 0.16
+  },
+  "bgmTempos": {
+    "sky": 112,
+    "citadel": 106,
+    "cavern": 118,
+    "canyon": 114,
+    "fortress": 110,
+    "intenseMultiplier": 1.22
+  }
+}

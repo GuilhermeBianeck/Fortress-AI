@@ -1,0 +1,1338 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-02T08:47:23.945Z",
+  "assets": [
+    {
+      "id": "char_recruit_head",
+      "path": "visuals/characters/char_recruit_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_face_neutral",
+      "path": "visuals/characters/char_recruit_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_face_aim",
+      "path": "visuals/characters/char_recruit_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_face_shocked",
+      "path": "visuals/characters/char_recruit_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_face_victory",
+      "path": "visuals/characters/char_recruit_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_face_lowhp",
+      "path": "visuals/characters/char_recruit_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_torso",
+      "path": "visuals/characters/char_recruit_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_arm_front",
+      "path": "visuals/characters/char_recruit_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_arm_back",
+      "path": "visuals/characters/char_recruit_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_leg_front",
+      "path": "visuals/characters/char_recruit_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_leg_back",
+      "path": "visuals/characters/char_recruit_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_cape",
+      "path": "visuals/characters/char_recruit_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_recruit_hat",
+      "path": "visuals/characters/char_recruit_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_head",
+      "path": "visuals/characters/char_cyber_vanguard_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_face_neutral",
+      "path": "visuals/characters/char_cyber_vanguard_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_face_aim",
+      "path": "visuals/characters/char_cyber_vanguard_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_face_shocked",
+      "path": "visuals/characters/char_cyber_vanguard_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_face_victory",
+      "path": "visuals/characters/char_cyber_vanguard_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_face_lowhp",
+      "path": "visuals/characters/char_cyber_vanguard_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_torso",
+      "path": "visuals/characters/char_cyber_vanguard_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_arm_front",
+      "path": "visuals/characters/char_cyber_vanguard_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_arm_back",
+      "path": "visuals/characters/char_cyber_vanguard_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_leg_front",
+      "path": "visuals/characters/char_cyber_vanguard_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_leg_back",
+      "path": "visuals/characters/char_cyber_vanguard_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_cape",
+      "path": "visuals/characters/char_cyber_vanguard_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_cyber_vanguard_hat",
+      "path": "visuals/characters/char_cyber_vanguard_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_head",
+      "path": "visuals/characters/char_volcanic_raider_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_face_neutral",
+      "path": "visuals/characters/char_volcanic_raider_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_face_aim",
+      "path": "visuals/characters/char_volcanic_raider_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_face_shocked",
+      "path": "visuals/characters/char_volcanic_raider_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_face_victory",
+      "path": "visuals/characters/char_volcanic_raider_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_face_lowhp",
+      "path": "visuals/characters/char_volcanic_raider_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_torso",
+      "path": "visuals/characters/char_volcanic_raider_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_arm_front",
+      "path": "visuals/characters/char_volcanic_raider_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_arm_back",
+      "path": "visuals/characters/char_volcanic_raider_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_leg_front",
+      "path": "visuals/characters/char_volcanic_raider_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_leg_back",
+      "path": "visuals/characters/char_volcanic_raider_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_cape",
+      "path": "visuals/characters/char_volcanic_raider_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_volcanic_raider_hat",
+      "path": "visuals/characters/char_volcanic_raider_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_head",
+      "path": "visuals/characters/char_frost_knight_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_face_neutral",
+      "path": "visuals/characters/char_frost_knight_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_face_aim",
+      "path": "visuals/characters/char_frost_knight_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_face_shocked",
+      "path": "visuals/characters/char_frost_knight_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_face_victory",
+      "path": "visuals/characters/char_frost_knight_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_face_lowhp",
+      "path": "visuals/characters/char_frost_knight_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_torso",
+      "path": "visuals/characters/char_frost_knight_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_arm_front",
+      "path": "visuals/characters/char_frost_knight_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_arm_back",
+      "path": "visuals/characters/char_frost_knight_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_leg_front",
+      "path": "visuals/characters/char_frost_knight_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_leg_back",
+      "path": "visuals/characters/char_frost_knight_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_cape",
+      "path": "visuals/characters/char_frost_knight_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_frost_knight_hat",
+      "path": "visuals/characters/char_frost_knight_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "weapon_mortar",
+      "path": "visuals/weapons/weapon_mortar.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_mortar",
+      "path": "visuals/projectiles/proj_mortar.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_cluster_bomb",
+      "path": "visuals/weapons/weapon_cluster_bomb.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_cluster_bomb",
+      "path": "visuals/projectiles/proj_cluster_bomb.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_bunker_buster",
+      "path": "visuals/weapons/weapon_bunker_buster.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_bunker_buster",
+      "path": "visuals/projectiles/proj_bunker_buster.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_boomerang",
+      "path": "visuals/weapons/weapon_boomerang.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_boomerang",
+      "path": "visuals/projectiles/proj_boomerang.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_freeze_ray",
+      "path": "visuals/weapons/weapon_freeze_ray.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_freeze_ray",
+      "path": "visuals/projectiles/proj_freeze_ray.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_gravity_well",
+      "path": "visuals/weapons/weapon_gravity_well.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_gravity_well",
+      "path": "visuals/projectiles/proj_gravity_well.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_air_strike",
+      "path": "visuals/weapons/weapon_air_strike.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_air_strike",
+      "path": "visuals/projectiles/proj_air_strike.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_oil_canister",
+      "path": "visuals/weapons/weapon_oil_canister.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_oil_canister",
+      "path": "visuals/projectiles/proj_oil_canister.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_tesla_coil",
+      "path": "visuals/weapons/weapon_tesla_coil.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_tesla_coil",
+      "path": "visuals/projectiles/proj_tesla_coil.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_scatter_cannon",
+      "path": "visuals/weapons/weapon_scatter_cannon.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_scatter_cannon",
+      "path": "visuals/projectiles/proj_scatter_cannon.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_ricochet_disc",
+      "path": "visuals/weapons/weapon_ricochet_disc.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_ricochet_disc",
+      "path": "visuals/projectiles/proj_ricochet_disc.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_gravity_mortar",
+      "path": "visuals/weapons/weapon_gravity_mortar.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_gravity_mortar",
+      "path": "visuals/projectiles/proj_gravity_mortar.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "wskin_neon_pulse",
+      "path": "visuals/weapons/wskin_neon_pulse.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_molten_core",
+      "path": "visuals/weapons/wskin_molten_core.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_glacial_prism",
+      "path": "visuals/weapons/wskin_glacial_prism.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_gilded_royal",
+      "path": "visuals/weapons/wskin_gilded_royal.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_paper_plane",
+      "path": "visuals/projectiles/proj_paper_plane.png",
+      "width": 48,
+      "height": 32,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "map_floating_islands_bg_far",
+      "path": "visuals/maps/map_floating_islands_bg_far.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_floating_islands_bg_mid",
+      "path": "visuals/maps/map_floating_islands_bg_mid.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_floating_islands_bg_near",
+      "path": "visuals/maps/map_floating_islands_bg_near.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_floating_islands_soil",
+      "path": "visuals/maps/map_floating_islands_soil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_floating_islands_stone",
+      "path": "visuals/maps/map_floating_islands_stone.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_floating_islands_bedrock",
+      "path": "visuals/maps/map_floating_islands_bedrock.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_bg_far",
+      "path": "visuals/maps/map_twin_towers_bg_far.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_bg_mid",
+      "path": "visuals/maps/map_twin_towers_bg_mid.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_bg_near",
+      "path": "visuals/maps/map_twin_towers_bg_near.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_soil",
+      "path": "visuals/maps/map_twin_towers_soil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_stone",
+      "path": "visuals/maps/map_twin_towers_stone.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_twin_towers_bedrock",
+      "path": "visuals/maps/map_twin_towers_bedrock.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_bg_far",
+      "path": "visuals/maps/map_destructible_cavern_bg_far.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_bg_mid",
+      "path": "visuals/maps/map_destructible_cavern_bg_mid.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_bg_near",
+      "path": "visuals/maps/map_destructible_cavern_bg_near.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_soil",
+      "path": "visuals/maps/map_destructible_cavern_soil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_stone",
+      "path": "visuals/maps/map_destructible_cavern_stone.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_destructible_cavern_bedrock",
+      "path": "visuals/maps/map_destructible_cavern_bedrock.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_bg_far",
+      "path": "visuals/maps/map_narrow_bridge_bg_far.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_bg_mid",
+      "path": "visuals/maps/map_narrow_bridge_bg_mid.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_bg_near",
+      "path": "visuals/maps/map_narrow_bridge_bg_near.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_soil",
+      "path": "visuals/maps/map_narrow_bridge_soil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_stone",
+      "path": "visuals/maps/map_narrow_bridge_stone.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_narrow_bridge_bedrock",
+      "path": "visuals/maps/map_narrow_bridge_bedrock.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_bg_far",
+      "path": "visuals/maps/map_multi_tier_fortress_bg_far.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_bg_mid",
+      "path": "visuals/maps/map_multi_tier_fortress_bg_mid.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_bg_near",
+      "path": "visuals/maps/map_multi_tier_fortress_bg_near.png",
+      "width": 640,
+      "height": 360,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_soil",
+      "path": "visuals/maps/map_multi_tier_fortress_soil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_stone",
+      "path": "visuals/maps/map_multi_tier_fortress_stone.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "map_multi_tier_fortress_bedrock",
+      "path": "visuals/maps/map_multi_tier_fortress_bedrock.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "tex_oil",
+      "path": "visuals/maps/tex_oil.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "tex_ice",
+      "path": "visuals/maps/tex_ice.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "tex_water",
+      "path": "visuals/maps/tex_water.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "tex_lava",
+      "path": "visuals/maps/tex_lava.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0,
+      "anchorY": 0,
+      "category": "map"
+    },
+    {
+      "id": "boss_chassis",
+      "path": "visuals/boss/boss_chassis.png",
+      "width": 160,
+      "height": 140,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "boss"
+    },
+    {
+      "id": "boss_plate_intact",
+      "path": "visuals/boss/boss_plate_intact.png",
+      "width": 56,
+      "height": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "boss"
+    },
+    {
+      "id": "boss_plate_cracked",
+      "path": "visuals/boss/boss_plate_cracked.png",
+      "width": 56,
+      "height": 56,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "boss"
+    },
+    {
+      "id": "boss_core",
+      "path": "visuals/boss/boss_core.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "boss"
+    },
+    {
+      "id": "boss_telegraph",
+      "path": "visuals/boss/boss_telegraph.png",
+      "width": 128,
+      "height": 128,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "boss"
+    },
+    {
+      "id": "boss_minion",
+      "path": "visuals/boss/boss_minion.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "boss"
+    },
+    {
+      "id": "icon_paper_plane",
+      "path": "visuals/ui/icon_paper_plane.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "icon_shield",
+      "path": "visuals/ui/icon_shield.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "icon_heal",
+      "path": "visuals/ui/icon_heal.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "icon_wind_reversal",
+      "path": "visuals/ui/icon_wind_reversal.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "icon_digging_charge",
+      "path": "visuals/ui/icon_digging_charge.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "icon_power_boost",
+      "path": "visuals/ui/icon_power_boost.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_gold",
+      "path": "visuals/ui/ui_gold.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_gems",
+      "path": "visuals/ui/ui_gems.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_bp_badge",
+      "path": "visuals/ui/ui_bp_badge.png",
+      "width": 48,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_rarity_common",
+      "path": "visuals/ui/ui_rarity_common.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_rarity_rare",
+      "path": "visuals/ui/ui_rarity_rare.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_rarity_epic",
+      "path": "visuals/ui/ui_rarity_epic.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_rarity_legendary",
+      "path": "visuals/ui/ui_rarity_legendary.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_standard",
+      "path": "visuals/ui/ui_trail_standard.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_plasma",
+      "path": "visuals/ui/ui_trail_plasma.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_solar",
+      "path": "visuals/ui/ui_trail_solar.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_aurora",
+      "path": "visuals/ui/ui_trail_aurora.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_standard",
+      "path": "visuals/ui/ui_exp_standard.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_cyber",
+      "path": "visuals/ui/ui_exp_cyber.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_frost",
+      "path": "visuals/ui/ui_exp_frost.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_gold",
+      "path": "visuals/ui/ui_exp_gold.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "emote_gg",
+      "path": "visuals/emotes/emote_gg.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_boom",
+      "path": "visuals/emotes/emote_boom.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_sweat",
+      "path": "visuals/emotes/emote_sweat.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_taunt",
+      "path": "visuals/emotes/emote_taunt.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_crown",
+      "path": "visuals/emotes/emote_crown.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_freeze",
+      "path": "visuals/emotes/emote_freeze.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    }
+  ]
+}

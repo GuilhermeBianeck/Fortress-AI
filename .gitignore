@@ -23,12 +23,15 @@ dist-ssr
 *.sln
 *.sw?
 
-# Playwright
+# Playwright & generated verification artifacts
 test-results/
 playwright-report/
 tests/screenshots/
+artifacts/
+.playwright-cli/
 .claude/worktrees/
 server/data/
+server/dist/
 
 # Environment files (contain secrets)
 .env

@@ -1,0 +1,74 @@
+{
+  "quests": [
+    {
+      "id": "daily_first_win",
+      "cadence": "daily",
+      "title": "Artillery Victory",
+      "description": "Win 1 match in Skirmish, Boss Raid, or Multiplayer.",
+      "metric": "matches_won",
+      "target": 1,
+      "rewardGold": 250,
+      "rewardXp": 180
+    },
+    {
+      "id": "daily_high_angle",
+      "cadence": "daily",
+      "title": "Sky Arc Marksman",
+      "description": "Land 2 high-angle shots (65°+) on enemy units.",
+      "metric": "high_angle_shots",
+      "target": 2,
+      "rewardGold": 200,
+      "rewardXp": 150
+    },
+    {
+      "id": "daily_damage_dealer",
+      "cadence": "daily",
+      "title": "Heavy Bombardment",
+      "description": "Deal 1,500 total damage across matches.",
+      "metric": "damage_dealt",
+      "target": 1500,
+      "rewardGold": 220,
+      "rewardXp": 160
+    },
+    {
+      "id": "daily_elemental_spark",
+      "cadence": "daily",
+      "title": "Alchemist's Volley",
+      "description": "Trigger 1 elemental terrain reaction (Oil+Fire, Water+Lightning, or Ice Freeze).",
+      "metric": "elemental_reactions",
+      "target": 1,
+      "rewardGold": 240,
+      "rewardXp": 175
+    },
+    {
+      "id": "weekly_pitfall_master",
+      "cadence": "weekly",
+      "title": "Gravity Architect",
+      "description": "Score 2 pitfall or hazard drop eliminations by carving out enemy footing.",
+      "metric": "pitfall_kills",
+      "target": 2,
+      "rewardGold": 600,
+      "rewardXp": 450
+    },
+    {
+      "id": "weekly_boss_slayer",
+      "cadence": "weekly",
+      "title": "Dreadnought Breaker",
+      "description": "Defeat the Ironclad Dreadnought in Boss Raid mode.",
+      "metric": "boss_defeats",
+      "target": 1,
+      "rewardGold": 800,
+      "rewardXp": 600
+    },
+    {
+      "id": "weekly_veteran_wins",
+      "cadence": "weekly",
+      "title": "Citadel Champion",
+      "description": "Win 5 total matches.",
+      "metric": "matches_won",
+      "target": 5,
+      "rewardGold": 700,
+      "rewardXp": 520
+    }
+  ]
+}

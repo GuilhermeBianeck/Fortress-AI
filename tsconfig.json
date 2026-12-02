@@ -1,7 +1,36 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
-  ]
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["src/shared/*"],
+      "@core/*": ["src/core/*"],
+      "@gameplay/*": ["src/gameplay/*"],
+      "@ai/*": ["src/ai/*"],
+      "@render/*": ["src/render/*"],
+      "@animation/*": ["src/animation/*"],
+      "@vfx/*": ["src/vfx/*"],
+      "@audio/*": ["src/audio/*"],
+      "@economy/*": ["src/economy/*"],
+      "@ui/*": ["src/ui/*"],
+      "@sprites/*": ["src/sprites/*"],
+      "@config/*": ["config/*"]
+    }
+  },
+  "include": ["src", "server", "scripts/generate-assets.ts", "simulations", "tests", "e2e", "config"]
 }

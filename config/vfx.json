@@ -1,0 +1,10 @@
+{
+  "particlePoolSize": 600,
+  "shockwavePoolSize": 32,
+  "floatingTextPoolSize": 48,
+  "hitStopMinMs": 40,
+  "hitStopMaxMs": 80,
+  "ultimateCutInMs": 520,
+  "maxCameraShakePx": 22,
+  "ambientParticleCount": 36
+}

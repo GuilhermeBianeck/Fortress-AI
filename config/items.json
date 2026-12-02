@@ -1,0 +1,87 @@
+{
+  "items": [
+    {
+      "id": "paper_plane",
+      "name": "Paper Plane",
+      "description": "Next shot launches a glider that teleports you cleanly to its landing spot!",
+      "apCost": 30,
+      "turnDelay": 35,
+      "usesPerMatch": 2,
+      "icon": "icon_paper_plane"
+    },
+    {
+      "id": "shield",
+      "name": "Aegis Shield",
+      "description": "Grants 220 temporary shield HP absorbing incoming blasts.",
+      "apCost": 35,
+      "turnDelay": 25,
+      "usesPerMatch": 2,
+      "icon": "icon_shield"
+    },
+    {
+      "id": "heal",
+      "name": "Field Medkit",
+      "description": "Restores 260 HP and cleanses Burning & Oiled statuses.",
+      "apCost": 40,
+      "turnDelay": 30,
+      "usesPerMatch": 2,
+      "icon": "icon_heal"
+    },
+    {
+      "id": "wind_reversal",
+      "name": "Gale Reverser",
+      "description": "Flips current wind direction to sabotage enemy lobs or aid your curve.",
+      "apCost": 25,
+      "turnDelay": 15,
+      "usesPerMatch": 2,
+      "icon": "icon_wind_reversal"
+    },
+    {
+      "id": "digging_charge",
+      "name": "Excavator Core",
+      "description": "Doubles crater carve radius on your next shot for deadly pitfall drops!",
+      "apCost": 35,
+      "turnDelay": 25,
+      "usesPerMatch": 2,
+      "icon": "icon_digging_charge"
+    },
+    {
+      "id": "power_boost",
+      "name": "+50% Overcharge",
+      "description": "Boosts next shot damage by +50% with blazing aura.",
+      "apCost": 40,
+      "turnDelay": 35,
+      "usesPerMatch": 2,
+      "icon": "icon_power_boost"
+    }
+  ],
+  "comboModifiers": [
+    {
+      "id": "damage_50",
+      "name": "+50% DMG",
+      "apCost": 35,
+      "turnDelay": 30,
+      "damageMultiplier": 1.5,
+      "extraShots": 0,
+      "grantsExtraTurn": false
+    },
+    {
+      "id": "triple_shot",
+      "name": "Triple Shot",
+      "apCost": 50,
+      "turnDelay": 55,
+      "damageMultiplier": 0.56,
+      "extraShots": 2,
+      "grantsExtraTurn": false
+    },
+    {
+      "id": "double_turn",
+      "name": "Double Turn",
+      "apCost": 55,
+      "turnDelay": 65,
+      "damageMultiplier": 0.9,
+      "extraShots": 0,
+      "grantsExtraTurn": true
+    }
+  ]
+}

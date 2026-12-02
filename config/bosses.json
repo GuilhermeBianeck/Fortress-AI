@@ -1,0 +1,24 @@
+{
+  "bosses": [
+    {
+      "id": "iron_dreadnought",
+      "name": "Ironclad Dreadnought",
+      "title": "Colossus of the Sky Forge",
+      "maxHp": 1450,
+      "phase2HpRatio": 0.55,
+      "armorPlates": [
+        { "id": "plate_left", "offsetX": -34, "offsetY": -14, "maxHp": 210 },
+        { "id": "plate_top", "offsetX": 0, "offsetY": -42, "maxHp": 210 },
+        { "id": "plate_right", "offsetX": 34, "offsetY": -14, "maxHp": 210 }
+      ],
+      "coreWeakspotBonus": 1.35,
+      "minionTemplate": {
+        "name": "Forge Drone",
+        "maxHp": 240,
+        "weaponId": "mortar"
+      },
+      "phase1Cycle": ["meteor_barrage", "minion_summon", "meteor_barrage"],
+      "phase2Cycle": ["wind_storm", "meteor_barrage", "laser_sweep", "minion_summon"]
+    }
+  ]
+}

@@ -1,0 +1,1090 @@
+// Hierarchical 2D Skeletal Character Rig with spring-driven cape/hat, skin & weapon hot-swap,
+// full animation state machine (Idle, Walk, Aim/Charge, Fire, Hit, Airborne, Statuses, LowHP, Victory, KO).
+
+import type { StatusEffectType, UnitState, Vec2 } from '@shared/types';
+import { livingKings, type LivingKingPart, type LivingKingSide } from '@sprites/livingKings';
+import { SpringChain, SpringScalar } from './springPhysics';
+
+export type AssetImageMap = Record<string, CanvasImageSource | undefined>;
+
+export type CharacterSkinTheme = 'recruit' | 'cyber_vanguard' | 'volcanic_raider' | 'frost_knight';
+export type FaceExpression = 'neutral' | 'aim' | 'shocked' | 'victory' | 'lowhp';
+export type RigAnimState =
+  | 'idle'
+  | 'walk'
+  | 'aim'
+  | 'fire'
+  | 'hit'
+  | 'airborne'
+  | 'victory'
+  | 'ko';
+
+const PREMIUM_WEAPON_SKINS = new Set([
+  'wskin_neon_pulse',
+  'wskin_molten_core',
+  'wskin_glacial_prism',
+  'wskin_gilded_royal',
+]);
+
+const WEAPON_SKIN_GLOW_COLOR: Record<string, string> = {
+  wskin_neon_pulse: '#22d3ee',
+  wskin_molten_core: '#f97316',
+  wskin_glacial_prism: '#7dd3fc',
+  wskin_gilded_royal: '#facc15',
+};
+
+export function resolveSkinTheme(characterSkinId?: string): CharacterSkinTheme {
+  switch (characterSkinId) {
+    case 'skin_cyber_vanguard':
+    case 'cyber_vanguard':
+      return 'cyber_vanguard';
+    case 'skin_volcanic_raider':
+    case 'volcanic_raider':
+      return 'volcanic_raider';
+    case 'skin_frost_knight':
+    case 'frost_knight':
+      return 'frost_knight';
+    case 'skin_recruit':
+    case 'recruit':
+    default:
+      return 'recruit';
+  }
+}
+
+export interface CharacterRigState {
+  animState: RigAnimState;
+  walkCycleRad: number;
+  walkBlend: number;
+  blinkTimerSec: number;
+  blinkDurationSec: number;
+  isBlinking: boolean;
+  hitFlashSec: number;
+  hurtTimerSec: number;
+  fireTimerSec: number;
+  victoryActive: boolean;
+  victoryPhaseRad: number;
+  koProgress: number;
+  koSpinRad: number;
+  dustStepTriggered: boolean;
+  lastX: number;
+  lastY: number;
+  wasGrounded: boolean;
+  initialized: boolean;
+  // Springs
+  capeSpring: SpringChain;
+  hatSpring: SpringScalar;
+  recoilSpring: SpringScalar;
+  torsoLeanSpring: SpringScalar;
+  squashSpring: SpringScalar;
+}
+
+export function createCharacterRigState(initialX = 0, initialY = 0): CharacterRigState {
+  return {
+    animState: 'idle',
+    walkCycleRad: 0,
+    walkBlend: 0,
+    blinkTimerSec: 2.2,
+    blinkDurationSec: 0,
+    isBlinking: false,
+    hitFlashSec: 0,
+    hurtTimerSec: 0,
+    fireTimerSec: 0,
+    victoryActive: false,
+    victoryPhaseRad: 0,
+    koProgress: 0,
+    koSpinRad: 0,
+    dustStepTriggered: false,
+    lastX: initialX,
+    lastY: initialY,
+    wasGrounded: true,
+    initialized: false,
+    capeSpring: new SpringChain({
+      segmentCount: 3,
+      segmentLength: 10,
+      stiffness: 115,
+      damping: 10.5,
+      restAngle: 0.06,
+      minAngle: -0.95,
+      maxAngle: 1.05,
+    }),
+    hatSpring: new SpringScalar({
+      initial: 0,
+      target: 0,
+      stiffness: 165,
+      damping: 11,
+      min: -0.45,
+      max: 0.45,
+    }),
+    recoilSpring: new SpringScalar({
+      initial: 0,
+      target: 0,
+      stiffness: 280,
+      damping: 18,
+      min: -2,
+      max: 16,
+    }),
+    torsoLeanSpring: new SpringScalar({
+      initial: 0,
+      target: 0,
+      stiffness: 140,
+      damping: 14,
+      min: -0.55,
+      max: 0.55,
+    }),
+    squashSpring: new SpringScalar({
+      initial: 1,
+      target: 1,
+      stiffness: 220,
+      damping: 14,
+      min: 0.72,
+      max: 1.28,
+    }),
+  };
+}
+
+export class CharacterRig {
+  public readonly state: CharacterRigState;
+  private lastStepSign = 1;
+
+  constructor(initialX = 0, initialY = 0) {
+    this.state = createCharacterRigState(initialX, initialY);
+  }
+
+  public triggerFire(power: number, isUltimate = false): void {
+    const scale = 0.65 + (Math.max(5, Math.min(100, power)) / 100) * 0.65;
+    const mult = isUltimate ? 1.45 : 1.0;
+    this.state.fireTimerSec = 0.34;
+    this.state.recoilSpring.impulse(125 * scale * mult);
+    this.state.torsoLeanSpring.impulse(-3.2 * scale * mult);
+    this.state.capeSpring.impulse(-5.4 * scale * mult);
+    this.state.hatSpring.impulse(-3.0 * scale * mult);
+    this.state.squashSpring.impulse(-1.4 * scale);
+  }
+
+  public triggerHit(damage: number): void {
+    const severity = Math.min(1.5, Math.max(0.45, damage / 180));
+    // Crisp 2-frame (~65ms) bright hit flash + flinch lean
+    this.state.hitFlashSec = 0.068;
+    this.state.hurtTimerSec = 0.48;
+    this.state.torsoLeanSpring.impulse(-4.4 * severity);
+    this.state.hatSpring.impulse(-3.6 * severity);
+    this.state.capeSpring.impulse(-4.0 * severity);
+    this.state.squashSpring.impulse(-2.2 * severity);
+  }
+
+  public triggerVictory(): void {
+    this.state.victoryActive = true;
+  }
+
+  public clearVictory(): void {
+    this.state.victoryActive = false;
+  }
+
+  /**
+   * Advances skeletal springs, stride cycle, blink timers, and state transitions.
+   * Returns true on the exact frame a walking footfall touches down (for dust step VFX).
+   */
+  public update(
+    unit: UnitState,
+    dtSec: number,
+    wind: number,
+    chargeRatio: number,
+    isActive: boolean
+  ): boolean {
+    const s = this.state;
+    s.dustStepTriggered = false;
+
+    if (!s.initialized) {
+      s.lastX = unit.x;
+      s.lastY = unit.y;
+      s.wasGrounded = unit.grounded;
+      s.initialized = true;
+    }
+
+    const dt = Math.min(Math.max(dtSec, 0), 0.1);
+    const frameDx = unit.x - s.lastX;
+    const frameDy = unit.y - s.lastY;
+    const estVx = dt > 1e-5 ? frameDx / dt : 0;
+    const estVy = dt > 1e-5 ? frameDy / dt : 0;
+    const effVx = Math.abs(unit.vx) > Math.abs(estVx) ? unit.vx : estVx;
+    const effVy = Math.abs(unit.vy) > Math.abs(estVy) ? unit.vy : estVy;
+    s.lastX = unit.x;
+    s.lastY = unit.y;
+
+    // Landing squash & hat bounce detection
+    if (!s.wasGrounded && unit.grounded && unit.alive) {
+      s.squashSpring.impulse(-2.8);
+      s.hatSpring.impulse(2.6);
+      s.capeSpring.impulse(2.8);
+      s.dustStepTriggered = true;
+    }
+    s.wasGrounded = unit.grounded;
+
+    // Timers
+    if (s.hitFlashSec > 0) s.hitFlashSec = Math.max(0, s.hitFlashSec - dt);
+    if (s.hurtTimerSec > 0) s.hurtTimerSec = Math.max(0, s.hurtTimerSec - dt);
+    if (s.fireTimerSec > 0) s.fireTimerSec = Math.max(0, s.fireTimerSec - dt);
+
+    // Blink cycle
+    if (s.blinkDurationSec > 0) {
+      s.blinkDurationSec -= dt;
+      s.isBlinking = s.blinkDurationSec > 0;
+    } else {
+      s.blinkTimerSec -= dt;
+      if (s.blinkTimerSec <= 0) {
+        s.blinkDurationSec = 0.12;
+        s.isBlinking = true;
+        // Deterministic pseudo-variation based on walkCycle/position
+        s.blinkTimerSec = 2.9 + ((Math.abs(unit.x * 0.031 + s.walkCycleRad) % 1) * 1.8);
+      }
+    }
+
+    // Knockout tumble
+    if (!unit.alive) {
+      s.animState = 'ko';
+      s.koProgress = Math.min(1, s.koProgress + dt * 1.15);
+      s.koSpinRad += dt * 4.8;
+    } else {
+      s.koProgress = 0;
+      s.koSpinRad = 0;
+
+      const isMoving = unit.grounded && Math.abs(effVx) > 10;
+      const isFrozen = hasStatus(unit, 'frozen');
+
+      if (s.victoryActive) {
+        s.animState = 'victory';
+        s.victoryPhaseRad += dt * 7.5;
+      } else if (!unit.grounded) {
+        s.animState = 'airborne';
+      } else if (s.hurtTimerSec > 0) {
+        s.animState = 'hit';
+      } else if (s.fireTimerSec > 0) {
+        s.animState = 'fire';
+      } else if (isActive && chargeRatio > 0.01) {
+        s.animState = 'aim';
+      } else if (isMoving && !isFrozen) {
+        s.animState = 'walk';
+      } else {
+        s.animState = 'idle';
+      }
+
+      // Walk stride cycle & footstep dust trigger
+      const targetWalkBlend = s.animState === 'walk' ? 1 : 0;
+      s.walkBlend += (targetWalkBlend - s.walkBlend) * Math.min(1, dt * 14);
+      if (s.animState === 'walk') {
+        s.walkCycleRad += dt * (8.5 + Math.min(6, Math.abs(effVx) * 0.04));
+        const stepSign = Math.sin(s.walkCycleRad) >= 0 ? 1 : -1;
+        if (stepSign !== this.lastStepSign) {
+          this.lastStepSign = stepSign;
+          s.dustStepTriggered = true;
+        }
+      }
+    }
+
+    // Spring targets
+    const localWindX = wind * unit.facing;
+    const localVelX = effVx * unit.facing;
+
+    let leanTarget = 0;
+    if (s.animState === 'aim') {
+      leanTarget = 0.08 + chargeRatio * 0.14;
+    } else if (s.animState === 'walk') {
+      leanTarget = 0.12;
+    } else if (s.animState === 'hit') {
+      leanTarget = -0.24;
+    } else if (s.animState === 'airborne') {
+      leanTarget = -0.14;
+    }
+
+    s.torsoLeanSpring.setTarget(leanTarget);
+    s.hatSpring.setTarget(
+      clampNum(-localVelX * 0.0012 + localWindX * 0.018 + (unit.grounded ? 0 : -0.16), -0.35, 0.35)
+    );
+    s.recoilSpring.setTarget(0);
+    s.squashSpring.setTarget(1);
+
+    // Step all springs
+    s.capeSpring.step(dt, localWindX, localVelX, effVy);
+    s.hatSpring.step(dt);
+    s.recoilSpring.step(dt);
+    s.torsoLeanSpring.step(dt);
+    s.squashSpring.step(dt);
+
+    return s.dustStepTriggered;
+  }
+}
+
+export class CharacterRigManager {
+  private rigs = new Map<string, CharacterRig>();
+
+  public getOrCreate(unit: UnitState): CharacterRig {
+    let rig = this.rigs.get(unit.id);
+    if (!rig) {
+      rig = new CharacterRig(unit.x, unit.y);
+      this.rigs.set(unit.id, rig);
+    }
+    return rig;
+  }
+
+  public get(unitId: string): CharacterRig | undefined {
+    return this.rigs.get(unitId);
+  }
+
+  public updateUnit(
+    unit: UnitState,
+    dtSec: number,
+    wind: number,
+    chargeRatio: number,
+    isActive: boolean
+  ): boolean {
+    return this.getOrCreate(unit).update(unit, dtSec, wind, chargeRatio, isActive);
+  }
+
+  public triggerFire(unitId: string, power: number, isUltimate = false): void {
+    this.rigs.get(unitId)?.triggerFire(power, isUltimate);
+  }
+
+  public triggerHit(unitId: string, damage: number): void {
+    this.rigs.get(unitId)?.triggerHit(damage);
+  }
+
+  public triggerVictory(unitId: string): void {
+    this.rigs.get(unitId)?.triggerVictory();
+  }
+
+  public clear(): void {
+    this.rigs.clear();
+  }
+}
+
+function clampNum(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function hasStatus(unit: UnitState, type: StatusEffectType): boolean {
+  return unit.statuses.some((st) => st.type === type && st.turnsRemaining > 0);
+}
+
+function pickFaceExpression(
+  unit: UnitState,
+  rigState: CharacterRigState,
+  chargeRatio: number,
+  isActive: boolean
+): FaceExpression {
+  if (!unit.alive || rigState.animState === 'airborne' || rigState.hurtTimerSec > 0) {
+    return 'shocked';
+  }
+  if (rigState.victoryActive || rigState.animState === 'victory') {
+    return 'victory';
+  }
+  if (hasStatus(unit, 'frozen') || hasStatus(unit, 'shocked')) {
+    return 'shocked';
+  }
+  if ((isActive && chargeRatio > 0.02) || rigState.fireTimerSec > 0) {
+    return 'aim';
+  }
+  if (unit.maxHp > 0 && unit.hp / unit.maxHp < 0.25) {
+    return 'lowhp';
+  }
+  return 'neutral';
+}
+
+function drawPart(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource | undefined,
+  drawW: number,
+  drawH: number,
+  anchorX: number,
+  anchorY: number
+): void {
+  if (!img) return;
+  ctx.drawImage(img, -drawW * anchorX, -drawH * anchorY, drawW, drawH);
+}
+
+/**
+ * Computes approximate world muzzle coordinates matching the rig's shoulder & aim transform.
+ */
+export function getWeaponMuzzlePosition(unit: UnitState, rigState?: CharacterRigState): Vec2 {
+  const localRad = (unit.aimAngleDeg * Math.PI) / 180;
+  const worldAngleRad =
+    unit.facing === 1 ? unit.slopeAngleRad - localRad : Math.PI + unit.slopeAngleRad + localRad;
+  const recoil = rigState ? rigState.recoilSpring.value * 0.45 : 0;
+  const reach = Math.max(12, 22 - recoil);
+  const shoulderY = unit.y - 24;
+  return {
+    x: unit.x + Math.cos(worldAngleRad) * reach,
+    y: shoulderY + Math.sin(worldAngleRad) * reach,
+  };
+}
+
+/**
+ * Draws the hierarchical 2D character rig onto a Canvas 2D context.
+ * Transform hierarchy:
+ *   root (unit.x, unit.y, slopeAngle, facing)
+ *     -> backLeg / frontLeg
+ *     -> torso (breathing, lean, squash-stretch)
+ *       -> cape (spring chain)
+ *       -> backArm
+ *       -> head -> face (+ blink) + hat (spring)
+ *       -> frontArm -> weapon (+ weapon skin overlay & charge glow)
+ *     -> status overlays (oiled, burning, shocked, frozen, shielded)
+ */
+export function drawCharacterRig(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitState,
+  rigState: CharacterRigState,
+  assets: AssetImageMap,
+  timeSec: number,
+  wind: number,
+  chargeRatio: number,
+  isActive: boolean
+): void {
+  if (!unit.alive && rigState.koProgress >= 1) return;
+
+  const skin = resolveSkinTheme(unit.cosmetics?.characterSkinId);
+  const frozen = hasStatus(unit, 'frozen');
+  const burning = hasStatus(unit, 'burning');
+  const shocked = hasStatus(unit, 'shocked');
+  const oiled = hasStatus(unit, 'oiled');
+  const shielded = hasStatus(unit, 'shielded') || unit.shieldHp > 0;
+  const lowHp = unit.alive && unit.maxHp > 0 && unit.hp / unit.maxHp < 0.25;
+
+  const clampedCharge = clampNum(chargeRatio, 0, 1);
+  const breathRate = lowHp ? 6.8 : 2.6;
+  const breathAmp = lowHp ? 1.5 : 0.9;
+  const breathY = frozen ? 0 : Math.sin(timeSec * breathRate) * breathAmp;
+
+  // Shiver for frozen / high charge tremor / shocked jitter
+  let jitterX = 0;
+  let jitterY = 0;
+  if (frozen) {
+    jitterX = Math.sin(timeSec * 52) * 1.4;
+  } else if (shocked) {
+    jitterX = Math.sin(timeSec * 65) * 1.8;
+    jitterY = Math.cos(timeSec * 58) * 1.2;
+  } else if (isActive && clampedCharge > 0.15) {
+    const amp = clampedCharge * 1.65;
+    jitterX = Math.sin(timeSec * 54) * amp;
+    jitterY = Math.cos(timeSec * 47) * amp * 0.65;
+  }
+
+  const victoryBounce =
+    rigState.animState === 'victory' ? Math.abs(Math.sin(rigState.victoryPhaseRad)) * 7 : 0;
+  const walkBounce = Math.abs(Math.sin(rigState.walkCycleRad)) * 2.2 * rigState.walkBlend;
+
+  const squashY = rigState.squashSpring.value;
+  const squashX = 2 - squashY; // volume-preserving squash & stretch
+
+  const faceExpr = pickFaceExpression(unit, rigState, clampedCharge, isActive);
+  const weaponSkinId = unit.cosmetics?.weaponSkinId;
+  const usePremiumWeaponSkin = Boolean(
+    weaponSkinId && PREMIUM_WEAPON_SKINS.has(weaponSkinId) && assets[weaponSkinId]
+  );
+  const weaponAssetKey = usePremiumWeaponSkin ? weaponSkinId! : `weapon_${unit.weaponId}`;
+
+  ctx.save();
+
+  // Root transform at foot contact
+  ctx.translate(unit.x + jitterX, unit.y + jitterY - victoryBounce);
+
+  if (!unit.alive) {
+    // Knockout tumble & fade
+    ctx.globalAlpha = Math.max(0, 1 - rigState.koProgress);
+    ctx.translate(0, -18 - rigState.koProgress * 12);
+    ctx.rotate(rigState.koSpinRad * -unit.facing);
+    ctx.translate(0, 18);
+  } else {
+    ctx.rotate(unit.slopeAngleRad);
+  }
+
+  // Soft ground contact shadow when grounded
+  if (unit.grounded && unit.alive) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 16, 28, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 15, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Active unit subtle tactical ground halo
+  if (isActive && unit.alive) {
+    const pulse = 0.55 + Math.sin(timeSec * 5) * 0.2;
+    ctx.save();
+    ctx.strokeStyle = unit.team === 'alpha' ? `rgba(56, 189, 248, ${pulse})` : `rgba(251, 113, 133, ${pulse})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 19, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Flip X for facing direction (+1 right, -1 left)
+  ctx.scale(unit.facing * squashX, squashY);
+
+  // Use the hand-painted articulated Living King rig whenever loaded in browser!
+  const kingVariant = resolveLivingKingVariant(skin, unit.team);
+  if (livingKings.get(kingVariant.side, 'body')) {
+    drawLivingKingRig(
+      ctx,
+      unit,
+      rigState,
+      assets,
+      kingVariant,
+      timeSec,
+      wind,
+      clampedCharge,
+      isActive,
+      frozen,
+      lowHp,
+      breathY,
+      walkBounce,
+      weaponAssetKey,
+      usePremiumWeaponSkin,
+      weaponSkinId,
+    );
+  } else {
+    // Headless / SVG fallback rig (used in Node unit tests)
+    drawFallbackSvgRig(
+      ctx,
+      unit,
+      rigState,
+      assets,
+      skin,
+      faceExpr,
+      timeSec,
+      wind,
+      clampedCharge,
+      isActive,
+      frozen,
+      lowHp,
+      breathY,
+      walkBounce,
+      weaponAssetKey,
+      usePremiumWeaponSkin,
+      weaponSkinId,
+    );
+  }
+
+  // 5. Hit Flash (crisp 2-frame bright flash overlay)
+  if (rigState.hitFlashSec > 0 && unit.alive) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(0.82, (rigState.hitFlashSec / 0.068) * 0.82);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, -28, 20, 29, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 6. Status Overlays (rendered in character local space)
+  if (unit.alive) {
+    if (oiled) {
+      drawOiledOverlay(ctx, timeSec);
+    }
+    if (burning) {
+      drawBurningOverlay(ctx, timeSec);
+    }
+    if (shocked) {
+      drawShockedOverlay(ctx, timeSec);
+    }
+    if (frozen) {
+      drawFrozenOverlay(ctx, timeSec);
+    }
+    if (shielded) {
+      drawShieldedOverlay(ctx, timeSec);
+    }
+    if (unit.ultimateArmed) {
+      drawUltimateAura(ctx, timeSec);
+    }
+  }
+
+  ctx.restore();
+}
+
+interface LivingKingVariant {
+  side: LivingKingSide;
+  filter: string;
+}
+
+function resolveLivingKingVariant(
+  skin: CharacterSkinTheme,
+  team: UnitState['team'],
+): LivingKingVariant {
+  switch (skin) {
+    case 'frost_knight':
+      return { side: 'right', filter: 'none' };
+    case 'volcanic_raider':
+      return { side: 'left', filter: 'hue-rotate(-145deg) saturate(1.18) brightness(0.92)' };
+    case 'cyber_vanguard':
+      return { side: 'right', filter: 'hue-rotate(42deg) saturate(1.22) brightness(1.03)' };
+    case 'recruit':
+    default:
+      // Classic Ember King vs Ivory King rivalry when rivals share default skin
+      return team === 'bravo'
+        ? { side: 'right', filter: 'none' }
+        : { side: 'left', filter: 'none' };
+  }
+}
+
+function drawLivingKingPart(
+  ctx: CanvasRenderingContext2D,
+  side: LivingKingSide,
+  part: LivingKingPart,
+  dx = 0,
+  dy = 0,
+  rotRad = 0,
+  sx = 1,
+  sy = 1,
+): void {
+  const img = livingKings.get(side, part);
+  const meta = livingKings.metadata(side, part);
+  if (!img || !meta) return;
+  ctx.save();
+  ctx.translate(meta.anchor.x + dx, meta.anchor.y + dy);
+  if (rotRad !== 0) ctx.rotate(rotRad);
+  if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+  ctx.drawImage(img, -meta.pivot.x, -meta.pivot.y, meta.width, meta.height);
+  ctx.restore();
+}
+
+function drawLivingKingRig(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitState,
+  rigState: CharacterRigState,
+  assets: AssetImageMap,
+  variant: LivingKingVariant,
+  timeSec: number,
+  wind: number,
+  clampedCharge: number,
+  isActive: boolean,
+  frozen: boolean,
+  lowHp: boolean,
+  breathY: number,
+  walkBounce: number,
+  weaponAssetKey: string,
+  usePremiumWeaponSkin: boolean,
+  weaponSkinId: string | undefined,
+): void {
+  const s = 72 / Math.max(1, livingKings.unitHeight);
+  const side = variant.side;
+
+  const strideSin = Math.sin(rigState.walkCycleRad) * rigState.walkBlend;
+  const walkTilt = strideSin * 0.11;
+  const walkLiftU = -walkBounce * (1 / s) * 1.1;
+  const breathU = breathY * (1 / s);
+  const torsoLean = rigState.torsoLeanSpring.value * 0.65 + walkTilt;
+
+  const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
+  const recoilPx = rigState.recoilSpring.value * 0.55;
+  const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.035;
+  let weaponRot = aimRad + armSway;
+  if (rigState.animState === 'airborne') {
+    weaponRot = -0.75 + Math.sin(timeSec * 16) * 0.35;
+  } else if (rigState.animState === 'victory') {
+    weaponRot = -1.05 + Math.sin(rigState.victoryPhaseRad) * 0.16;
+  }
+
+  const capeAngle =
+    rigState.capeSpring.getCompositeAngle() * 0.72 +
+    (frozen ? 0 : Math.sin(timeSec * 4.5 + wind * 0.3) * 0.06);
+
+  ctx.save();
+  ctx.scale(s, s);
+
+  // Subtle variant tinting for cosmetic King regalia (Ember, Ivory, Obsidian Warlord, Royal Mechanist)
+  const applySkinFilter = () => {
+    if (variant.filter !== 'none' && 'filter' in ctx) {
+      ctx.filter = variant.filter;
+    }
+  };
+  const clearFilter = () => {
+    if ('filter' in ctx) {
+      ctx.filter = 'none';
+    }
+  };
+
+  // Whole King body pivot from ground boots (0, 0)
+  ctx.save();
+  ctx.translate(0, walkLiftU);
+  ctx.rotate(torsoLean);
+
+  // 1. Flowing Royal Cape (behind body, driven by spring chain + wind)
+  ctx.save();
+  applySkinFilter();
+  const capeScaleX = 1 + Math.min(0.18, Math.abs(rigState.capeSpring.getTipAngle()) * 0.14);
+  drawLivingKingPart(ctx, side, 'cape', 0, breathU * 0.5, capeAngle, capeScaleX, 1);
+
+  // 2. Royal Boots & Tunic Body (subtle march stride squash)
+  const strideSquash = 1 + Math.cos(rigState.walkCycleRad * 2) * 0.035 * rigState.walkBlend;
+  drawLivingKingPart(ctx, side, 'body', 0, 0, 0, strideSquash, 2 - strideSquash);
+
+  // 3. Breathing Chest Medallion & Collar
+  const chestScale = 1 + (frozen ? 0 : Math.sin(timeSec * (lowHp ? 6.4 : 2.6)) * 0.025);
+  drawLivingKingPart(ctx, side, 'chest', 0, breathU * 0.85, 0, chestScale, chestScale);
+
+  // 4. Expressive Crowned King Head (blinks, winces on hit, tilts with aim & victory)
+  const eyesClosed =
+    !unit.alive ||
+    rigState.hurtTimerSec > 0 ||
+    (rigState.isBlinking && !frozen && rigState.animState !== 'victory');
+  const headPart: LivingKingPart = eyesClosed ? 'head_closed' : 'head_open';
+  const headAimTilt = clampNum(aimRad * 0.2, -0.26, 0.22);
+  const headHitTilt = rigState.hurtTimerSec > 0 ? -0.24 : 0;
+  const headLowHpNod = lowHp ? Math.sin(timeSec * 6.4) * 0.06 : 0;
+  const headVictoryBob =
+    rigState.animState === 'victory' ? -Math.abs(Math.sin(rigState.victoryPhaseRad)) * 10 : 0;
+  drawLivingKingPart(
+    ctx,
+    side,
+    headPart,
+    0,
+    breathU + headVictoryBob,
+    headAimTilt + headHitTilt + headLowHpNod + rigState.hatSpring.value * 0.35,
+  );
+  clearFilter();
+  ctx.restore();
+
+  // 5. Equipped Artillery Weapon held firmly across the King's chest & forward hand
+  ctx.save();
+  ctx.translate(16, -132 + breathU * 0.7);
+  ctx.rotate(weaponRot);
+  ctx.translate(-recoilPx * 4.5, 0);
+
+  drawPart(ctx, assets[weaponAssetKey] ?? assets['weapon_mortar'], 226, 126, 0.34, 0.54);
+
+  // Subtle glow aura for premium weapon skins & charge buildup
+  if (usePremiumWeaponSkin && weaponSkinId) {
+    const glowColor = WEAPON_SKIN_GLOW_COLOR[weaponSkinId] ?? '#22d3ee';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.26 + Math.sin(timeSec * 6) * 0.1;
+    ctx.fillStyle = glowColor;
+    ctx.beginPath();
+    ctx.ellipse(68, -4, 48, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (isActive && clampedCharge > 0.05 && unit.alive) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const chargeRadius = 14 + clampedCharge * 38;
+    const grad = ctx.createRadialGradient(132, -4, 0, 132, -4, chargeRadius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.45, unit.ultimateArmed ? '#f43f5e' : '#facc15');
+    grad.addColorStop(1, 'rgba(255, 180, 40, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(132, -4, chargeRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore(); // end weapon
+
+  // 6. Near Royal Arm swinging forward to grip the gun stock & absorb firing recoil
+  ctx.save();
+  applySkinFilter();
+  const armAimRot =
+    rigState.animState === 'victory'
+      ? -Math.PI * 0.78 + Math.sin(rigState.victoryPhaseRad) * 0.22
+      : clampNum(weaponRot - Math.PI * 0.43 + recoilPx * 0.04, -Math.PI * 0.88, -Math.PI * 0.14);
+  drawLivingKingPart(ctx, side, 'arm', 0, breathU * 0.75, armAimRot);
+  clearFilter();
+  ctx.restore();
+
+  ctx.restore(); // end body pivot
+  ctx.restore(); // end Living King scale
+}
+
+function drawFallbackSvgRig(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitState,
+  rigState: CharacterRigState,
+  assets: AssetImageMap,
+  skin: CharacterSkinTheme,
+  faceExpr: FaceExpression,
+  timeSec: number,
+  wind: number,
+  clampedCharge: number,
+  isActive: boolean,
+  frozen: boolean,
+  lowHp: boolean,
+  breathY: number,
+  walkBounce: number,
+  weaponAssetKey: string,
+  usePremiumWeaponSkin: boolean,
+  weaponSkinId: string | undefined,
+): void {
+  // Compute limb swing angles
+  const strideSin = Math.sin(rigState.walkCycleRad) * rigState.walkBlend;
+  let backLegAngle = -strideSin * 0.52;
+  let frontLegAngle = strideSin * 0.52;
+  if (rigState.animState === 'airborne') {
+    backLegAngle = Math.sin(timeSec * 16) * 0.55 + 0.25;
+    frontLegAngle = -Math.sin(timeSec * 16) * 0.55 - 0.2;
+  } else if (rigState.animState === 'aim') {
+    backLegAngle = -0.18;
+    frontLegAngle = 0.22;
+  } else if (rigState.animState === 'victory') {
+    backLegAngle = -0.16;
+    frontLegAngle = 0.16;
+  }
+
+  // 1. Cape (behind torso, spring-driven)
+  const torsoY = -20 + breathY - walkBounce;
+  const torsoLean = rigState.torsoLeanSpring.value;
+  const capeAngle =
+    rigState.capeSpring.getCompositeAngle() +
+    (frozen ? 0 : Math.sin(timeSec * 4.5 + wind * 0.3) * 0.05);
+
+  ctx.save();
+  ctx.translate(0, torsoY);
+  ctx.rotate(torsoLean);
+
+  ctx.save();
+  ctx.translate(-6, -8);
+  ctx.rotate(capeAngle);
+  const capeStretch = 1 + Math.min(0.18, Math.abs(rigState.capeSpring.getTipAngle()) * 0.15);
+  ctx.scale(capeStretch, 1);
+  drawPart(ctx, assets[`char_${skin}_cape`], 25, 29, 0.72, 0.14);
+  ctx.restore();
+
+  // 2. Back Arm (supports weapon barrel)
+  const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
+  const recoilPx = rigState.recoilSpring.value * 0.55;
+  const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.04;
+  let weaponRot = aimRad + armSway;
+  if (rigState.animState === 'airborne') {
+    weaponRot = -0.8 + Math.sin(timeSec * 18) * 0.45;
+  } else if (rigState.animState === 'victory') {
+    weaponRot = -1.15 + Math.sin(rigState.victoryPhaseRad) * 0.18;
+  }
+
+  ctx.save();
+  ctx.translate(5, -6);
+  ctx.rotate(weaponRot * 0.85);
+  drawPart(ctx, assets[`char_${skin}_arm_back`], 16, 16, 0.35, 0.35);
+  ctx.restore();
+
+  ctx.restore(); // end pre-leg torso frame
+
+  // 3. Back & Front Legs (attached at hip y = -11)
+  ctx.save();
+  ctx.translate(-3.5, -11 - walkBounce * 0.5);
+  ctx.rotate(backLegAngle);
+  drawPart(ctx, assets[`char_${skin}_leg_back`], 16, 16, 0.5, 0.25);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(3.5, -11 - walkBounce * 0.5);
+  ctx.rotate(frontLegAngle);
+  drawPart(ctx, assets[`char_${skin}_leg_front`], 16, 16, 0.5, 0.25);
+  ctx.restore();
+
+  // 4. Torso -> Head (Face + Hat) -> Front Arm -> Weapon
+  ctx.save();
+  ctx.translate(0, torsoY);
+  ctx.rotate(torsoLean);
+
+  // Torso
+  drawPart(ctx, assets[`char_${skin}_torso`], 24, 24, 0.5, 0.55);
+
+  // Head pivot
+  const headAimTilt = clampNum(aimRad * 0.24, -0.3, 0.25);
+  const headHitTilt = rigState.hurtTimerSec > 0 ? -0.22 : 0;
+  const headLowHpNod = lowHp ? Math.sin(timeSec * 6.8) * 0.07 : 0;
+
+  ctx.save();
+  ctx.translate(1, -14);
+  ctx.rotate(headAimTilt + headHitTilt + headLowHpNod);
+
+  drawPart(ctx, assets[`char_${skin}_head`], 26, 26, 0.5, 0.58);
+
+  // Face overlay (with eye blink squint when neutral)
+  const faceImg = assets[`char_${skin}_face_${faceExpr}`];
+  if (faceImg) {
+    ctx.save();
+    if (rigState.isBlinking && faceExpr === 'neutral' && !frozen) {
+      ctx.translate(0, -1);
+      ctx.scale(1, 0.72);
+      ctx.translate(0, 1);
+    }
+    drawPart(ctx, faceImg, 26, 26, 0.5, 0.58);
+    ctx.restore();
+  }
+
+  // Hat / Helmet accessory (driven by hat spring)
+  ctx.save();
+  ctx.translate(0, -9);
+  ctx.rotate(rigState.hatSpring.value);
+  drawPart(ctx, assets[`char_${skin}_hat`], 28, 21, 0.5, 0.72);
+  ctx.restore();
+
+  ctx.restore(); // end head
+
+  // Front Arm + Weapon mount
+  ctx.save();
+  ctx.translate(-3, -5);
+  ctx.rotate(weaponRot);
+
+  // Weapon sprite with kickback recoil
+  ctx.save();
+  ctx.translate(5 - recoilPx, 1);
+  drawPart(ctx, assets[weaponAssetKey] ?? assets['weapon_mortar'], 36, 20, 0.32, 0.54);
+
+  if (usePremiumWeaponSkin && weaponSkinId) {
+    const glowColor = WEAPON_SKIN_GLOW_COLOR[weaponSkinId] ?? '#22d3ee';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.26 + Math.sin(timeSec * 6) * 0.1;
+    ctx.fillStyle = glowColor;
+    ctx.beginPath();
+    ctx.ellipse(14, -1, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (isActive && clampedCharge > 0.05 && unit.alive) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const chargeRadius = 3 + clampedCharge * 8;
+    const grad = ctx.createRadialGradient(23, -1, 0, 23, -1, chargeRadius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.45, unit.ultimateArmed ? '#f43f5e' : '#facc15');
+    grad.addColorStop(1, 'rgba(255, 180, 40, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(23, -1, chargeRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore(); // end weapon
+
+  // Front arm overlays weapon grip
+  drawPart(ctx, assets[`char_${skin}_arm_front`], 16, 16, 0.35, 0.35);
+  ctx.restore(); // end frontArm
+
+  ctx.restore(); // end torso
+}
+
+function drawFrozenOverlay(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  const grad = ctx.createLinearGradient(-18, -50, 18, 2);
+  grad.addColorStop(0, 'rgba(224, 242, 254, 0.62)');
+  grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.45)');
+  grad.addColorStop(1, 'rgba(2, 132, 199, 0.6)');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(-18, 2);
+  ctx.lineTo(-20, -34);
+  ctx.lineTo(-10, -52);
+  ctx.lineTo(12, -50);
+  ctx.lineTo(20, -32);
+  ctx.lineTo(17, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Diagonal crystal highlight
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + Math.sin(timeSec * 4) * 0.2})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-12, -40);
+  ctx.lineTo(4, -22);
+  ctx.moveTo(-6, -14);
+  ctx.lineTo(10, -30);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBurningOverlay(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const phase = timeSec * 12 + i * 1.7;
+    const fx = -10 + i * 7 + Math.sin(phase) * 2.5;
+    const fy = -8 - ((phase * 9) % 30);
+    const r = 4.5 + Math.sin(phase * 1.3) * 1.8;
+    const grad = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * 1.6);
+    grad.addColorStop(0, 'rgba(254, 249, 195, 0.92)');
+    grad.addColorStop(0.45, 'rgba(249, 115, 22, 0.78)');
+    grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(fx, fy, r * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawShockedOverlay(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2;
+  const seed = Math.floor(timeSec * 20);
+  for (let b = 0; b < 2; b++) {
+    ctx.beginPath();
+    let x = -14 + b * 22;
+    let y = -42 + b * 6;
+    ctx.moveTo(x, y);
+    for (let s = 1; s <= 4; s++) {
+      x += Math.sin(seed * 3.1 + b * 7 + s * 4.3) * 8;
+      y += 9;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawShieldedOverlay(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  const pulse = 0.25 + Math.sin(timeSec * 4.5) * 0.08;
+  const grad = ctx.createRadialGradient(-4, -30, 4, 0, -24, 29);
+  grad.addColorStop(0, 'rgba(224, 242, 254, 0.08)');
+  grad.addColorStop(0.75, `rgba(56, 189, 248, ${pulse})`);
+  grad.addColorStop(1, 'rgba(125, 211, 252, 0.72)');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(0, -24, 27, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawOiledOverlay(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+  for (let i = 0; i < 3; i++) {
+    const dripY = -28 + ((timeSec * 16 + i * 11) % 28);
+    const dripX = -8 + i * 8;
+    ctx.beginPath();
+    ctx.ellipse(dripX, dripY, 2.2, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawUltimateAura(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const r = 24 + Math.sin(timeSec * 9) * 3.5;
+  const grad = ctx.createRadialGradient(0, -24, 6, 0, -24, r);
+  grad.addColorStop(0, 'rgba(254, 240, 138, 0.12)');
+  grad.addColorStop(0.65, 'rgba(249, 115, 22, 0.35)');
+  grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, -24, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}

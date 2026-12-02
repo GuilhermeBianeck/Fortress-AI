@@ -1,0 +1,60 @@
+{
+  "difficulties": {
+    "easy": {
+      "angleJitterDeg": 5.5,
+      "powerJitter": 8.5,
+      "solverSamples": 16,
+      "usesItems": false,
+      "usesCombos": false,
+      "huntsPitfalls": false,
+      "usesReactions": false
+    },
+    "medium": {
+      "angleJitterDeg": 2.2,
+      "powerJitter": 3.4,
+      "solverSamples": 34,
+      "usesItems": true,
+      "usesCombos": true,
+      "huntsPitfalls": true,
+      "usesReactions": true
+    },
+    "hard": {
+      "angleJitterDeg": 0.35,
+      "powerJitter": 0.55,
+      "solverSamples": 64,
+      "usesItems": true,
+      "usesCombos": true,
+      "huntsPitfalls": true,
+      "usesReactions": true
+    }
+  },
+  "archetypes": {
+    "sniper": {
+      "name": "Sniper",
+      "preferHighAngle": true,
+      "pitfallWeight": 0.7,
+      "reactionWeight": 1.0,
+      "comboAggression": 1.25,
+      "healThreshold": 0.45,
+      "escapeThinGroundPx": 38
+    },
+    "demolitionist": {
+      "name": "Demolitionist",
+      "preferHighAngle": false,
+      "pitfallWeight": 2.2,
+      "reactionWeight": 1.1,
+      "comboAggression": 1.0,
+      "healThreshold": 0.42,
+      "escapeThinGroundPx": 42
+    },
+    "tactician": {
+      "name": "Tactician",
+      "preferHighAngle": true,
+      "pitfallWeight": 1.4,
+      "reactionWeight": 2.1,
+      "comboAggression": 1.1,
+      "healThreshold": 0.52,
+      "escapeThinGroundPx": 48
+    }
+  }
+}

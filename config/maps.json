@@ -1,0 +1,119 @@
+{
+  "maps": [
+    {
+      "id": "floating_islands",
+      "name": "Skyreach Isles",
+      "theme": "sky",
+      "description": "Suspended sky islands over a deep abyss. Prime territory for pitfall & digging KOs.",
+      "ambientKind": "leaves",
+      "hazardType": "void",
+      "windBias": 1.15,
+      "spawnPoints": {
+        "alpha": [{ "x": 300, "y": 400 }, { "x": 450, "y": 420 }],
+        "bravo": [{ "x": 1300, "y": 400 }, { "x": 1150, "y": 420 }],
+        "boss": { "x": 1280, "y": 380 }
+      },
+      "palette": {
+        "skyTop": "#0f2c59",
+        "skyBottom": "#5ea8e6",
+        "soilTop": "#58a846",
+        "soilDeep": "#7a5436",
+        "stoneLight": "#8b98a6",
+        "stoneDark": "#55616e",
+        "bedrock": "#2d3540"
+      }
+    },
+    {
+      "id": "twin_towers",
+      "name": "Twin Citadels",
+      "theme": "citadel",
+      "description": "Two towering stone keeps flanking a flooded valley. Master high-angle wind shots.",
+      "ambientKind": "snow",
+      "hazardType": "water",
+      "windBias": 1.0,
+      "spawnPoints": {
+        "alpha": [{ "x": 270, "y": 310 }, { "x": 410, "y": 360 }],
+        "bravo": [{ "x": 1330, "y": 310 }, { "x": 1190, "y": 360 }],
+        "boss": { "x": 1300, "y": 300 }
+      },
+      "palette": {
+        "skyTop": "#1b2845",
+        "skyBottom": "#7395ae",
+        "soilTop": "#7ec4cf",
+        "soilDeep": "#4e6478",
+        "stoneLight": "#b2bec8",
+        "stoneDark": "#687684",
+        "bedrock": "#28323e"
+      }
+    },
+    {
+      "id": "destructible_cavern",
+      "name": "Molten Cavern",
+      "theme": "cavern",
+      "description": "Layered volcanic crust above boiling magma pools. Watch ceiling bounces and oil traps.",
+      "ambientKind": "embers",
+      "hazardType": "lava",
+      "windBias": 0.75,
+      "spawnPoints": {
+        "alpha": [{ "x": 290, "y": 470 }, { "x": 460, "y": 490 }],
+        "bravo": [{ "x": 1310, "y": 470 }, { "x": 1140, "y": 490 }],
+        "boss": { "x": 1270, "y": 450 }
+      },
+      "palette": {
+        "skyTop": "#240b18",
+        "skyBottom": "#732620",
+        "soilTop": "#a35339",
+        "soilDeep": "#59281d",
+        "stoneLight": "#7a6764",
+        "stoneDark": "#453735",
+        "bedrock": "#21191a"
+      }
+    },
+    {
+      "id": "narrow_bridge",
+      "name": "Gale Gorge Bridge",
+      "theme": "canyon",
+      "description": "A razor-thin destructible bridge spanning a roaring river. One drill shot can drop an army.",
+      "ambientKind": "dust",
+      "hazardType": "water",
+      "windBias": 1.25,
+      "spawnPoints": {
+        "alpha": [{ "x": 310, "y": 430 }, { "x": 540, "y": 450 }],
+        "bravo": [{ "x": 1290, "y": 430 }, { "x": 1060, "y": 450 }],
+        "boss": { "x": 1270, "y": 410 }
+      },
+      "palette": {
+        "skyTop": "#3d2219",
+        "skyBottom": "#e08e51",
+        "soilTop": "#c97e42",
+        "soilDeep": "#7d4521",
+        "stoneLight": "#a88f76",
+        "stoneDark": "#6b5746",
+        "bedrock": "#332924"
+      }
+    },
+    {
+      "id": "multi_tier_fortress",
+      "name": "Ironclad Bastion",
+      "theme": "fortress",
+      "description": "Three-level fortified citadel with bedrock pillars, ice bridges, and oil vats.",
+      "ambientKind": "sparks",
+      "hazardType": "water",
+      "windBias": 0.95,
+      "spawnPoints": {
+        "alpha": [{ "x": 280, "y": 380 }, { "x": 470, "y": 500 }],
+        "bravo": [{ "x": 1320, "y": 380 }, { "x": 1130, "y": 500 }],
+        "boss": { "x": 1270, "y": 360 }
+      },
+      "palette": {
+        "skyTop": "#101c30",
+        "skyBottom": "#3c6e91",
+        "soilTop": "#699c4d",
+        "soilDeep": "#594838",
+        "stoneLight": "#9ca9b5",
+        "stoneDark": "#5a6673",
+        "bedrock": "#222933"
+      }
+    }
+  ]
+}

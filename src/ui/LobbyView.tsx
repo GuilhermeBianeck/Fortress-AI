@@ -1,0 +1,488 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, MessageSquare, Play, RefreshCw, Send, Users, Wifi, WifiOff } from 'lucide-react';
+import type { RoomInfo } from '@shared/protocol';
+import type { CosmeticLoadout, EmoteId, MapId, WeaponId } from '@shared/types';
+import { getAllMaps, getAllWeapons } from '@core/index';
+import { getAssetUrl } from '@render/assetLoader';
+import { royalMenu } from '@sprites/royalMenu';
+import type { MultiplayerClient } from '../app/multiplayerClient';
+
+export interface LobbyChatEntry {
+  playerId: string;
+  name: string;
+  text: string;
+  timestamp: number;
+  emoteId?: EmoteId;
+}
+
+export interface LobbyViewProps {
+  client: MultiplayerClient;
+  cosmetics: CosmeticLoadout;
+  defaultWeaponId: WeaponId;
+  defaultCallsign?: string;
+  onBack: () => void;
+  room: RoomInfo | null;
+  status: 'disconnected' | 'connecting' | 'connected';
+  playerId: string | null;
+  chatLog: LobbyChatEntry[];
+  errorMsg: string | null;
+}
+
+const EMOTES: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+
+function resolveDefaultWsUrl(): string {
+  if (typeof window === 'undefined') return 'ws://localhost:3001';
+  const queryWs = new URLSearchParams(window.location.search).get('ws');
+  if (queryWs) return queryWs;
+  const envUrl = import.meta.env.VITE_SERVER_URL as string | undefined;
+  if (envUrl && envUrl.trim().length > 0) {
+    return envUrl.trim().replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.hostname || 'localhost'}:3001`;
+}
+
+export const LobbyView: React.FC<LobbyViewProps> = ({
+  client,
+  cosmetics,
+  defaultWeaponId,
+  defaultCallsign,
+  onBack,
+  room,
+  status,
+  playerId,
+  chatLog,
+  errorMsg,
+}) => {
+  const [wsUrl, setWsUrl] = useState(resolveDefaultWsUrl);
+  const [playerName, setPlayerName] = useState(
+    () => defaultCallsign?.trim() || `King_${Math.floor(100 + Math.random() * 899)}`,
+  );
+  const [joinCode, setJoinCode] = useState('');
+  const [mode, setMode] = useState<'1v1' | '2v2'>('1v1');
+  const [mapId, setMapId] = useState<MapId>('floating_islands');
+  const [weaponId, setWeaponId] = useState<WeaponId>(defaultWeaponId);
+  const [chatInput, setChatInput] = useState('');
+
+  const maps = getAllMaps();
+  const weapons = getAllWeapons();
+
+  useEffect(() => {
+    if (status === 'disconnected') {
+      client.connect(wsUrl, playerName, cosmetics);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const myPlayer = room?.players.find((p) => p.playerId === playerId) ?? null;
+  const isHost = room !== null && room.hostId === playerId;
+  const canStart =
+    isHost &&
+    room.players.some((p) => p.team === 'alpha') &&
+    room.players.some((p) => p.team === 'bravo');
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chatInput.trim()) return;
+    client.sendChat(chatInput.trim());
+    setChatInput('');
+  };
+
+  return (
+    <div className="royal-screen" data-testid="pvp-lobby-view">
+      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <div className="royal-screen-vignette" />
+
+      <header className="royal-header">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              client.send({ type: 'LEAVE_ROOM' });
+              onBack();
+            }}
+            className="royal-btn-brass text-xs uppercase"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Menu</span>
+          </button>
+          <Users className="h-5 w-5 text-[#ffe187]" />
+          <h1 className="royal-title text-base sm:text-xl">ROYAL PVP WAR ROOM</h1>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs">
+          <span
+            data-testid="lobby-connection-status"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-extrabold ${
+              status === 'connected'
+                ? 'border-[#7be2b0] bg-[#0b593c] text-[#e0fff0]'
+                : status === 'connecting'
+                  ? 'border-[#ffd269] bg-[#664512] text-[#fff4ce]'
+                  : 'border-[#f79282] bg-[#6e1c17] text-[#ffe1dc]'
+            }`}
+          >
+            {status === 'connected' ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+            {status.toUpperCase()}
+          </span>
+          {status !== 'connected' && (
+            <button
+              type="button"
+              onClick={() => client.connect(wsUrl, playerName, cosmetics)}
+              className="royal-btn-sapphire !min-h-[34px] text-xs"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Reconnect</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {errorMsg && (
+        <div className="relative z-10 mx-5 mt-3 rounded-lg border-2 border-[#b92b21] bg-[#fde6e3] px-4 py-2 text-xs font-extrabold text-[#7d1710]">
+          {errorMsg}
+        </div>
+      )}
+
+      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 lg:grid-cols-12 lg:overflow-hidden lg:p-5">
+        {!room ? (
+          <>
+            {/* Create Authoritative Room */}
+            <section className="royal-parchment flex flex-col gap-4 p-5 lg:col-span-7">
+              <h2 className="font-royal text-base font-black uppercase text-[#123152]">
+                Host a Royal Match Room
+              </h2>
+
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="font-extrabold text-[#5a3f1d]">Commander Callsign</span>
+                  <input
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    data-testid="lobby-name-input"
+                    className="royal-input w-full px-3 py-2 text-sm font-bold"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-extrabold text-[#5a3f1d]">Battle Server (WebSocket)</span>
+                  <div className="flex gap-1.5">
+                    <input
+                      value={wsUrl}
+                      onChange={(e) => setWsUrl(e.target.value)}
+                      data-testid="lobby-ws-url-input"
+                      className="royal-input w-full px-3 py-2 font-mono text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => client.connect(wsUrl, playerName, cosmetics)}
+                      className="royal-btn-brass !min-h-[38px] px-3 text-xs"
+                    >
+                      Go
+                    </button>
+                  </div>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                <div>
+                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Mode</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(['1v1', '2v2'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMode(m)}
+                        className={
+                          mode === m
+                            ? 'royal-btn-sapphire !min-h-[38px] text-xs'
+                            : 'royal-btn-parchment !min-h-[38px] text-xs font-bold'
+                        }
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Battlefield</div>
+                  <select
+                    value={mapId}
+                    onChange={(e) => setMapId(e.target.value as MapId)}
+                    className="royal-input h-[38px] w-full px-2.5 text-xs font-bold"
+                  >
+                    {maps.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Starting Weapon</div>
+                  <select
+                    value={weaponId}
+                    onChange={(e) => setWeaponId(e.target.value as WeaponId)}
+                    className="royal-input h-[38px] w-full px-2.5 text-xs font-bold"
+                  >
+                    {weapons.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={status !== 'connected'}
+                onClick={() => client.createRoom(mode, mapId, weaponId)}
+                data-testid="lobby-create-room-btn"
+                className="royal-btn-emerald mt-2 w-full py-3 text-sm uppercase"
+              >
+                Create {mode} War Room
+              </button>
+            </section>
+
+            {/* Join Room by Code */}
+            <section className="royal-parchment flex flex-col justify-between gap-4 p-5 lg:col-span-5">
+              <div>
+                <h2 className="font-royal text-base font-black uppercase text-[#0f5c41]">
+                  Join Existing Room
+                </h2>
+                <p className="mt-1 text-xs text-[#554736]">
+                  Enter a 6-character royal invite code shared by the host to join or reconnect mid-battle.
+                </p>
+                <input
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  placeholder="E.G. K7M2P9"
+                  maxLength={6}
+                  data-testid="lobby-join-code-input"
+                  className="royal-input mt-4 w-full px-4 py-3 text-center font-mono text-2xl font-black uppercase tracking-[0.25em] text-[#8d2c14]"
+                />
+                <button
+                  type="button"
+                  disabled={status !== 'connected' || joinCode.trim().length < 4}
+                  onClick={() => client.joinRoom(joinCode.trim(), weaponId)}
+                  data-testid="lobby-join-room-btn"
+                  className="royal-btn-sapphire mt-3 w-full py-2.5 text-sm uppercase"
+                >
+                  Join Room
+                </button>
+              </div>
+              <div className="royal-parchment-inset p-3 text-[11px] font-medium text-[#544028]">
+                Server-authoritative 60 Hz physics engine validates turn ownership, enforces turn timers,
+                and resyncs reconnecting commanders via compressed RLE terrain snapshots.
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Active Room Roster */}
+            <section className="royal-parchment flex flex-col gap-4 p-5 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#c8a156] pb-3">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase text-[#6f5023]">Room Code</div>
+                  <div
+                    className="font-mono text-3xl font-black tracking-[0.2em] text-[#8f2614]"
+                    data-testid="lobby-room-code"
+                  >
+                    {room.roomCode}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded border border-[#c69a4b] bg-[#102d50] px-3 py-1 text-xs font-extrabold text-[#ffe492]">
+                    {room.mode.toUpperCase()}
+                  </span>
+                  {isHost ? (
+                    <select
+                      value={room.mapId}
+                      onChange={(e) => client.setMap(e.target.value as MapId)}
+                      className="royal-input px-2.5 py-1 text-xs font-bold"
+                    >
+                      {maps.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="rounded border border-[#c69a4b] bg-[#f4e4bc] px-3 py-1 text-xs font-extrabold text-[#382714]">
+                      {maps.find((m) => m.id === room.mapId)?.name}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {(['alpha', 'bravo'] as const).map((team) => (
+                  <div
+                    key={team}
+                    className={`rounded-lg border-2 p-3 ${
+                      team === 'alpha'
+                        ? 'border-[#1d6fa5] bg-[#e6f3fc]'
+                        : 'border-[#b93b2c] bg-[#fcebe8]'
+                    }`}
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <span
+                        className={`font-royal text-xs font-black uppercase ${
+                          team === 'alpha' ? 'text-[#0e4d78]' : 'text-[#8c2317]'
+                        }`}
+                      >
+                        {team === 'alpha' ? 'Ember Kingdom (Alpha)' : 'Ivory Kingdom (Bravo)'}
+                      </span>
+                      {myPlayer && myPlayer.team !== team && (
+                        <button
+                          type="button"
+                          onClick={() => client.setTeam(team)}
+                          className="royal-btn-brass !min-h-[28px] px-2 py-0.5 text-[10px]"
+                        >
+                          Switch
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {room.players
+                        .filter((p) => p.team === team)
+                        .map((p) => (
+                          <div
+                            key={p.playerId}
+                            className="flex items-center justify-between rounded-md border border-[#cbb075] bg-[#fffaf0] px-2.5 py-2 text-xs"
+                          >
+                            <div>
+                              <div className="font-extrabold text-[#1e2c36]">
+                                {p.name}{' '}
+                                {p.playerId === room.hostId && (
+                                  <span className="text-[10px] font-black text-[#a6660e]">(HOST)</span>
+                                )}
+                              </div>
+                              <div className="text-[10px] font-semibold text-[#665640]">
+                                {weapons.find((w) => w.id === p.weaponId)?.name}
+                              </div>
+                            </div>
+                            <span
+                              className={`rounded border px-2 py-0.5 text-[10px] font-black ${
+                                p.ready
+                                  ? 'border-[#158056] bg-[#d5f5e5] text-[#0c5c3d]'
+                                  : 'border-[#c4a76d] bg-[#f4e7c6] text-[#6d593a]'
+                              }`}
+                            >
+                              {p.ready ? 'READY' : 'WAITING'}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Weapon picker + Ready / Start controls */}
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#c8a156] pt-3">
+                <select
+                  value={myPlayer?.weaponId ?? weaponId}
+                  onChange={(e) => {
+                    const next = e.target.value as WeaponId;
+                    setWeaponId(next);
+                    client.setWeapon(next);
+                  }}
+                  className="royal-input h-[40px] px-3 text-xs font-bold"
+                >
+                  {weapons.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      Weapon: {w.name}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => client.setReady(!(myPlayer?.ready ?? false))}
+                    data-testid="lobby-ready-btn"
+                    className={
+                      myPlayer?.ready
+                        ? 'royal-btn-parchment text-xs font-extrabold uppercase'
+                        : 'royal-btn-emerald text-xs uppercase'
+                    }
+                  >
+                    {myPlayer?.ready ? 'Unready' : 'Ready Up'}
+                  </button>
+                  {isHost && (
+                    <button
+                      type="button"
+                      disabled={!canStart}
+                      onClick={() => client.startMatch()}
+                      data-testid="lobby-start-match-btn"
+                      className="royal-btn-crimson text-xs uppercase"
+                    >
+                      <Play className="h-4 w-4 fill-current" />
+                      <span>Start Match</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Lobby Chat & Quick Emotes */}
+            <section className="royal-navy-panel flex flex-col overflow-hidden p-4 lg:col-span-5">
+              <div className="mb-2 flex items-center gap-2 font-royal text-xs font-black uppercase text-[#ffe498]">
+                <MessageSquare className="h-4 w-4 text-[#ffd269]" />
+                <span>War Room Chat &amp; Quick-Emotes</span>
+              </div>
+
+              <div className="flex-1 space-y-1.5 overflow-y-auto rounded-lg border border-[#c69a4b]/60 bg-[#0a1d35] p-3 text-xs">
+                {chatLog.length === 0 && (
+                  <div className="text-[#9fb6cc]">Salute your rival or flash a royal sticker!</div>
+                )}
+                {chatLog.map((entry, idx) => (
+                  <div key={`${entry.timestamp}-${idx}`} className="flex items-center gap-2">
+                    <span className="font-extrabold text-[#ffe187]">{entry.name}:</span>
+                    {entry.emoteId ? (
+                      <img
+                        src={getAssetUrl(`emote_${entry.emoteId}`) ?? ''}
+                        alt={entry.emoteId}
+                        className="h-7 w-7"
+                      />
+                    ) : (
+                      <span className="text-[#f4ebd3]">{entry.text}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-1">
+                {EMOTES.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => client.sendEmote(em)}
+                    className="rounded border border-[#c69a4b]/70 bg-[#0b213d] p-1 hover:brightness-125"
+                    title={`Emote: ${em}`}
+                  >
+                    <img src={getAssetUrl(`emote_${em}`) ?? ''} alt={em} className="h-6 w-6" />
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={handleSendChat} className="mt-2 flex gap-2">
+                <input
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Type message..."
+                  data-testid="lobby-chat-input"
+                  className="royal-input flex-1 px-3 py-1.5 text-xs font-semibold"
+                />
+                <button type="submit" className="royal-btn-gold !min-h-[36px] px-3">
+                  <Send className="h-4 w-4" />
+                </button>
+              </form>
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

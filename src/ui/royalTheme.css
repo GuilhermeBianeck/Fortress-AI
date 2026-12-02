@@ -1,0 +1,696 @@
+@import '../components/Lobby.css';
+@import '../components/RoyalMenuShell.css';
+
+/* ============================================================================
+   FORTRESS AI — Unified Royal Medieval War Design System
+   Warm cream parchment, carved oak/stone, royal navy, gilded brass gold,
+   jeweled emerald/sapphire/crimson buttons. Zero generic dark-slate AI slop.
+   ============================================================================ */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #7ec3ec;
+  color: #24333a;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-royal {
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+/* ----------------------------------------------------------------------------
+   SHARED ROYAL WAR SUB-SCREEN SHELLS & SURFACES
+   ---------------------------------------------------------------------------- */
+
+.royal-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #88c6eb 0%, #c6e3f5 28%, #efe2bf 68%, #e4cfa0 100%);
+  color: #282118;
+}
+
+.royal-screen-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+  pointer-events: none;
+  user-select: none;
+}
+
+.royal-screen-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 44, 78, 0.28) 0%,
+    rgba(247, 236, 204, 0.72) 32%,
+    rgba(237, 219, 175, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.royal-header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 18px 10px;
+  background: linear-gradient(180deg, #163d66 0%, #0f2c4e 100%);
+  border-bottom: 3px solid #e3b766;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 183, 0.45),
+    inset 0 -2px 0 #7b5526,
+    0 4px 14px rgba(12, 31, 56, 0.32);
+  color: #fff4d2;
+}
+
+.royal-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffe59e;
+  text-shadow: 0 2px 2px #0b1b30;
+}
+
+.royal-parchment {
+  background: linear-gradient(180deg, #fff9e8 0%, #f6e7c1 100%);
+  border: 2px solid #bf862b;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 2px #fff6d9,
+    inset 0 0 14px rgba(154, 102, 30, 0.14),
+    0 3px 0 #8a5b21,
+    0 6px 16px rgba(24, 42, 62, 0.22);
+  color: #2c2319;
+}
+
+.royal-parchment-inset {
+  background: linear-gradient(180deg, #f3e4bc 0%, #ead5a4 100%);
+  border: 1.5px solid #c39a4b;
+  border-radius: 8px;
+  box-shadow: inset 0 2px 5px rgba(102, 67, 22, 0.16);
+  color: #2c2319;
+}
+
+.royal-navy-panel {
+  background: linear-gradient(180deg, #163d65 0%, #0e2948 100%);
+  border: 2px solid #e2b55a;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 2px #5b482d,
+    0 3px 0 #5b3d1e,
+    0 8px 22px rgba(8, 22, 42, 0.42);
+  color: #fff5d8;
+}
+
+.royal-wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 2px solid #d9ab50;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #102d4d 0%, #091c34 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 238, 179, 0.3), 0 2px 4px rgba(8, 20, 38, 0.35);
+  color: #ffe59a;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.royal-seal-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1.5px solid #7be2b0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0d6a49 0%, #094a33 100%);
+  color: #dffef0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 2px 6px rgba(5, 36, 26, 0.3);
+}
+
+/* Tactile Jeweled Royal War Buttons */
+.royal-btn-brass,
+.royal-btn-emerald,
+.royal-btn-sapphire,
+.royal-btn-crimson,
+.royal-btn-gold,
+.royal-btn-parchment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: filter 130ms ease, transform 120ms ease;
+  touch-action: manipulation;
+}
+
+.royal-btn-brass {
+  border: 2px solid #d9ab50;
+  background: linear-gradient(160deg, #21517d 0%, #0e2a4c 95%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 185, 0.35), 0 2px 0 #664724;
+  color: #fff2c8;
+  text-shadow: 0 1px 1px #08182b;
+}
+
+.royal-btn-emerald {
+  border: 2px solid #f0cb6e;
+  background: linear-gradient(180deg, #1ba468 0%, #0c6d45 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 210, 0.45), 0 3px 0 #09472e;
+  color: #fff7d6;
+  text-shadow: 0 2px 2px #063825;
+}
+
+.royal-btn-sapphire {
+  border: 2px solid #e8c266;
+  background: linear-gradient(180deg, #2284c2 0%, #105082 100%);
+  box-shadow: inset 0 1px 0 rgba(220, 244, 255, 0.45), 0 3px 0 #0a3457;
+  color: #fff7df;
+  text-shadow: 0 2px 2px #0a2d4a;
+}
+
+.royal-btn-crimson {
+  border: 2px solid #f8cf6f;
+  background: linear-gradient(180deg, #e04632 0%, #a01e17 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 180, 0.45), 0 3px 0 #631610;
+  color: #fff4d2;
+  text-shadow: 0 2px 2px #58100c;
+}
+
+.royal-btn-gold {
+  border: 2px solid #fff0b4;
+  background: linear-gradient(180deg, #f7cf62 0%, #cb8f22 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 232, 0.65), 0 3px 0 #7b4e11;
+  color: #2b1a07;
+  text-shadow: 0 1px 0 rgba(255, 245, 200, 0.65);
+}
+
+.royal-btn-parchment {
+  border: 2px solid #bf8f39;
+  background: linear-gradient(180deg, #fff8e2 0%, #edd7a1 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 0 #956925;
+  color: #362514;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.royal-btn-brass:hover:not(:disabled),
+.royal-btn-emerald:hover:not(:disabled),
+.royal-btn-sapphire:hover:not(:disabled),
+.royal-btn-crimson:hover:not(:disabled),
+.royal-btn-gold:hover:not(:disabled),
+.royal-btn-parchment:hover:not(:disabled) {
+  filter: brightness(1.09);
+}
+
+.royal-btn-brass:active:not(:disabled),
+.royal-btn-emerald:active:not(:disabled),
+.royal-btn-sapphire:active:not(:disabled),
+.royal-btn-crimson:active:not(:disabled),
+.royal-btn-gold:active:not(:disabled),
+.royal-btn-parchment:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.royal-btn-brass:disabled,
+.royal-btn-emerald:disabled,
+.royal-btn-sapphire:disabled,
+.royal-btn-crimson:disabled,
+.royal-btn-gold:disabled,
+.royal-btn-parchment:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.royal-input {
+  border: 2px solid #be8d34;
+  border-radius: 6px;
+  background: #fff9e6;
+  color: #24333a;
+  box-shadow: inset 0 2px 4px rgba(112, 74, 24, 0.18);
+}
+
+.royal-input:focus {
+  outline: none;
+  border-color: #166ea6;
+  box-shadow: 0 0 0 3px rgba(22, 110, 166, 0.22);
+}
+
+/* ----------------------------------------------------------------------------
+   ROYAL MAIN MENU CUSTOMIZATIONS (Built on RoyalMenuStage from Lobby.css)
+   ---------------------------------------------------------------------------- */
+
+.royal-menu-root {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #7ec3ec;
+}
+
+.royal-menu-topbar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.royal-menu-topbar > * {
+  pointer-events: auto;
+}
+
+.royal-menu-controls {
+  gap: 12px !important;
+  top: 282px !important;
+}
+
+.royal-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.royal-mode-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  padding: 6px 4px;
+  border: 2px solid #bc903c;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff8e4 0%, #eddcaf 100%);
+  color: #3d3121;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #8d6423;
+  transition: filter 130ms ease, transform 120ms ease;
+}
+
+.royal-mode-tab[aria-pressed='true'] {
+  border-color: #f6cf69;
+  background: var(--menu-sapphire-art) var(--menu-sapphire-position) / var(--menu-sapphire-size) no-repeat,
+    linear-gradient(180deg, #1b7db8, #0f4c7a);
+  color: #fff8de;
+  text-shadow: 0 2px 2px #08304d;
+  box-shadow: 0 3px 6px rgba(10, 44, 72, 0.35);
+}
+
+.royal-mode-tab:hover {
+  filter: brightness(1.07);
+}
+
+.royal-council-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.royal-council-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 66px;
+  padding: 6px 4px;
+  border: 2px solid #d5a54a;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #1c4874 0%, #0d2746 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 186, 0.32), 0 3px 0 #66451e;
+  color: #fff2c8;
+  font-size: 13px;
+  font-weight: 800;
+  text-shadow: 0 1px 1px #061424;
+  transition: filter 130ms ease, transform 120ms ease;
+}
+
+.royal-council-btn:hover {
+  filter: brightness(1.14);
+  transform: translateY(-1px);
+}
+
+.royal-menu-battle-cta {
+  min-height: 98px !important;
+  font-size: 38px !important;
+  gap: 14px !important;
+}
+
+@media (max-width: 900px) {
+  .royal-menu-seal {
+    display: none !important;
+  }
+}
+
+@media (max-width: 840px) and (orientation: portrait) {
+  .royal-menu-topbar {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  .royal-menu-topbar .royal-wallet-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .royal-menu-controls {
+    top: 176px !important;
+    gap: 9px !important;
+  }
+  .royal-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .royal-mode-tab {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .royal-menu-battle-cta {
+    min-height: 64px !important;
+    font-size: 26px !important;
+  }
+  .royal-council-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .royal-council-btn {
+    min-height: 50px;
+    font-size: 10px;
+    padding: 4px 2px;
+  }
+  .royal-panel {
+    height: 515px !important;
+  }
+  .menu-scene-army {
+    width: min(40%, 154px) !important;
+    height: 112px !important;
+    bottom: 18px !important;
+  }
+}
+
+@media (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
+  .royal-menu-controls {
+    top: 104px !important;
+    width: 340px !important;
+    gap: 5px !important;
+  }
+  .royal-mode-tab {
+    min-height: 40px;
+    font-size: 11px;
+    padding: 4px 2px;
+  }
+  .royal-menu-battle-cta {
+    min-height: 52px !important;
+    font-size: 24px !important;
+  }
+  .royal-council-btn {
+    min-height: 44px;
+    font-size: 10px;
+    gap: 2px;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   ROYAL BATTLE HUD (Cream War-Scroll + battle-v5 Gold/Navy Artillery Dock)
+   ---------------------------------------------------------------------------- */
+
+.royal-hud-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+
+.royal-hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.royal-war-scroll {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 7px 22px;
+  border: 2px solid #bf862b;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fff6db 0%, #f7e6b7 72%, #e8ca89 100%);
+  box-shadow:
+    inset 0 0 0 2px #fff2c2,
+    inset 0 0 10px rgba(146, 96, 31, 0.25),
+    0 2px 0 1px #825020,
+    0 4px 12px rgba(18, 48, 72, 0.3);
+  color: #5c2e16;
+}
+
+.royal-war-scroll::before,
+.royal-war-scroll::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 7px;
+  border: 1px solid #a46b22;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #9b5d1a, #ffdf83, #bc7f26);
+  pointer-events: none;
+}
+
+.royal-war-scroll::before {
+  left: -5px;
+}
+
+.royal-war-scroll::after {
+  right: -5px;
+}
+
+.royal-battle-dock {
+  position: relative;
+  isolation: isolate;
+  pointer-events: auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 14px;
+  border: 2px solid #e3b766;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #163d66 0%, #0d2747 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 183, 0.45),
+    inset 0 -2px 0 #9f7531,
+    0 6px 20px rgba(7, 20, 38, 0.45);
+  color: #fff3cb;
+}
+
+.royal-battle-dock::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  border: 10px solid transparent;
+  border-image: var(--battle-hud-art, none) 24% 10% fill / 10px 16px / 0 stretch;
+  border-radius: 10px;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.royal-fire-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 146px;
+  min-height: 50px;
+  padding: 8px 18px;
+  border: 2px solid #ffd979;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ed4e37 0%, #a91e18 100%);
+  box-shadow:
+    inset 0 0 0 2px #933b20,
+    inset 0 0 0 4px #eec06a,
+    0 3px 0 #6c311e;
+  color: #fff4ce;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 2px #751515;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: filter 120ms ease, transform 100ms ease;
+}
+
+.royal-fire-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  border: 10px solid transparent;
+  border-image: var(--battle-fire-art, none) 24% 8% fill / 10px 14px / 0 stretch;
+  pointer-events: none;
+}
+
+.royal-fire-btn:hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+
+.royal-fire-btn:disabled {
+  background: #544b48;
+  border-color: #b0a282;
+  color: #ddd4be;
+  filter: grayscale(0.75) brightness(0.8);
+  cursor: not-allowed;
+}
+
+.royal-hud-power-track {
+  position: relative;
+  height: 22px;
+  width: 100%;
+  cursor: pointer;
+  overflow: hidden;
+  border: 2px solid #d5aa58;
+  border-radius: 7px;
+  background: #081a32;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 244, 198, 0.35);
+}
+
+.royal-hud-tactical-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid rgba(227, 183, 102, 0.35);
+  padding-bottom: 5px;
+}
+
+.royal-hud-tactical-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.royal-hud-main-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Mobile Portrait (<= 640px) Battle HUD */
+@media (max-width: 640px) {
+  .royal-hud-root {
+    padding: max(6px, env(safe-area-inset-top, 0px)) 6px
+      max(6px, env(safe-area-inset-bottom, 0px)) 6px;
+  }
+  .royal-hud-turn-desktop {
+    display: none !important;
+  }
+  .royal-hud-minimap-box {
+    display: none !important;
+  }
+  .royal-war-scroll {
+    flex: 1 1 auto;
+    gap: 8px;
+    padding: 5px 12px;
+  }
+  .royal-battle-dock {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .royal-hud-main-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+  }
+  .royal-hud-power-wrap {
+    grid-column: 1 / -1;
+  }
+  .royal-fire-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
+
+/* Mobile Short Landscape (e.g. 844x390) Battle HUD */
+@media (max-height: 500px) and (orientation: landscape) {
+  .royal-hud-root {
+    padding: 4px max(8px, env(safe-area-inset-right, 0px)) 4px
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+  .royal-hud-turn-desktop {
+    display: none !important;
+  }
+  .royal-war-scroll {
+    padding: 3px 14px;
+    gap: 10px;
+  }
+  .royal-battle-dock {
+    padding: 5px 10px;
+    gap: 4px;
+  }
+  .royal-hud-tactical-strip {
+    padding-bottom: 3px;
+  }
+  .royal-fire-btn {
+    min-width: 112px;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+}
