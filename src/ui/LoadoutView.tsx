@@ -1,9 +1,11 @@
-import React from 'react';
-import { ArrowLeft, Cpu, Crosshair, Map as MapIcon, Play } from 'lucide-react';
-import type { AIArchetype, AIDifficulty, MapId, WeaponId } from '@shared/types';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import { ArrowLeft, Coins, Cpu, Crosshair, Lock, Map as MapIcon, Play, ShieldCheck, Sparkles } from 'lucide-react';
+import type { AIArchetype, AIDifficulty, MapId, WeaponClass, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
+import type { ProfileStore } from '@economy/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { getAudioEngine } from '@audio/index';
 
 export interface LoadoutConfig {
   mode: 'skirmish_1v1' | 'skirmish_2v2';
@@ -15,114 +17,278 @@ export interface LoadoutConfig {
 
 export interface LoadoutViewProps {
   config: LoadoutConfig;
+  profileStore?: ProfileStore;
   onChange: (next: LoadoutConfig) => void;
   onDeploy: () => void;
   onBack: () => void;
 }
 
+type WeaponClassFilter = 'all' | WeaponClass;
+
+const CLASS_TABS: ReadonlyArray<{ id: WeaponClassFilter; label: string }> = [
+  { id: 'all', label: 'All (17)' },
+  { id: 'bow', label: 'Bows' },
+  { id: 'sling', label: 'Sling' },
+  { id: 'blade', label: 'Blades' },
+  { id: 'musket', label: 'Muskets' },
+  { id: 'siege', label: 'Siege' },
+  { id: 'arcane', label: 'Arcane' },
+];
+
+const RANK_LABELS: Record<1 | 2 | 3 | 4, { roman: string; style: string }> = {
+  1: { roman: 'Rank I', style: 'border-[#94a3b8] bg-[#1e293b] text-[#e2e8f0]' },
+  2: { roman: 'Rank II', style: 'border-[#49b4ff] bg-[#0e396b] text-[#9be4ff]' },
+  3: { roman: 'Rank III', style: 'border-[#c06eff] bg-[#3c1963] text-[#ecc4ff]' },
+  4: { roman: 'Rank IV', style: 'border-[#ffcf56] bg-[#5c3906] text-[#ffe899]' },
+};
+
+const EMPTY_SUB = () => () => {};
+
 export const LoadoutView: React.FC<LoadoutViewProps> = ({
   config,
+  profileStore,
   onChange,
   onDeploy,
   onBack,
 }) => {
+  const snap = useSyncExternalStore(
+    profileStore ? profileStore.subscribe : EMPTY_SUB,
+    profileStore ? profileStore.getSnapshot : () => null,
+  );
+  const [classFilter, setClassFilter] = useState<WeaponClassFilter>('all');
+  const [inspectedWeaponId, setInspectedWeaponId] = useState<WeaponId>(config.weaponId);
+  const [forgeNotice, setForgeNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
   const weapons = getAllWeapons();
   const maps = getAllMaps();
-  const selectedWeapon = weapons.find((w) => w.id === config.weaponId) ?? weapons[0]!;
+  const unlockedSet = useMemo(() => {
+    if (!snap) return new Set<WeaponId>(weapons.map((w) => w.id));
+    return new Set<WeaponId>(snap.unlockedWeaponIds);
+  }, [snap, weapons]);
+
+  const filteredWeapons = useMemo(
+    () =>
+      classFilter === 'all'
+        ? weapons
+        : weapons.filter((w) => w.weaponClass === classFilter),
+    [classFilter, weapons],
+  );
+
+  const inspectedWeapon =
+    weapons.find((w) => w.id === inspectedWeaponId) ??
+    weapons.find((w) => w.id === config.weaponId) ??
+    weapons[0]!;
+  const inspectedUnlocked = unlockedSet.has(inspectedWeapon.id);
+  const courtyard = resolveCourtyardTheme(snap?.loadout.courtyardThemeId);
+  const goldBalance = snap?.balances.gold ?? 0;
+
+  const handleWeaponClick = (weaponId: WeaponId) => {
+    setInspectedWeaponId(weaponId);
+    setForgeNotice(null);
+    if (unlockedSet.has(weaponId)) {
+      onChange({ ...config, weaponId });
+    }
+  };
+
+  const handleUnlockWeapon = (weaponId: WeaponId) => {
+    if (!profileStore) return;
+    const res = profileStore.unlockWeapon(weaponId);
+    try {
+      const audio = getAudioEngine();
+      void audio.unlock();
+      audio.soundBank.playUiSound(res.success ? 'purchase' : 'click');
+    } catch {
+      // ignore
+    }
+    if (res.success) {
+      onChange({ ...config, weaponId });
+      setForgeNotice({ kind: 'ok', text: res.message ?? 'Weapon forged & equipped!' });
+    } else {
+      setForgeNotice({ kind: 'err', text: res.message ?? 'Not enough earned Gold.' });
+    }
+  };
 
   return (
     <div className="royal-screen" data-testid="loadout-view">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={courtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={onBack} className="royal-btn-brass text-xs uppercase">
+          <button type="button" data-testid="loadout-back-btn" onClick={onBack} className="royal-btn-brass text-xs uppercase">
             <ArrowLeft className="h-4 w-4" />
             <span>Back</span>
           </button>
           <div>
-            <h1 className="royal-title text-base sm:text-xl">ROYAL ARMORY &amp; BATTLEFIELD</h1>
+            <h1 className="royal-title text-base sm:text-xl">MEDIEVAL ARMORY &amp; BATTLEFIELD</h1>
             <p className="hidden text-[11px] text-[#bfd4ee] sm:block">
-              Choose from 12 balanced siege weapons, 5 destructible realms, and fair AI tacticians.
+              17 balanced Old-Age weapons ranked I–IV • Earned Gold only (Zero Gems on weapons!).
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onDeploy}
-          data-testid="loadout-deploy-btn"
-          className="royal-btn-emerald text-xs uppercase sm:text-sm"
-        >
-          <Play className="h-4 w-4 fill-current" />
-          <span>Deploy to Battle</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {snap && (
+            <div className="royal-wallet-pill text-xs sm:text-sm" data-testid="armory-gold-balance">
+              <Coins className="h-4 w-4 text-[#ffd262]" />
+              <span>{goldBalance.toLocaleString()}</span>
+              <span className="text-[10px] uppercase text-[#e6c97a]">Gold</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onDeploy}
+            data-testid="loadout-deploy-btn"
+            className="royal-btn-emerald text-xs uppercase sm:text-sm"
+          >
+            <Play className="h-4 w-4 fill-current" />
+            <span>Deploy to Battle</span>
+          </button>
+        </div>
       </header>
 
       <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-12 lg:overflow-hidden lg:p-5">
-        {/* 12-Weapon Tactical Armory */}
+        {/* 17-Weapon Old-Age Medieval Armory */}
         <section className="royal-parchment flex flex-col overflow-hidden p-4 lg:col-span-7">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
               <Crosshair className="h-4 w-4 text-[#ffd262]" />
-              <span>Artillery Arsenal (12 Balanced Ordnance)</span>
+              <span>Old-Age Arsenal ({unlockedSet.size}/{weapons.length} Forged)</span>
             </div>
-            <span className="rounded-md border border-[#e3b046]/70 bg-[#08162d] px-2.5 py-0.5 text-xs font-extrabold text-[#ffe494]">
-              Angle: {selectedWeapon.minAngleDeg}°–{selectedWeapon.maxAngleDeg}°
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#4ee89d]/65 bg-[#0a3c29] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#b8ffda]">
+              <ShieldCheck className="h-3 w-3" />
+              Earned Gold Unlocks Only
             </span>
           </div>
 
+          {/* Class Filter Tabs */}
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            {CLASS_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`armory-class-${tab.id}`}
+                onClick={() => setClassFilter(tab.id)}
+                className={
+                  classFilter === tab.id
+                    ? 'royal-btn-gold !min-h-[30px] px-2.5 text-[11px] uppercase'
+                    : 'royal-btn-parchment !min-h-[30px] px-2.5 text-[11px] font-bold uppercase'
+                }
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {forgeNotice && (
+            <div
+              data-testid="armory-forge-notice"
+              className={`mb-2.5 rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold ${
+                forgeNotice.kind === 'ok'
+                  ? 'border-[#4ee89d] bg-[#0a3c29] text-[#c7ffe2]'
+                  : 'border-[#ff7366] bg-[#4b1214] text-[#ffe1de]'
+              }`}
+            >
+              {forgeNotice.text}
+            </div>
+          )}
+
           <div className="grid flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
-            {weapons.map((w) => {
+            {filteredWeapons.map((w) => {
               const active = w.id === config.weaponId;
+              const inspected = w.id === inspectedWeapon.id;
+              const unlocked = unlockedSet.has(w.id);
+              const rankMeta = RANK_LABELS[w.rank ?? 1];
               const imgUrl = getAssetUrl(`weapon_${w.id}`);
               return (
                 <button
                   key={w.id}
                   type="button"
-                  onClick={() => onChange({ ...config, weaponId: w.id })}
+                  onClick={() => handleWeaponClick(w.id)}
                   data-testid={`weapon-card-${w.id}`}
-                  className={`flex flex-col justify-between rounded-xl border-2 p-2.5 text-left transition ${
+                  className={`relative flex flex-col justify-between rounded-xl border-2 p-2.5 text-left transition ${
                     active
                       ? 'border-[#7ce3ff] bg-gradient-to-b from-[#2078df] to-[#0d3f94] shadow-[0_0_16px_rgba(40,152,255,0.52)]'
-                      : 'border-[#e0ae46]/55 bg-[#0a1b37]/90 hover:border-[#ffe28a] hover:bg-[#13294d]'
+                      : inspected
+                        ? 'border-[#ffe28a] bg-[#162f5a]'
+                        : unlocked
+                          ? 'border-[#e0ae46]/55 bg-[#0a1b37]/90 hover:border-[#ffe28a] hover:bg-[#13294d]'
+                          : 'border-[#64748b]/55 bg-[#081326]/85 opacity-90 hover:border-[#fbbf24]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="truncate text-xs font-black text-[#f8fbff]">{w.name}</span>
-                    <span className="rounded border border-[#e3b046]/60 bg-[#071327]/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#ffe492]">
-                      {w.element}
+                    <span className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase ${rankMeta.style}`}>
+                      {rankMeta.roman}
                     </span>
+                    {unlocked ? (
+                      <span className="rounded border border-[#e3b046]/60 bg-[#071327]/90 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-[#ffe492]">
+                        {w.element}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 rounded border border-[#f5b82e]/70 bg-[#3a2505] px-1.5 py-0.5 font-mono text-[9px] font-black text-[#ffe078]">
+                        <Lock className="h-2.5 w-2.5" />
+                        {(w.unlockGold ?? 0).toLocaleString()}g
+                      </span>
+                    )}
                   </div>
+
                   <div className="my-2 flex h-11 items-center justify-center rounded-lg border border-[#e0ae46]/35 bg-[#061226]/80 p-1">
                     {imgUrl && (
                       <img
                         src={imgUrl}
                         alt={w.name}
-                        className="max-h-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+                        className={`max-h-9 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] ${
+                          unlocked ? '' : 'opacity-65 grayscale-[25%]'
+                        }`}
                       />
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-1 font-mono text-[10px] font-bold text-[#c7ddf5]">
-                    <span>DMG {w.baseDamage}</span>
-                    <span>CRV {w.carveRadius}</span>
-                    <span>DLY {w.turnDelay}</span>
+
+                  <div>
+                    <div className="truncate text-xs font-black text-[#f8fbff]">{w.name}</div>
+                    <div className="mt-1 grid grid-cols-3 gap-1 font-mono text-[10px] font-bold text-[#c7ddf5]">
+                      <span>DMG {w.baseDamage}</span>
+                      <span>CRV {w.carveRadius}</span>
+                      <span>DLY {w.turnDelay}</span>
+                    </div>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          <div className="royal-card-sapphire mt-3 flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-[#dbe9f8]">
-            <div>
-              <span className="font-royal font-black text-[#ffe48c]">{selectedWeapon.name}:</span>{' '}
-              {selectedWeapon.description}
+          {/* Selected / Inspected Weapon Inspector + Gold Forge Action */}
+          <div className="royal-card-sapphire mt-3 flex flex-wrap items-center justify-between gap-2.5 p-3 text-xs text-[#dbe9f8]">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-royal font-black text-[#ffe48c]">{inspectedWeapon.name}</span>
+                <span className="rounded border border-[#e3b046]/60 bg-[#08162d] px-1.5 py-0.5 text-[10px] font-extrabold text-[#ffe494]">
+                  {inspectedWeapon.minAngleDeg}°–{inspectedWeapon.maxAngleDeg}°
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#cfe2f8]">{inspectedWeapon.description}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="royal-chip-pill is-sapphire font-mono">DMG {selectedWeapon.baseDamage}</span>
-              <span className="royal-chip-pill is-sapphire font-mono">CRV {selectedWeapon.carveRadius}</span>
-              <span className="royal-chip-pill is-sapphire font-mono">DLY {selectedWeapon.turnDelay}</span>
-            </div>
+
+            {inspectedUnlocked ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="royal-chip-pill is-sapphire font-mono">DMG {inspectedWeapon.baseDamage}</span>
+                <span className="royal-chip-pill is-sapphire font-mono">CRV {inspectedWeapon.carveRadius}</span>
+                <span className="royal-chip-pill is-sapphire font-mono">DLY {inspectedWeapon.turnDelay}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid={`armory-unlock-${inspectedWeapon.id}`}
+                onClick={() => handleUnlockWeapon(inspectedWeapon.id)}
+                className={
+                  goldBalance >= (inspectedWeapon.unlockGold ?? 0)
+                    ? 'royal-btn-gold !min-h-[38px] px-3.5 text-xs uppercase'
+                    : 'royal-btn-crimson !min-h-[38px] px-3.5 text-xs uppercase'
+                }
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Forge for {(inspectedWeapon.unlockGold ?? 0).toLocaleString()} Gold</span>
+              </button>
+            )}
           </div>
         </section>
 

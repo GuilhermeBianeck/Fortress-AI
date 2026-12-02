@@ -53,17 +53,24 @@ const DUMMY_X = 282;
 const DUMMY_HIT_Y = 136;
 
 const TRAIL_DISPLAY_NAMES: Record<string, string> = {
-  trail_standard: 'Classic Smoke',
-  trail_plasma_arc: 'Plasma Arc',
-  trail_solar_flare: 'Solar Flare',
+  trail_standard: 'Classic Powder Smoke',
+  trail_torch_embers: 'Siege Torch Embers',
+  trail_plasma_arc: 'Archmage Rune Stream',
+  trail_frost_petals: 'Frostpeak Snowfall',
+  trail_solar_flare: 'Solar Flare Comet',
+  trail_valkyrie_feathers: 'Valkyrie Feathers',
   trail_aurora_prism: 'Aurora Starlight',
+  trail_dragonfire_comet: 'Dragonfire Starlight',
 };
 
 const EXPLOSION_DISPLAY_NAMES: Record<string, string> = {
-  exp_standard: 'Ordnance',
-  exp_cyber_nova: 'Cyber Nova',
+  exp_standard: 'Siege Powder Blast',
+  exp_cyber_nova: 'Arcane Sigil Nova',
   exp_frost_shatter: 'Glacial Shatter',
+  exp_emerald_alchemy: 'Emerald Greek-Fire',
+  exp_valkyrie_smite: 'Valkyrie Smite',
   exp_supernova_gold: 'Imperial Supernova',
+  exp_dragon_supernova: 'Dragon Sovereign Nova',
 };
 
 const BANNER_STYLES: Record<string, { label: string; bg: string; border: string; text: string }> = {
@@ -73,11 +80,29 @@ const BANNER_STYLES: Record<string, { label: string; bg: string; border: string;
     border: '#e5ba60',
     text: '#fff4ce',
   },
+  banner_archer: {
+    label: 'SHERWOOD BULLSEYE',
+    bg: 'rgba(12, 68, 36, 0.94)',
+    border: '#4ade80',
+    text: '#dcfce7',
+  },
+  banner_shieldmaiden: {
+    label: 'VALKYRIE SHIELD WALL',
+    bg: 'rgba(14, 52, 108, 0.94)',
+    border: '#7dd3fc',
+    text: '#e0f2fe',
+  },
   banner_inferno: {
     label: 'INFERNO ACE',
     bg: 'rgba(124, 34, 18, 0.94)',
     border: '#fbbf24',
     text: '#fef08a',
+  },
+  banner_archmage: {
+    label: 'STARWEAVER ARCANE',
+    bg: 'rgba(46, 26, 102, 0.94)',
+    border: '#c084fc',
+    text: '#f5d0fe',
   },
   banner_celestial: {
     label: 'CELESTIAL SOVEREIGN',

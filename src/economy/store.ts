@@ -68,6 +68,7 @@ export const ALLOWED_COSMETIC_ITEM_KEYS: readonly string[] = [
   'featured',
   'previewColor',
   'skinTheme',
+  'archetypeTag',
 ];
 
 const ALLOWED_KEY_SET = new Set(ALLOWED_COSMETIC_ITEM_KEYS);
@@ -79,9 +80,11 @@ const VALID_CATEGORIES = new Set<CosmeticCategory>([
   'explosion',
   'emote',
   'kill_banner',
+  'courtyard_theme',
+  'companion_relic',
 ]);
 
-const VALID_RARITIES = new Set<RarityTier>(['common', 'rare', 'epic', 'legendary']);
+const VALID_RARITIES = new Set<RarityTier>(['common', 'rare', 'epic', 'legendary', 'mythic']);
 const VALID_CURRENCIES = new Set<CurrencyType>(['gold', 'gems']);
 
 export class ZeroP2WViolationError extends Error {

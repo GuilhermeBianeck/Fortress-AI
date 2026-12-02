@@ -239,32 +239,34 @@ export const App: React.FC = () => {
         units.push(
           {
             id: 'ally_1',
-            name: 'Royal Vanguard',
+            name: 'Astrid Ironvow',
             team: 'alpha',
             isAI: true,
             aiDifficulty: 'medium',
             aiArchetype: 'sniper',
-            weaponId: 'tesla_coil',
+            weaponId: 'longbow',
             cosmetics: {
-              characterSkinId: 'skin_cyber_vanguard',
+              characterSkinId: 'hero_shieldmaiden',
               weaponSkinId: 'wskin_glacial_prism',
-              trailId: 'trail_plasma_arc',
+              trailId: 'trail_frost_petals',
               explosionId: 'exp_frost_shatter',
+              companionId: 'pet_war_falcon',
             },
           },
           {
             id: 'ai_2',
-            name: 'Obsidian Warlord',
+            name: 'Merlin Starweaver',
             team: 'bravo',
             isAI: true,
             aiDifficulty: loadout.aiDifficulty,
             aiArchetype: 'demolitionist',
-            weaponId: 'cluster_bomb',
+            weaponId: 'tesla_coil',
             cosmetics: {
-              characterSkinId: 'skin_volcanic_raider',
-              weaponSkinId: 'wskin_molten_core',
-              trailId: 'trail_aurora_prism',
+              characterSkinId: 'hero_court_magician',
+              weaponSkinId: 'wskin_arcane_amethyst',
+              trailId: 'trail_plasma_arc',
               explosionId: 'exp_cyber_nova',
+              companionId: 'pet_arcane_owl',
             },
           },
         );
@@ -308,18 +310,19 @@ export const App: React.FC = () => {
         },
         {
           id: 'ally_raid',
-          name: 'Ivory Wingman',
+          name: 'Freya Suncrest',
           team: 'alpha',
           isAI: true,
           aiDifficulty: 'hard',
           aiArchetype: 'sniper',
-          weaponId: 'bunker_buster',
+          weaponId: 'flintlock_musket',
           hp: 1200,
           cosmetics: {
-            characterSkinId: 'skin_frost_knight',
-            weaponSkinId: 'wskin_glacial_prism',
-            trailId: 'trail_plasma_arc',
-            explosionId: 'exp_frost_shatter',
+            characterSkinId: 'hero_valkyrie_captain',
+            weaponSkinId: 'wskin_gilded_royal',
+            trailId: 'trail_valkyrie_feathers',
+            explosionId: 'exp_valkyrie_smite',
+            companionId: 'pet_war_falcon',
           },
         },
       ],
@@ -367,6 +370,7 @@ export const App: React.FC = () => {
       {screen === 'loadout' && (
         <LoadoutView
           config={loadout}
+          profileStore={profileStore}
           onChange={setLoadout}
           onDeploy={() => startLocalSkirmish()}
           onBack={() => setScreen('menu')}

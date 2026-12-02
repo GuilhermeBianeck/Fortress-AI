@@ -20,7 +20,7 @@ import {
 import { getAudioEngine } from '@audio/index';
 import type { ProfileStore, QuestMetric, QuestWithProgress } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
 import { RoyalTreasureChestGraphic, RoyalXpShieldCrest } from './RoyalOrnament';
 
@@ -266,7 +266,12 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
 
   return (
     <div data-testid="quests-view" className="royal-screen">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img
+        src={resolveCourtyardTheme(snapshot.loadout.courtyardThemeId).imageUrl}
+        alt=""
+        aria-hidden="true"
+        className="royal-screen-backdrop"
+      />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">

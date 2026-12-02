@@ -93,8 +93,23 @@ describe('Asset Manifest & Pixel Integrity QA', () => {
   it('contains all required character skins, weapons, weapon skins, maps, boss rig, UI, store, and emote assets', () => {
     expect(manifest.assets.length).toBeGreaterThanOrEqual(140);
 
-    // 4 Full Character Skins x 13 parts
-    const skins = ['recruit', 'cyber_vanguard', 'volcanic_raider', 'frost_knight'] as const;
+    // 14 Full Medieval Hero & King Skins x 13 parts
+    const skins = [
+      'recruit',
+      'cyber_vanguard',
+      'volcanic_raider',
+      'frost_knight',
+      'yeoman_archer',
+      'shieldmaiden',
+      'court_magician',
+      'pyro_sorceress',
+      'valkyrie_captain',
+      'highland_maiden',
+      'shadow_rogue',
+      'musketeer',
+      'siege_engineer',
+      'sovereign_queen',
+    ] as const;
     const parts = [
       'head',
       'face_neutral',
@@ -116,15 +131,24 @@ describe('Asset Manifest & Pixel Integrity QA', () => {
       }
     }
 
-    // All 12 Weapons + 12 Projectiles + 4 Weapon Skins + Paper Plane
+    // All 17 Medieval Weapons + 17 Projectiles + 8 Weapon Skins + Paper Plane
     const weapons = (weaponsJson as { weapons: WeaponConfig[] }).weapons;
-    expect(weapons).toHaveLength(12);
+    expect(weapons).toHaveLength(17);
     for (const w of weapons) {
       expect(entriesById.has(`weapon_${w.id}`), `Missing weapon_${w.id}`).toBe(true);
       expect(entriesById.has(`proj_${w.id}`), `Missing proj_${w.id}`).toBe(true);
     }
     expect(entriesById.has('proj_paper_plane')).toBe(true);
-    for (const ws of ['wskin_neon_pulse', 'wskin_molten_core', 'wskin_glacial_prism', 'wskin_gilded_royal']) {
+    for (const ws of [
+      'wskin_neon_pulse',
+      'wskin_molten_core',
+      'wskin_glacial_prism',
+      'wskin_gilded_royal',
+      'wskin_damascus',
+      'wskin_arcane_amethyst',
+      'wskin_dragonbone',
+      'wskin_imperial_crown',
+    ]) {
       expect(entriesById.has(ws), `Missing ${ws}`).toBe(true);
     }
 
@@ -152,10 +176,23 @@ describe('Asset Manifest & Pixel Integrity QA', () => {
       expect(entriesById.has(bossPart), `Missing ${bossPart}`).toBe(true);
     }
 
-    // 6 Quick-Emotes
-    const emotes: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+    // 9 Quick-Emotes + 4 Companion Mascots
+    const emotes: EmoteId[] = [
+      'gg',
+      'boom',
+      'sweat',
+      'taunt',
+      'crown',
+      'freeze',
+      'bullseye',
+      'tavern',
+      'jester',
+    ];
     for (const emote of emotes) {
       expect(entriesById.has(`emote_${emote}`), `Missing emote_${emote}`).toBe(true);
+    }
+    for (const pet of ['pet_war_falcon', 'pet_arcane_owl', 'pet_siege_hound', 'pet_baby_dragon']) {
+      expect(entriesById.has(pet), `Missing ${pet}`).toBe(true);
     }
 
     // Cross-check every StoreItem.assetId and ItemConfig.icon resolves in manifest

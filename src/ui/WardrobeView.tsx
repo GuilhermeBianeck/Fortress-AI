@@ -2,6 +2,8 @@ import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   Award,
+  Bird,
+  Castle,
   Check,
   Crosshair,
   Flame,
@@ -17,7 +19,7 @@ import {
 import { getAudioEngine } from '@audio/index';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type { CosmeticCategory, RarityTier, StoreItem, WeaponId } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
 
@@ -33,20 +35,23 @@ const SLOT_TABS: ReadonlyArray<{
   label: string;
   shortLabel: string;
 }> = [
-  { id: 'character_skin', label: 'Royal King Skins', shortLabel: 'Kings' },
-  { id: 'weapon_skin', label: 'Weapon Finishes', shortLabel: 'Weapons' },
+  { id: 'character_skin', label: 'Medieval Heroes', shortLabel: 'Heroes' },
+  { id: 'weapon_skin', label: 'Weapon Relics', shortLabel: 'Weapons' },
   { id: 'trail', label: 'Projectile Trails', shortLabel: 'Trails' },
   { id: 'explosion', label: 'Explosion VFX', shortLabel: 'Explosions' },
   { id: 'emote', label: 'Battle Emotes', shortLabel: 'Emotes' },
-  { id: 'kill_banner', label: 'Kill Banners', shortLabel: 'Banners' },
+  { id: 'kill_banner', label: 'Heraldic Banners', shortLabel: 'Banners' },
+  { id: 'courtyard_theme', label: 'Castle Scenery', shortLabel: 'Scenery' },
+  { id: 'companion_relic', label: 'Companion Mascots', shortLabel: 'Pets' },
 ];
 
 const PREVIEW_WEAPONS: ReadonlyArray<{ id: WeaponId; label: string }> = [
-  { id: 'mortar', label: 'Mortar' },
-  { id: 'freeze_ray', label: 'Cryo' },
-  { id: 'tesla_coil', label: 'Tesla' },
-  { id: 'gravity_well', label: 'Gravity' },
-  { id: 'cluster_bomb', label: 'Cluster' },
+  { id: 'mortar', label: 'Catapulta' },
+  { id: 'longbow', label: 'Longbow' },
+  { id: 'war_sling', label: 'Funda' },
+  { id: 'throwing_knives', label: 'Knives' },
+  { id: 'flintlock_musket', label: 'Musket' },
+  { id: 'freeze_ray', label: 'Staff' },
 ];
 
 const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: string }> = {
@@ -69,6 +74,11 @@ const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: 
     border: 'border-[#ffcf56]',
     badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
     label: 'Legendary',
+  },
+  mythic: {
+    border: 'border-[#ff6b8b]',
+    badge: 'bg-gradient-to-r from-[#7f1d1d] via-[#9333ea] to-[#b45309] text-[#fef08a] border-[#ffe082]',
+    label: 'Mythic',
   },
 };
 
@@ -103,6 +113,10 @@ function renderSlotIcon(category: CosmeticCategory): React.ReactNode {
       return <Smile className="h-3.5 w-3.5" />;
     case 'kill_banner':
       return <Award className="h-3.5 w-3.5" />;
+    case 'courtyard_theme':
+      return <Castle className="h-3.5 w-3.5" />;
+    case 'companion_relic':
+      return <Bird className="h-3.5 w-3.5" />;
   }
 }
 
@@ -140,6 +154,8 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
       explosion: { owned: 0, total: 0 },
       emote: { owned: 0, total: 0 },
       kill_banner: { owned: 0, total: 0 },
+      courtyard_theme: { owned: 0, total: 0 },
+      companion_relic: { owned: 0, total: 0 },
     };
     for (const item of profileStore.store.getAllItems()) {
       const bucket = map[item.category];
@@ -170,10 +186,13 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
   const activeBannerName =
     profileStore.store.getItem(snapshot.loadout.killBannerId)?.name ??
     snapshot.loadout.killBannerId;
+  const activeCourtyard = resolveCourtyardTheme(snapshot.loadout.courtyardThemeId);
+  const activeCompanionName =
+    profileStore.store.getItem(snapshot.loadout.companionId ?? 'pet_none')?.name ?? 'No Companion';
 
   return (
     <div data-testid="wardrobe-view" className="royal-screen">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={activeCourtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">
@@ -312,10 +331,12 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                 <dd className="truncate font-black text-[#df9cff]">{activeBannerName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Emotes</dt>
-                <dd className="truncate font-black text-[#5cf2a4]">
-                  {snapshot.loadout.emoteIds.length} Equipped
-                </dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Castle Scenery</dt>
+                <dd className="truncate font-black text-[#ffe492]">{activeCourtyard.name}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Companion</dt>
+                <dd className="truncate font-black text-[#5cf2a4]">{activeCompanionName}</dd>
               </div>
             </dl>
           </div>
@@ -404,8 +425,14 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                         )}
                       </div>
 
-                      <div className="royal-parchment-inset my-2.5 flex h-20 items-center justify-center">
-                        {imgUrl ? (
+                      <div className="royal-parchment-inset my-2.5 flex h-20 items-center justify-center overflow-hidden">
+                        {item.category === 'courtyard_theme' && COURTYARD_THEMES[item.id] ? (
+                          <img
+                            src={COURTYARD_THEMES[item.id]!.imageUrl}
+                            alt={item.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : imgUrl ? (
                           <img src={imgUrl} alt={item.name} className="h-16 w-16 object-contain" />
                         ) : (
                           <div

@@ -57,7 +57,20 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     await page.waitForTimeout(500);
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-menu.png') });
 
-    // 2. Royal Store + Live King Test Fire + Sandbox Mock Checkout
+    // 1b. Medieval Armory (17 Old-Age Weapons Ranked I–IV, Earned-Gold Unlocks)
+    await page.getByTestId('menu-loadout-btn').click();
+    await expect(page.getByTestId('loadout-view')).toBeVisible();
+    await expect(page.getByTestId('weapon-card-longbow')).toBeVisible();
+    await expect(page.getByTestId('weapon-card-war_sling')).toBeVisible();
+    await expect(page.getByTestId('weapon-card-flintlock_musket')).toBeVisible();
+    await page.getByTestId('weapon-card-flintlock_musket').click();
+    await expect(page.getByTestId('armory-unlock-flintlock_musket')).toBeVisible();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-armory.png') });
+    await page.getByTestId('loadout-back-btn').click();
+    await expect(page.getByTestId('main-menu')).toBeVisible();
+
+    // 2. Royal Store + Live King Test Fire + Companion Mascot + Sandbox Mock Checkout
     await page.getByTestId('menu-store-btn').click();
     await expect(page.getByTestId('store-view')).toBeVisible();
     await expect(page.getByTestId('zero-p2w-badge')).toBeVisible();
@@ -71,15 +84,28 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     await assertCanvasNonBlank(page, '[data-testid="rig-preview-canvas"]');
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-store.png') });
 
-    // Sandbox Mock Gem Checkout
+    // Sandbox Mock Gem Checkout + Buy & Equip Starweaver Arcane Owl Companion
     await page.getByTestId('store-tab-gems').click();
     await page.getByTestId('buy-bundle-gems_pouch').click();
     await expect(page.getByTestId('mock-checkout-modal')).toBeVisible();
     await page.getByTestId('checkout-confirm-btn').click();
     await expect(page.getByTestId('mock-checkout-modal')).toBeHidden();
 
-    // 3. Battle Pass (20-Tier Royal War styling)
+    await page.getByTestId('store-tab-companion_relic').click();
+    await page.getByTestId('buy-item-pet_arcane_owl').click();
+    await expect(page.getByTestId('equip-item-pet_arcane_owl')).toBeVisible();
+    await page.getByTestId('equip-item-pet_arcane_owl').click();
+
+    // 2b. Royal Wardrobe (8 Cosmetic Slots + Live Hero & Companion Rig)
     await page.getByTestId('store-back-btn').click();
+    await page.getByTestId('menu-wardrobe-btn').click();
+    await expect(page.getByTestId('wardrobe-view')).toBeVisible();
+    await page.waitForTimeout(300);
+    await assertCanvasNonBlank(page, '[data-testid="rig-preview-canvas"]');
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-wardrobe.png') });
+    await page.getByTestId('wardrobe-back-btn').click();
+
+    // 3. Battle Pass (Season 2: Age of Chivalry & Siege)
     await page.getByTestId('menu-battlepass-btn').click();
     await expect(page.getByTestId('battlepass-view')).toBeVisible();
     await page.waitForTimeout(250);

@@ -3,6 +3,7 @@
 // Compatible with React 18 useSyncExternalStore & useEffect, and pure Node/Vitest tests.
 
 import { TypedEventBus } from '@shared/events';
+import { getAllWeapons, getWeaponConfig } from '@core/configLoader';
 import {
   DEFAULT_COSMETIC_LOADOUT,
   type BattlePassReward,
@@ -14,6 +15,7 @@ import {
   type QuestDefinition,
   type StoreItem,
   type TeamId,
+  type WeaponId,
 } from '@shared/types';
 import {
   BattlePassService,
@@ -54,8 +56,28 @@ export const STARTER_GEMS_GRANT = 350;
 
 const DEFAULT_PROFILE_STORAGE_KEY = 'fortress_ai:profile:v1';
 
-const VALID_EMOTE_IDS = new Set<EmoteId>(['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze']);
+const VALID_EMOTE_IDS = new Set<EmoteId>([
+  'gg',
+  'boom',
+  'sweat',
+  'taunt',
+  'crown',
+  'freeze',
+  'bullseye',
+  'tavern',
+  'jester',
+]);
 const STARTER_FREE_EMOTES: readonly EmoteId[] = ['gg', 'sweat', 'taunt'];
+
+export type UnlockWeaponError = 'WEAPON_NOT_FOUND' | 'ALREADY_UNLOCKED' | 'INSUFFICIENT_FUNDS' | 'LEDGER_ERROR';
+
+export interface UnlockWeaponResult {
+  success: boolean;
+  weaponId: WeaponId;
+  goldSpent: number;
+  error?: UnlockWeaponError;
+  message?: string;
+}
 
 export type ProfileListener = () => void;
 
@@ -115,6 +137,7 @@ export interface ProfileSnapshot {
   version: number;
   balances: WalletBalances;
   ownedCosmeticIds: readonly string[];
+  unlockedWeaponIds: readonly WeaponId[];
   loadout: Readonly<CosmeticLoadout>;
   battlePass: BattlePassState;
   quests: readonly QuestWithProgress[];
@@ -132,6 +155,7 @@ export interface ProfileStoreOptions {
 
 interface PersistedProfileData {
   ownedCosmeticIds: string[];
+  unlockedWeaponIds?: WeaponId[];
   loadout: CosmeticLoadout;
 }
 
@@ -143,6 +167,8 @@ function createInitialLoadout(): CosmeticLoadout {
     explosionId: DEFAULT_COSMETIC_LOADOUT.explosionId,
     emoteIds: [...STARTER_FREE_EMOTES],
     killBannerId: DEFAULT_COSMETIC_LOADOUT.killBannerId,
+    courtyardThemeId: DEFAULT_COSMETIC_LOADOUT.courtyardThemeId,
+    companionId: DEFAULT_COSMETIC_LOADOUT.companionId,
   };
 }
 
@@ -164,6 +190,7 @@ export class ProfileStore {
   private readonly listeners = new Set<ProfileListener>();
 
   private ownedCosmeticIds = new Set<string>();
+  private unlockedWeaponIds = new Set<WeaponId>();
   private loadout: CosmeticLoadout = createInitialLoadout();
   private version = 0;
   private cachedSnapshot: ProfileSnapshot | null = null;
@@ -269,6 +296,112 @@ export class ProfileStore {
     return this.ownedCosmeticIds.has(itemId);
   }
 
+  getUnlockedWeaponIds(): WeaponId[] {
+    return Array.from(this.unlockedWeaponIds);
+  }
+
+  isWeaponUnlocked(weaponId: WeaponId): boolean {
+    return this.unlockedWeaponIds.has(weaponId);
+  }
+
+  /**
+   * Unlocks a medieval weapon strictly with earned Gold (ZERO Gems allowed — Zero-P2W!).
+   */
+  unlockWeapon(weaponId: WeaponId, idempotencyKey?: string): UnlockWeaponResult {
+    return this.runBatched(() => {
+      let weaponCfg;
+      try {
+        weaponCfg = getWeaponConfig(weaponId);
+      } catch {
+        return {
+          success: false,
+          weaponId,
+          goldSpent: 0,
+          error: 'WEAPON_NOT_FOUND' as const,
+          message: `Weapon "${weaponId}" does not exist.`,
+        };
+      }
+
+      if (this.unlockedWeaponIds.has(weaponId)) {
+        return {
+          success: false,
+          weaponId,
+          goldSpent: 0,
+          error: 'ALREADY_UNLOCKED' as const,
+          message: `"${weaponCfg.name}" is already forged in your Armory.`,
+        };
+      }
+
+      const goldCost = Math.max(0, Math.floor(weaponCfg.unlockGold ?? 0));
+      if (goldCost === 0) {
+        this.unlockedWeaponIds.add(weaponId);
+        this.persistProfile();
+        this.notifyChange();
+        return {
+          success: true,
+          weaponId,
+          goldSpent: 0,
+          message: `Unlocked starter weapon "${weaponCfg.name}".`,
+        };
+      }
+
+      const key =
+        idempotencyKey && idempotencyKey.trim().length > 0
+          ? idempotencyKey.trim()
+          : `armory:unlock:${weaponId}`;
+      const debit = this.ledger.debit({
+        itemId: `weapon:${weaponId}`,
+        currency: 'gold',
+        amount: goldCost,
+        idempotencyKey: key,
+        reason: `Armory weapon forge: ${weaponCfg.name}`,
+      });
+
+      if (debit.duplicate) {
+        this.unlockedWeaponIds.add(weaponId);
+        this.persistProfile();
+        this.notifyChange();
+        return {
+          success: false,
+          weaponId,
+          goldSpent: 0,
+          error: 'ALREADY_UNLOCKED' as const,
+          message: `"${weaponCfg.name}" was already unlocked.`,
+        };
+      }
+
+      if (debit.error === 'INSUFFICIENT_FUNDS') {
+        return {
+          success: false,
+          weaponId,
+          goldSpent: 0,
+          error: 'INSUFFICIENT_FUNDS' as const,
+          message: `Need ${goldCost} Gold to forge "${weaponCfg.name}" (have ${debit.balance} Gold).`,
+        };
+      }
+
+      if (!debit.applied) {
+        return {
+          success: false,
+          weaponId,
+          goldSpent: 0,
+          error: 'LEDGER_ERROR' as const,
+          message: `Could not unlock "${weaponCfg.name}".`,
+        };
+      }
+
+      this.unlockedWeaponIds.add(weaponId);
+      this.persistProfile();
+      this.notifyChange();
+      return {
+        success: true,
+        weaponId,
+        goldSpent: goldCost,
+        message: `Forged "${weaponCfg.name}" for ${goldCost} Gold!`,
+      };
+    });
+  }
+
   grantCosmetic(itemId: string): boolean {
     return this.grantCosmeticInternal(itemId, true);
   }
@@ -296,6 +429,10 @@ export class ProfileStore {
         return this.loadout.explosionId === item.id;
       case 'kill_banner':
         return this.loadout.killBannerId === item.id;
+      case 'courtyard_theme':
+        return (this.loadout.courtyardThemeId ?? DEFAULT_COSMETIC_LOADOUT.courtyardThemeId) === item.id;
+      case 'companion_relic':
+        return (this.loadout.companionId ?? DEFAULT_COSMETIC_LOADOUT.companionId) === item.id;
       case 'emote': {
         const emoteId = parseEmoteIdFromItemId(item.id);
         return emoteId !== null && this.loadout.emoteIds.includes(emoteId);
@@ -343,6 +480,12 @@ export class ProfileStore {
         break;
       case 'kill_banner':
         this.loadout.killBannerId = item.id;
+        break;
+      case 'courtyard_theme':
+        this.loadout.courtyardThemeId = item.id;
+        break;
+      case 'companion_relic':
+        this.loadout.companionId = item.id;
         break;
       case 'emote': {
         const emoteId = parseEmoteIdFromItemId(item.id);
@@ -628,6 +771,7 @@ export class ProfileStore {
       version: this.version,
       balances: Object.freeze(this.ledger.getBalances()),
       ownedCosmeticIds: Object.freeze(Array.from(this.ownedCosmeticIds)),
+      unlockedWeaponIds: Object.freeze(Array.from(this.unlockedWeaponIds)),
       loadout: Object.freeze({
         ...this.loadout,
         emoteIds: [...this.loadout.emoteIds],
@@ -668,11 +812,24 @@ export class ProfileStore {
       this.ownedCosmeticIds.add(starter.id);
     }
 
-    // Reconcile any store purchases already present in the append-only ledger.
+    // Seed all Rank I (0 Gold) starter weapons + reconcile any Armory Gold unlocks from ledger
+    for (const weapon of getAllWeapons()) {
+      if ((weapon.unlockGold ?? 0) === 0) {
+        this.unlockedWeaponIds.add(weapon.id);
+      }
+    }
+
+    // Reconcile any store purchases or weapon unlocks already present in the append-only ledger.
     for (const tx of this.ledger.getTransactions()) {
       if (tx.delta < 0 && tx.idempotencyKey.startsWith('store:purchase:')) {
         if (this.store.getItem(tx.itemId)) {
           this.ownedCosmeticIds.add(tx.itemId);
+        }
+      }
+      if (tx.delta < 0 && tx.idempotencyKey.startsWith('armory:unlock:')) {
+        const wId = tx.itemId.replace(/^weapon:/, '') as WeaponId;
+        if (getAllWeapons().some((w) => w.id === wId)) {
+          this.unlockedWeaponIds.add(wId);
         }
       }
     }
@@ -712,6 +869,15 @@ export class ProfileStore {
     if (!this.ownedCosmeticIds.has(this.loadout.killBannerId)) {
       this.loadout.killBannerId = DEFAULT_COSMETIC_LOADOUT.killBannerId;
     }
+    if (
+      !this.loadout.courtyardThemeId ||
+      !this.ownedCosmeticIds.has(this.loadout.courtyardThemeId)
+    ) {
+      this.loadout.courtyardThemeId = DEFAULT_COSMETIC_LOADOUT.courtyardThemeId;
+    }
+    if (!this.loadout.companionId || !this.ownedCosmeticIds.has(this.loadout.companionId)) {
+      this.loadout.companionId = DEFAULT_COSMETIC_LOADOUT.companionId;
+    }
 
     const sanitizedEmotes: EmoteId[] = [];
     for (const emote of this.loadout.emoteIds) {
@@ -730,6 +896,7 @@ export class ProfileStore {
 
   private loadPersistedProfile(): void {
     this.ownedCosmeticIds.clear();
+    this.unlockedWeaponIds.clear();
     this.loadout = createInitialLoadout();
 
     const raw = this.storage.getItem(this.profileStorageKey);
@@ -741,6 +908,15 @@ export class ProfileStore {
         for (const id of parsed.ownedCosmeticIds) {
           if (typeof id === 'string' && this.store.getItem(id)) {
             this.ownedCosmeticIds.add(id);
+          }
+        }
+      }
+
+      if (Array.isArray(parsed.unlockedWeaponIds)) {
+        const validIds = new Set(getAllWeapons().map((w) => w.id));
+        for (const wId of parsed.unlockedWeaponIds) {
+          if (typeof wId === 'string' && validIds.has(wId as WeaponId)) {
+            this.unlockedWeaponIds.add(wId as WeaponId);
           }
         }
       }
@@ -769,6 +945,14 @@ export class ProfileStore {
             typeof l.killBannerId === 'string'
               ? l.killBannerId
               : DEFAULT_COSMETIC_LOADOUT.killBannerId,
+          courtyardThemeId:
+            typeof l.courtyardThemeId === 'string'
+              ? l.courtyardThemeId
+              : DEFAULT_COSMETIC_LOADOUT.courtyardThemeId,
+          companionId:
+            typeof l.companionId === 'string'
+              ? l.companionId
+              : DEFAULT_COSMETIC_LOADOUT.companionId,
         };
       }
     } catch {
@@ -779,6 +963,7 @@ export class ProfileStore {
   private persistProfile(): void {
     const payload: PersistedProfileData = {
       ownedCosmeticIds: Array.from(this.ownedCosmeticIds),
+      unlockedWeaponIds: Array.from(this.unlockedWeaponIds),
       loadout: this.getLoadout(),
     };
     this.storage.setItem(this.profileStorageKey, JSON.stringify(payload));

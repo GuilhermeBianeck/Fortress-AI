@@ -135,7 +135,8 @@ export class BattleRenderer {
         this.rigs.triggerFire(ev.ownerId, ev.power, ev.isUltimate);
         const angleRad = Math.atan2(ev.vy, ev.vx);
         this.vfx.spawnMuzzleFlash(ev.x, ev.y, angleRad, weapon.color, ev.isUltimate);
-        if (owner && !owner.isBoss) {
+        if (owner && !owner.isBoss && weapon.animFamily === 'musket') {
+          // Medieval flintlock & blunderbuss eject glowing spark & spent paper-wad flash
           this.vfx.spawnShellCasing(owner.x, owner.y - 26, owner.facing);
         }
         this.camera.releaseFreePan();
@@ -434,12 +435,25 @@ export class BattleRenderer {
       }
     }
 
-    // 5. Projectiles using manifest sprites
+    // 5. Projectiles using manifest sprites (spinning thrown blades/axes/boulders vs tangential arrows/bolts!)
+    const SPIN_WEAPONS = new Set([
+      'throwing_knives',
+      'boomerang',
+      'ricochet_disc',
+      'mortar',
+      'gravity_mortar',
+      'oil_canister',
+      'cluster_bomb',
+    ]);
     for (const p of engine.state.projectiles) {
       if (!p.active) continue;
       const spriteKey = p.isTeleport ? 'proj_paper_plane' : `proj_${p.weaponId}`;
       const img = imgMap[spriteKey] ?? imgMap['proj_mortar'];
-      const rot = Math.atan2(p.vy, p.vx);
+      const dirSign = p.vx >= 0 ? 1 : -1;
+      const rot =
+        !p.isTeleport && SPIN_WEAPONS.has(p.weaponId)
+          ? p.ageTicks * 0.38 * dirSign
+          : Math.atan2(p.vy, p.vx);
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(rot);

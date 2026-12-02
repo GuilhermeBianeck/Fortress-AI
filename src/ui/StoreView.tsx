@@ -18,7 +18,7 @@ import {
 import { getAudioEngine } from '@audio/index';
 import type { CheckoutResult, CheckoutSession, ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type {
   CosmeticCategory,
   CosmeticLoadout,
@@ -48,22 +48,26 @@ interface FeedbackBanner {
 const STORE_TABS: ReadonlyArray<{ id: StoreTab; label: string }> = [
   { id: 'featured', label: 'Featured' },
   { id: 'all', label: 'All Regalia' },
-  { id: 'character_skin', label: 'Kings' },
+  { id: 'character_skin', label: 'Heroes' },
   { id: 'weapon_skin', label: 'Weapons' },
   { id: 'trail', label: 'Trails' },
   { id: 'explosion', label: 'Explosions' },
   { id: 'emote', label: 'Emotes' },
   { id: 'kill_banner', label: 'Banners' },
+  { id: 'courtyard_theme', label: 'Scenery' },
+  { id: 'companion_relic', label: 'Companions' },
   { id: 'gems', label: 'Gem Vault' },
 ];
 
 const CATEGORY_LABELS: Record<CosmeticCategory, string> = {
-  character_skin: 'Royal King Skin',
-  weapon_skin: 'Weapon Finish',
+  character_skin: 'Medieval Hero',
+  weapon_skin: 'Weapon Relic Finish',
   trail: 'Projectile Trail',
   explosion: 'Explosion VFX',
   emote: 'Battle Emote',
-  kill_banner: 'Kill Banner',
+  kill_banner: 'Heraldic Banner',
+  courtyard_theme: 'Castle Scenery',
+  companion_relic: 'Companion Mascot',
 };
 
 const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: string }> = {
@@ -87,9 +91,24 @@ const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: 
     badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
     label: 'Legendary',
   },
+  mythic: {
+    border: 'border-[#ff6b8b]',
+    badge: 'bg-gradient-to-r from-[#7f1d1d] via-[#9333ea] to-[#b45309] text-[#fef08a] border-[#ffe082]',
+    label: 'Mythic',
+  },
 };
 
-const VALID_EMOTES = new Set<EmoteId>(['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze']);
+const VALID_EMOTES = new Set<EmoteId>([
+  'gg',
+  'boom',
+  'sweat',
+  'taunt',
+  'crown',
+  'freeze',
+  'bullseye',
+  'tavern',
+  'jester',
+]);
 
 function resolveAssetUrl(assetId: string, assets: LoadedAssets | null): string | null {
   const fromGlobal = getAssetUrl(assetId);
@@ -119,6 +138,8 @@ function mergePreviewCosmetic(
     explosionId: baseLoadout.explosionId,
     emoteIds: [...baseLoadout.emoteIds],
     killBannerId: baseLoadout.killBannerId,
+    courtyardThemeId: baseLoadout.courtyardThemeId,
+    companionId: baseLoadout.companionId,
   };
   if (!previewItem) return merged;
 
@@ -137,6 +158,12 @@ function mergePreviewCosmetic(
       break;
     case 'kill_banner':
       merged.killBannerId = previewItem.id;
+      break;
+    case 'courtyard_theme':
+      merged.courtyardThemeId = previewItem.id;
+      break;
+    case 'companion_relic':
+      merged.companionId = previewItem.id;
       break;
     case 'emote': {
       const candidate = previewItem.id.replace(/^emote_/, '') as EmoteId;
@@ -329,10 +356,11 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
   const selectedOwned = selectedItem ? ownedSet.has(selectedItem.id) : false;
   const selectedEquipped = selectedItem ? profileStore.isEquipped(selectedItem.id) : false;
   const selectedCanAfford = selectedItem ? profileStore.store.canAfford(selectedItem.id) : false;
+  const activeCourtyard = resolveCourtyardTheme(previewLoadout.courtyardThemeId);
 
   return (
     <div data-testid="store-view" className="royal-screen">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={activeCourtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       {/* Royal Navy & Gold Header */}
@@ -605,8 +633,14 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                       </div>
                     </div>
 
-                    <div className="royal-parchment-inset my-2.5 flex h-20 items-center justify-center">
-                      {imgUrl ? (
+                    <div className="royal-parchment-inset my-2.5 flex h-20 items-center justify-center overflow-hidden">
+                      {item.category === 'courtyard_theme' && COURTYARD_THEMES[item.id] ? (
+                        <img
+                          src={COURTYARD_THEMES[item.id]!.imageUrl}
+                          alt={item.name}
+                          className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                        />
+                      ) : imgUrl ? (
                         <img
                           src={imgUrl}
                           alt={item.name}
@@ -622,7 +656,7 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
 
                     <div>
                       <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9db8d6]">
-                        {CATEGORY_LABELS[item.category]}
+                        {item.archetypeTag ? `${item.archetypeTag} • ${CATEGORY_LABELS[item.category]}` : CATEGORY_LABELS[item.category]}
                       </p>
                       <h3 className="truncate font-royal text-sm font-black text-[#fff4d4]">
                         {item.name}

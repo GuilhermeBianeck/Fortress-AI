@@ -160,14 +160,14 @@ function measureTierAccuracy(difficulty: 'easy' | 'medium' | 'hard', trials = 36
   return Math.round((hits / trials) * 1000) / 10;
 }
 
-export function runBalanceSimulation(totalMatches = 660): BalanceReport {
+export function runBalanceSimulation(totalMatches = 816): BalanceReport {
   const start = performance.now();
   const weapons = getAllWeapons();
   const maps = getAllMaps();
   const archetypes: AIArchetype[] = ['sniper', 'demolitionist', 'tactician'];
 
-  // Build balanced round-robin pairs across all 12 weapons (66 unique unordered pairs × 10 = 660 matches,
-  // guaranteeing 110 appearances per weapon, evenly mirrored Alpha/Bravo across all 5 maps!)
+  // Build balanced round-robin pairs across all 17 weapons (136 unique unordered pairs × 6 = 816 matches,
+  // guaranteeing 96 appearances per weapon, evenly mirrored Alpha/Bravo across all 5 maps!)
   const pairs: Array<[WeaponId, WeaponId]> = [];
   for (let i = 0; i < weapons.length; i++) {
     for (let j = i + 1; j < weapons.length; j++) {
@@ -301,7 +301,7 @@ const isDirect =
   process.argv[1].endsWith('balance-runner.ts');
 
 if (isDirect) {
-  const matchCount = Number(process.argv[2] ?? 660);
+  const matchCount = Number(process.argv[2] ?? 816);
   const report = runBalanceSimulation(matchCount);
 
   const outDir = path.resolve(process.cwd(), 'artifacts');

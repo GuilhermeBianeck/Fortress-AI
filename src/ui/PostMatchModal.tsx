@@ -22,7 +22,7 @@ import type {
   RewardComponentBreakdown,
 } from '@economy/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type { QuestDefinition, RarityTier, StoreItem, TeamId } from '@shared/types';
 import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
 import {
@@ -69,6 +69,10 @@ const RARITY_STYLES: Record<RarityTier, { border: string; badge: string }> = {
   legendary: {
     border: 'border-[#ffcf56]',
     badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
+  },
+  mythic: {
+    border: 'border-[#ff6b8b]',
+    badge: 'bg-gradient-to-r from-[#7f1d1d] via-[#9333ea] to-[#b45309] text-[#fef08a] border-[#ffe082]',
   },
 };
 
@@ -243,9 +247,9 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
       data-testid="postmatch-modal"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#061124]/82 px-3 pb-4 pt-11 backdrop-blur-md sm:px-6 sm:pt-12"
     >
-      {/* Atmospheric Blurred Castle Backdrop Behind Plaque */}
+      {/* Atmospheric Blurred Equippable Castle Backdrop Behind Plaque */}
       <img
-        src={royalMenu.url('courtyard')}
+        src={resolveCourtyardTheme(snapshot.loadout.courtyardThemeId).imageUrl}
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-32 blur-[3px] saturate-110"

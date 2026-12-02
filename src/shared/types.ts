@@ -7,17 +7,32 @@ export type TeamId = 'alpha' | 'bravo';
 
 export type WeaponId =
   | 'mortar'
-  | 'cluster_bomb'
-  | 'bunker_buster'
-  | 'boomerang'
-  | 'freeze_ray'
-  | 'gravity_well'
-  | 'air_strike'
-  | 'oil_canister'
-  | 'tesla_coil'
+  | 'longbow'
+  | 'war_sling'
   | 'scatter_cannon'
+  | 'throwing_knives'
+  | 'oil_canister'
   | 'ricochet_disc'
+  | 'flintlock_musket'
+  | 'bunker_buster'
+  | 'freeze_ray'
+  | 'boomerang'
+  | 'blunderbuss'
+  | 'cluster_bomb'
+  | 'tesla_coil'
+  | 'air_strike'
+  | 'gravity_well'
   | 'gravity_mortar';
+
+export type WeaponClass = 'bow' | 'sling' | 'blade' | 'musket' | 'siege' | 'arcane';
+
+export type WeaponAnimFamily =
+  | 'bow'
+  | 'sling'
+  | 'thrown'
+  | 'musket'
+  | 'siege_engine'
+  | 'arcane_staff';
 
 export type ItemId =
   | 'paper_plane'
@@ -47,7 +62,16 @@ export type AIArchetype = 'sniper' | 'demolitionist' | 'tactician';
 
 export type MatchMode = 'skirmish_1v1' | 'skirmish_2v2' | 'boss_raid' | 'multiplayer_pvp';
 
-export type EmoteId = 'gg' | 'boom' | 'sweat' | 'taunt' | 'crown' | 'freeze';
+export type EmoteId =
+  | 'gg'
+  | 'boom'
+  | 'sweat'
+  | 'taunt'
+  | 'crown'
+  | 'freeze'
+  | 'bullseye'
+  | 'tavern'
+  | 'jester';
 
 export interface Vec2 {
   x: number;
@@ -72,6 +96,10 @@ export interface WeaponConfig {
   id: WeaponId;
   name: string;
   description: string;
+  rank?: 1 | 2 | 3 | 4;
+  weaponClass?: WeaponClass;
+  animFamily?: WeaponAnimFamily;
+  unlockGold?: number;
   element: ElementType;
   baseDamage: number;
   blastRadius: number;
@@ -301,11 +329,29 @@ export type CosmeticCategory =
   | 'trail'
   | 'explosion'
   | 'emote'
-  | 'kill_banner';
+  | 'kill_banner'
+  | 'courtyard_theme'
+  | 'companion_relic';
 
-export type RarityTier = 'common' | 'rare' | 'epic' | 'legendary';
+export type RarityTier = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type CurrencyType = 'gold' | 'gems';
+
+export type HeroSkinTheme =
+  | 'recruit'
+  | 'cyber_vanguard'
+  | 'volcanic_raider'
+  | 'frost_knight'
+  | 'yeoman_archer'
+  | 'shieldmaiden'
+  | 'court_magician'
+  | 'pyro_sorceress'
+  | 'valkyrie_captain'
+  | 'highland_maiden'
+  | 'shadow_rogue'
+  | 'musketeer'
+  | 'siege_engineer'
+  | 'sovereign_queen';
 
 export interface CosmeticLoadout {
   characterSkinId: string;
@@ -314,6 +360,8 @@ export interface CosmeticLoadout {
   explosionId: string;
   emoteIds: EmoteId[];
   killBannerId: string;
+  courtyardThemeId?: string;
+  companionId?: string;
 }
 
 export interface StoreItem {
@@ -328,7 +376,8 @@ export interface StoreItem {
   featured?: boolean;
   /** Strictly cosmetic metadata — zero gameplay stat fields permitted! */
   previewColor: string;
-  skinTheme?: 'recruit' | 'cyber_vanguard' | 'volcanic_raider' | 'frost_knight';
+  skinTheme?: HeroSkinTheme;
+  archetypeTag?: string;
 }
 
 export interface GemBundle {
@@ -418,4 +467,6 @@ export const DEFAULT_COSMETIC_LOADOUT: CosmeticLoadout = {
   explosionId: 'exp_standard',
   emoteIds: ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'],
   killBannerId: 'banner_standard',
+  courtyardThemeId: 'scene_sunlit_courtyard',
+  companionId: 'pet_none',
 };

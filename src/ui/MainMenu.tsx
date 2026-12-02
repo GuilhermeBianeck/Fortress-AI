@@ -180,7 +180,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             onClick={clickThen(onOpenBattlePass)}
             className="royal-tier-pill"
-            title="Open Season 1 Battle Pass"
+            title={`Open ${snap.battlePass.seasonName}`}
           >
             <span className="royal-tier-crest">
               <Star className="h-3.5 w-3.5 fill-white text-white" />
@@ -270,8 +270,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
       </header>
 
-      {/* Sunlit Castle Courtyard Stage + Midnight Navy Sculpted Console + Flanking Kings */}
-      <RoyalMenuStage variant="home">
+      {/* Equippable Castle Courtyard Stage + Midnight Navy Sculpted Console + Flanking Kings */}
+      <RoyalMenuStage variant="home" courtyardThemeId={snap.loadout.courtyardThemeId}>
         {/* Commander Name Divider + Frosted Pearl Input */}
         <div>
           <label htmlFor="royal-callsign" className="royal-commander-divider">

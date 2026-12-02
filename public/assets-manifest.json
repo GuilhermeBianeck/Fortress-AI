@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-12-02T08:47:23.945Z",
+  "generatedAt": "2026-12-02T23:41:41.764Z",
   "assets": [
     {
       "id": "char_recruit_head",
@@ -471,6 +471,1176 @@
       "category": "character"
     },
     {
+      "id": "char_yeoman_archer_head",
+      "path": "visuals/characters/char_yeoman_archer_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_face_neutral",
+      "path": "visuals/characters/char_yeoman_archer_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_face_aim",
+      "path": "visuals/characters/char_yeoman_archer_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_face_shocked",
+      "path": "visuals/characters/char_yeoman_archer_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_face_victory",
+      "path": "visuals/characters/char_yeoman_archer_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_face_lowhp",
+      "path": "visuals/characters/char_yeoman_archer_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_torso",
+      "path": "visuals/characters/char_yeoman_archer_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_arm_front",
+      "path": "visuals/characters/char_yeoman_archer_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_arm_back",
+      "path": "visuals/characters/char_yeoman_archer_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_leg_front",
+      "path": "visuals/characters/char_yeoman_archer_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_leg_back",
+      "path": "visuals/characters/char_yeoman_archer_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_cape",
+      "path": "visuals/characters/char_yeoman_archer_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_yeoman_archer_hat",
+      "path": "visuals/characters/char_yeoman_archer_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_head",
+      "path": "visuals/characters/char_shieldmaiden_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_face_neutral",
+      "path": "visuals/characters/char_shieldmaiden_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_face_aim",
+      "path": "visuals/characters/char_shieldmaiden_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_face_shocked",
+      "path": "visuals/characters/char_shieldmaiden_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_face_victory",
+      "path": "visuals/characters/char_shieldmaiden_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_face_lowhp",
+      "path": "visuals/characters/char_shieldmaiden_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_torso",
+      "path": "visuals/characters/char_shieldmaiden_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_arm_front",
+      "path": "visuals/characters/char_shieldmaiden_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_arm_back",
+      "path": "visuals/characters/char_shieldmaiden_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_leg_front",
+      "path": "visuals/characters/char_shieldmaiden_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_leg_back",
+      "path": "visuals/characters/char_shieldmaiden_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_cape",
+      "path": "visuals/characters/char_shieldmaiden_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_shieldmaiden_hat",
+      "path": "visuals/characters/char_shieldmaiden_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_head",
+      "path": "visuals/characters/char_court_magician_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_face_neutral",
+      "path": "visuals/characters/char_court_magician_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_face_aim",
+      "path": "visuals/characters/char_court_magician_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_face_shocked",
+      "path": "visuals/characters/char_court_magician_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_face_victory",
+      "path": "visuals/characters/char_court_magician_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_face_lowhp",
+      "path": "visuals/characters/char_court_magician_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_torso",
+      "path": "visuals/characters/char_court_magician_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_arm_front",
+      "path": "visuals/characters/char_court_magician_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_arm_back",
+      "path": "visuals/characters/char_court_magician_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_leg_front",
+      "path": "visuals/characters/char_court_magician_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_leg_back",
+      "path": "visuals/characters/char_court_magician_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_cape",
+      "path": "visuals/characters/char_court_magician_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_court_magician_hat",
+      "path": "visuals/characters/char_court_magician_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_head",
+      "path": "visuals/characters/char_pyro_sorceress_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_face_neutral",
+      "path": "visuals/characters/char_pyro_sorceress_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_face_aim",
+      "path": "visuals/characters/char_pyro_sorceress_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_face_shocked",
+      "path": "visuals/characters/char_pyro_sorceress_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_face_victory",
+      "path": "visuals/characters/char_pyro_sorceress_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_face_lowhp",
+      "path": "visuals/characters/char_pyro_sorceress_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_torso",
+      "path": "visuals/characters/char_pyro_sorceress_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_arm_front",
+      "path": "visuals/characters/char_pyro_sorceress_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_arm_back",
+      "path": "visuals/characters/char_pyro_sorceress_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_leg_front",
+      "path": "visuals/characters/char_pyro_sorceress_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_leg_back",
+      "path": "visuals/characters/char_pyro_sorceress_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_cape",
+      "path": "visuals/characters/char_pyro_sorceress_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_pyro_sorceress_hat",
+      "path": "visuals/characters/char_pyro_sorceress_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_head",
+      "path": "visuals/characters/char_valkyrie_captain_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_face_neutral",
+      "path": "visuals/characters/char_valkyrie_captain_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_face_aim",
+      "path": "visuals/characters/char_valkyrie_captain_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_face_shocked",
+      "path": "visuals/characters/char_valkyrie_captain_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_face_victory",
+      "path": "visuals/characters/char_valkyrie_captain_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_face_lowhp",
+      "path": "visuals/characters/char_valkyrie_captain_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_torso",
+      "path": "visuals/characters/char_valkyrie_captain_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_arm_front",
+      "path": "visuals/characters/char_valkyrie_captain_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_arm_back",
+      "path": "visuals/characters/char_valkyrie_captain_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_leg_front",
+      "path": "visuals/characters/char_valkyrie_captain_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_leg_back",
+      "path": "visuals/characters/char_valkyrie_captain_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_cape",
+      "path": "visuals/characters/char_valkyrie_captain_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_valkyrie_captain_hat",
+      "path": "visuals/characters/char_valkyrie_captain_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_head",
+      "path": "visuals/characters/char_highland_maiden_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_face_neutral",
+      "path": "visuals/characters/char_highland_maiden_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_face_aim",
+      "path": "visuals/characters/char_highland_maiden_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_face_shocked",
+      "path": "visuals/characters/char_highland_maiden_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_face_victory",
+      "path": "visuals/characters/char_highland_maiden_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_face_lowhp",
+      "path": "visuals/characters/char_highland_maiden_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_torso",
+      "path": "visuals/characters/char_highland_maiden_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_arm_front",
+      "path": "visuals/characters/char_highland_maiden_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_arm_back",
+      "path": "visuals/characters/char_highland_maiden_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_leg_front",
+      "path": "visuals/characters/char_highland_maiden_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_leg_back",
+      "path": "visuals/characters/char_highland_maiden_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_cape",
+      "path": "visuals/characters/char_highland_maiden_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_highland_maiden_hat",
+      "path": "visuals/characters/char_highland_maiden_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_head",
+      "path": "visuals/characters/char_shadow_rogue_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_face_neutral",
+      "path": "visuals/characters/char_shadow_rogue_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_face_aim",
+      "path": "visuals/characters/char_shadow_rogue_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_face_shocked",
+      "path": "visuals/characters/char_shadow_rogue_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_face_victory",
+      "path": "visuals/characters/char_shadow_rogue_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_face_lowhp",
+      "path": "visuals/characters/char_shadow_rogue_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_torso",
+      "path": "visuals/characters/char_shadow_rogue_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_arm_front",
+      "path": "visuals/characters/char_shadow_rogue_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_arm_back",
+      "path": "visuals/characters/char_shadow_rogue_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_leg_front",
+      "path": "visuals/characters/char_shadow_rogue_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_leg_back",
+      "path": "visuals/characters/char_shadow_rogue_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_cape",
+      "path": "visuals/characters/char_shadow_rogue_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_shadow_rogue_hat",
+      "path": "visuals/characters/char_shadow_rogue_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_head",
+      "path": "visuals/characters/char_musketeer_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_face_neutral",
+      "path": "visuals/characters/char_musketeer_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_face_aim",
+      "path": "visuals/characters/char_musketeer_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_face_shocked",
+      "path": "visuals/characters/char_musketeer_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_face_victory",
+      "path": "visuals/characters/char_musketeer_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_face_lowhp",
+      "path": "visuals/characters/char_musketeer_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_torso",
+      "path": "visuals/characters/char_musketeer_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_arm_front",
+      "path": "visuals/characters/char_musketeer_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_arm_back",
+      "path": "visuals/characters/char_musketeer_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_leg_front",
+      "path": "visuals/characters/char_musketeer_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_leg_back",
+      "path": "visuals/characters/char_musketeer_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_cape",
+      "path": "visuals/characters/char_musketeer_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_musketeer_hat",
+      "path": "visuals/characters/char_musketeer_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_head",
+      "path": "visuals/characters/char_siege_engineer_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_face_neutral",
+      "path": "visuals/characters/char_siege_engineer_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_face_aim",
+      "path": "visuals/characters/char_siege_engineer_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_face_shocked",
+      "path": "visuals/characters/char_siege_engineer_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_face_victory",
+      "path": "visuals/characters/char_siege_engineer_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_face_lowhp",
+      "path": "visuals/characters/char_siege_engineer_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_torso",
+      "path": "visuals/characters/char_siege_engineer_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_arm_front",
+      "path": "visuals/characters/char_siege_engineer_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_arm_back",
+      "path": "visuals/characters/char_siege_engineer_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_leg_front",
+      "path": "visuals/characters/char_siege_engineer_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_leg_back",
+      "path": "visuals/characters/char_siege_engineer_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_cape",
+      "path": "visuals/characters/char_siege_engineer_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_siege_engineer_hat",
+      "path": "visuals/characters/char_siege_engineer_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_head",
+      "path": "visuals/characters/char_sovereign_queen_head.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_face_neutral",
+      "path": "visuals/characters/char_sovereign_queen_face_neutral.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_face_aim",
+      "path": "visuals/characters/char_sovereign_queen_face_aim.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_face_shocked",
+      "path": "visuals/characters/char_sovereign_queen_face_shocked.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_face_victory",
+      "path": "visuals/characters/char_sovereign_queen_face_victory.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_face_lowhp",
+      "path": "visuals/characters/char_sovereign_queen_face_lowhp.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.58,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_torso",
+      "path": "visuals/characters/char_sovereign_queen_torso.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.55,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_arm_front",
+      "path": "visuals/characters/char_sovereign_queen_arm_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_arm_back",
+      "path": "visuals/characters/char_sovereign_queen_arm_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.35,
+      "anchorY": 0.35,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_leg_front",
+      "path": "visuals/characters/char_sovereign_queen_leg_front.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_leg_back",
+      "path": "visuals/characters/char_sovereign_queen_leg_back.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.25,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_cape",
+      "path": "visuals/characters/char_sovereign_queen_cape.png",
+      "width": 56,
+      "height": 64,
+      "anchorX": 0.72,
+      "anchorY": 0.14,
+      "category": "character"
+    },
+    {
+      "id": "char_sovereign_queen_hat",
+      "path": "visuals/characters/char_sovereign_queen_hat.png",
+      "width": 64,
+      "height": 48,
+      "anchorX": 0.5,
+      "anchorY": 0.72,
+      "category": "character"
+    },
+    {
       "id": "weapon_mortar",
       "path": "visuals/weapons/weapon_mortar.png",
       "width": 80,
@@ -489,8 +1659,8 @@
       "category": "projectile"
     },
     {
-      "id": "weapon_cluster_bomb",
-      "path": "visuals/weapons/weapon_cluster_bomb.png",
+      "id": "weapon_longbow",
+      "path": "visuals/weapons/weapon_longbow.png",
       "width": 80,
       "height": 44,
       "anchorX": 0.32,
@@ -498,8 +1668,8 @@
       "category": "weapon"
     },
     {
-      "id": "proj_cluster_bomb",
-      "path": "visuals/projectiles/proj_cluster_bomb.png",
+      "id": "proj_longbow",
+      "path": "visuals/projectiles/proj_longbow.png",
       "width": 40,
       "height": 40,
       "anchorX": 0.5,
@@ -507,8 +1677,8 @@
       "category": "projectile"
     },
     {
-      "id": "weapon_bunker_buster",
-      "path": "visuals/weapons/weapon_bunker_buster.png",
+      "id": "weapon_war_sling",
+      "path": "visuals/weapons/weapon_war_sling.png",
       "width": 80,
       "height": 44,
       "anchorX": 0.32,
@@ -516,116 +1686,8 @@
       "category": "weapon"
     },
     {
-      "id": "proj_bunker_buster",
-      "path": "visuals/projectiles/proj_bunker_buster.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_boomerang",
-      "path": "visuals/weapons/weapon_boomerang.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_boomerang",
-      "path": "visuals/projectiles/proj_boomerang.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_freeze_ray",
-      "path": "visuals/weapons/weapon_freeze_ray.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_freeze_ray",
-      "path": "visuals/projectiles/proj_freeze_ray.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_gravity_well",
-      "path": "visuals/weapons/weapon_gravity_well.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_gravity_well",
-      "path": "visuals/projectiles/proj_gravity_well.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_air_strike",
-      "path": "visuals/weapons/weapon_air_strike.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_air_strike",
-      "path": "visuals/projectiles/proj_air_strike.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_oil_canister",
-      "path": "visuals/weapons/weapon_oil_canister.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_oil_canister",
-      "path": "visuals/projectiles/proj_oil_canister.png",
-      "width": 40,
-      "height": 40,
-      "anchorX": 0.5,
-      "anchorY": 0.5,
-      "category": "projectile"
-    },
-    {
-      "id": "weapon_tesla_coil",
-      "path": "visuals/weapons/weapon_tesla_coil.png",
-      "width": 80,
-      "height": 44,
-      "anchorX": 0.32,
-      "anchorY": 0.54,
-      "category": "weapon"
-    },
-    {
-      "id": "proj_tesla_coil",
-      "path": "visuals/projectiles/proj_tesla_coil.png",
+      "id": "proj_war_sling",
+      "path": "visuals/projectiles/proj_war_sling.png",
       "width": 40,
       "height": 40,
       "anchorX": 0.5,
@@ -651,6 +1713,42 @@
       "category": "projectile"
     },
     {
+      "id": "weapon_throwing_knives",
+      "path": "visuals/weapons/weapon_throwing_knives.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_throwing_knives",
+      "path": "visuals/projectiles/proj_throwing_knives.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_oil_canister",
+      "path": "visuals/weapons/weapon_oil_canister.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_oil_canister",
+      "path": "visuals/projectiles/proj_oil_canister.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
       "id": "weapon_ricochet_disc",
       "path": "visuals/weapons/weapon_ricochet_disc.png",
       "width": 80,
@@ -662,6 +1760,168 @@
     {
       "id": "proj_ricochet_disc",
       "path": "visuals/projectiles/proj_ricochet_disc.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_flintlock_musket",
+      "path": "visuals/weapons/weapon_flintlock_musket.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_flintlock_musket",
+      "path": "visuals/projectiles/proj_flintlock_musket.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_bunker_buster",
+      "path": "visuals/weapons/weapon_bunker_buster.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_bunker_buster",
+      "path": "visuals/projectiles/proj_bunker_buster.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_freeze_ray",
+      "path": "visuals/weapons/weapon_freeze_ray.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_freeze_ray",
+      "path": "visuals/projectiles/proj_freeze_ray.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_boomerang",
+      "path": "visuals/weapons/weapon_boomerang.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_boomerang",
+      "path": "visuals/projectiles/proj_boomerang.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_blunderbuss",
+      "path": "visuals/weapons/weapon_blunderbuss.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_blunderbuss",
+      "path": "visuals/projectiles/proj_blunderbuss.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_cluster_bomb",
+      "path": "visuals/weapons/weapon_cluster_bomb.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_cluster_bomb",
+      "path": "visuals/projectiles/proj_cluster_bomb.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_tesla_coil",
+      "path": "visuals/weapons/weapon_tesla_coil.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_tesla_coil",
+      "path": "visuals/projectiles/proj_tesla_coil.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_air_strike",
+      "path": "visuals/weapons/weapon_air_strike.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_air_strike",
+      "path": "visuals/projectiles/proj_air_strike.png",
+      "width": 40,
+      "height": 40,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "projectile"
+    },
+    {
+      "id": "weapon_gravity_well",
+      "path": "visuals/weapons/weapon_gravity_well.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "proj_gravity_well",
+      "path": "visuals/projectiles/proj_gravity_well.png",
       "width": 40,
       "height": 40,
       "anchorX": 0.5,
@@ -716,6 +1976,42 @@
     {
       "id": "wskin_gilded_royal",
       "path": "visuals/weapons/wskin_gilded_royal.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_damascus",
+      "path": "visuals/weapons/wskin_damascus.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_arcane_amethyst",
+      "path": "visuals/weapons/wskin_arcane_amethyst.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_dragonbone",
+      "path": "visuals/weapons/wskin_dragonbone.png",
+      "width": 80,
+      "height": 44,
+      "anchorX": 0.32,
+      "anchorY": 0.54,
+      "category": "weapon"
+    },
+    {
+      "id": "wskin_imperial_crown",
+      "path": "visuals/weapons/wskin_imperial_crown.png",
       "width": 80,
       "height": 44,
       "anchorX": 0.32,
@@ -1209,6 +2505,15 @@
       "category": "ui"
     },
     {
+      "id": "ui_rarity_mythic",
+      "path": "visuals/ui/ui_rarity_mythic.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
       "id": "ui_trail_standard",
       "path": "visuals/ui/ui_trail_standard.png",
       "width": 64,
@@ -1281,6 +2586,204 @@
       "category": "ui"
     },
     {
+      "id": "ui_trail_embers",
+      "path": "visuals/ui/ui_trail_embers.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_frost",
+      "path": "visuals/ui/ui_trail_frost.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_valkyrie",
+      "path": "visuals/ui/ui_trail_valkyrie.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_trail_dragon",
+      "path": "visuals/ui/ui_trail_dragon.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_alchemy",
+      "path": "visuals/ui/ui_exp_alchemy.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_valkyrie",
+      "path": "visuals/ui/ui_exp_valkyrie.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_exp_dragon",
+      "path": "visuals/ui/ui_exp_dragon.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_standard",
+      "path": "visuals/ui/ui_banner_standard.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_archer",
+      "path": "visuals/ui/ui_banner_archer.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_shieldmaiden",
+      "path": "visuals/ui/ui_banner_shieldmaiden.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_inferno",
+      "path": "visuals/ui/ui_banner_inferno.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_archmage",
+      "path": "visuals/ui/ui_banner_archmage.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_banner_celestial",
+      "path": "visuals/ui/ui_banner_celestial.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_scene_sunlit",
+      "path": "visuals/ui/ui_scene_sunlit.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_scene_winter",
+      "path": "visuals/ui/ui_scene_winter.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_scene_wizard",
+      "path": "visuals/ui/ui_scene_wizard.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_scene_ember",
+      "path": "visuals/ui/ui_scene_ember.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "ui_pet_none",
+      "path": "visuals/ui/ui_pet_none.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "pet_war_falcon",
+      "path": "visuals/ui/pet_war_falcon.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "pet_arcane_owl",
+      "path": "visuals/ui/pet_arcane_owl.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "pet_siege_hound",
+      "path": "visuals/ui/pet_siege_hound.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
+      "id": "pet_baby_dragon",
+      "path": "visuals/ui/pet_baby_dragon.png",
+      "width": 64,
+      "height": 64,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "ui"
+    },
+    {
       "id": "emote_gg",
       "path": "visuals/emotes/emote_gg.png",
       "width": 72,
@@ -1328,6 +2831,33 @@
     {
       "id": "emote_freeze",
       "path": "visuals/emotes/emote_freeze.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_bullseye",
+      "path": "visuals/emotes/emote_bullseye.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_tavern",
+      "path": "visuals/emotes/emote_tavern.png",
+      "width": 72,
+      "height": 72,
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "category": "emote"
+    },
+    {
+      "id": "emote_jester",
+      "path": "visuals/emotes/emote_jester.png",
       "width": 72,
       "height": 72,
       "anchorX": 0.5,

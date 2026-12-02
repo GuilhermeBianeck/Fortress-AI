@@ -1,14 +1,18 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cartoon } from '../sprites/cartoon';
+import { resolveCourtyardTheme } from '../sprites/courtyardThemes';
 import { kingReactions } from '../sprites/kingReactions';
 import { royalMenu } from '../sprites/royalMenu';
 
 export const RoyalMenuStage = ({
   children,
+  courtyardThemeId,
 }: {
   children: ReactNode;
   variant?: 'home' | 'room' | 'queue';
+  courtyardThemeId?: string;
 }) => {
+  const courtyardTheme = resolveCourtyardTheme(courtyardThemeId);
   const base = cartoon.metadata('cannon_base');
   const barrel = cartoon.metadata('cannon_barrel');
   const baseFootPadding =
@@ -29,10 +33,10 @@ export const RoyalMenuStage = ({
 
   return (
     <>
-      {/* Full-bleed Sunlit AAA Medieval Castle Courtyard Backdrop */}
+      {/* Full-bleed AAA Equippable Medieval Castle Courtyard Backdrop */}
       <img
         className="royal-menu-courtyard"
-        src={royalMenu.url('courtyard')}
+        src={courtyardTheme.imageUrl}
         alt=""
         aria-hidden="true"
         draggable={false}

@@ -378,7 +378,7 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     const profile = createProfileStore(storage, new TypedEventBus());
 
     expect(profile.battlePass.getTiers()).toHaveLength(20);
-    expect(profile.battlePass.getSeasonName()).toBe('Season 1: Iron Skies');
+    expect(profile.battlePass.getSeasonName()).toBe('Season 2: Age of Chivalry & Siege');
     expect(profile.battlePass.getCurrentTier()).toBe(0);
 
     // Cannot claim Tier 1 before reaching 100 XP
@@ -742,8 +742,8 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
       updates++;
     });
 
-    // Top up gems & buy one item in each remaining category
-    const session = await profile.startGemCheckout('gems_chest', 'all_slots_order');
+    // Top up gems & buy one item in each remaining category (all 8 wardrobe slots!)
+    const session = await profile.startGemCheckout('gems_sovereign', 'all_slots_order');
     await profile.completeGemCheckout(session.sessionId, 'confirm');
 
     expect(profile.purchaseItem('skin_cyber_vanguard').success).toBe(true);
@@ -768,8 +768,31 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
       explosionId: 'exp_cyber_nova',
       emoteIds: ['gg', 'sweat', 'taunt', 'crown'],
       killBannerId: 'banner_celestial',
+      courtyardThemeId: 'scene_sunlit_courtyard',
+      companionId: 'pet_none',
     });
     expect(updates).toBeGreaterThan(0);
+
+    // Also verify new Medieval expansion slots (Courtyard Scenery + Companion Mascot) & Gold-only Weapon Unlocks!
+    expect(profile.purchaseItem('scene_wizard_observatory').success).toBe(true);
+    expect(profile.equipCosmetic('scene_wizard_observatory').success).toBe(true);
+    expect(profile.purchaseItem('pet_arcane_owl').success).toBe(true);
+    expect(profile.equipCosmetic('pet_arcane_owl').success).toBe(true);
+    expect(profile.getLoadout().courtyardThemeId).toBe('scene_wizard_observatory');
+    expect(profile.getLoadout().companionId).toBe('pet_arcane_owl');
+
+    // Rank I starter weapons start unlocked free; Rank II+ unlock strictly with earned Gold (zero Gems!)
+    expect(profile.isWeaponUnlocked('mortar')).toBe(true);
+    expect(profile.isWeaponUnlocked('longbow')).toBe(true);
+    expect(profile.isWeaponUnlocked('war_sling')).toBe(true);
+    expect(profile.isWeaponUnlocked('flintlock_musket')).toBe(false);
+    const gemsBeforeForge = profile.getBalance('gems');
+    const goldBeforeForge = profile.getBalance('gold');
+    const forgeRes = profile.unlockWeapon('flintlock_musket');
+    expect(forgeRes.success).toBe(true);
+    expect(profile.isWeaponUnlocked('flintlock_musket')).toBe(true);
+    expect(profile.getBalance('gold')).toBe(goldBeforeForge - forgeRes.goldSpent);
+    expect(profile.getBalance('gems')).toBe(gemsBeforeForge);
 
     // Advance BP to 750 XP, then settle a match crossing Tier 5 (850 XP) to verify newlyUnlockedItems
     profile.addBattlePassXp(750);

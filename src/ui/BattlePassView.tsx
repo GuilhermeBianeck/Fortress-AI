@@ -15,7 +15,7 @@ import {
 import { getAudioEngine } from '@audio/index';
 import type { BattlePassRewardItem, BattlePassTrack, ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type { RarityTier } from '@shared/types';
 import { RoyalXpShieldCrest } from './RoyalOrnament';
 
@@ -35,6 +35,7 @@ const RARITY_BADGE: Record<RarityTier, string> = {
   rare: 'bg-[#0e396b] text-[#9be4ff] border-[#49b4ff]',
   epic: 'bg-[#3c1963] text-[#ecc4ff] border-[#c06eff]',
   legendary: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
+  mythic: 'bg-gradient-to-r from-[#7f1d1d] via-[#9333ea] to-[#b45309] text-[#fef08a] border-[#ffe082]',
 };
 
 function resolveAssetUrl(assetId: string, assets: LoadedAssets | null): string | null {
@@ -168,10 +169,11 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
 
   const progressPct = Math.round(bp.progressToNextTier * 100);
   const isMaxTier = bp.currentTier >= bp.maxTier;
+  const courtyard = resolveCourtyardTheme(snapshot.loadout.courtyardThemeId);
 
   return (
     <div data-testid="battlepass-view" className="royal-screen">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={courtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">

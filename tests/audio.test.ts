@@ -530,7 +530,7 @@ describe('AudioEngine — 16-Voice Polyphony Cap & Voice Stealing', () => {
 });
 
 describe('SoundBank — Procedural Weapon, Material, Elemental, Formant Vocal & UI Synthesis', () => {
-  it('synthesizes all 12 weapons, ultimate POW chords, charge memory bells, whoosh, impacts, reactions, formant vocals, and UI cues without invalid WebAudio ramps', () => {
+  it('synthesizes all 17 medieval weapons, ultimate POW chords, charge memory bells, whoosh, impacts, reactions, formant vocals, and UI cues without invalid WebAudio ramps', () => {
     const mockCtx = new MockAudioContext();
     const engine = new AudioEngine({
       context: mockCtx.asAudioContext(),
@@ -540,16 +540,21 @@ describe('SoundBank — Procedural Weapon, Material, Elemental, Formant Vocal & 
 
     const weapons: WeaponId[] = [
       'mortar',
-      'cluster_bomb',
-      'bunker_buster',
-      'boomerang',
-      'freeze_ray',
-      'gravity_well',
-      'air_strike',
-      'oil_canister',
-      'tesla_coil',
+      'longbow',
+      'war_sling',
       'scatter_cannon',
+      'throwing_knives',
+      'oil_canister',
       'ricochet_disc',
+      'flintlock_musket',
+      'bunker_buster',
+      'freeze_ray',
+      'boomerang',
+      'blunderbuss',
+      'cluster_bomb',
+      'tesla_coil',
+      'air_strike',
+      'gravity_well',
       'gravity_mortar',
     ];
 

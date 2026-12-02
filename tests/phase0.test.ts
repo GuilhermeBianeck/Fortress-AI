@@ -21,13 +21,13 @@ describe('Phase 0 — Frozen Contracts & Config Integrity', () => {
     expect(TERRAIN_MAT.LAVA_HAZARD).toBe(7);
   });
 
-  it('has 12 distinct weapons, 6 items, 3 combo modifiers, and 5 maps', () => {
+  it('has 17 distinct medieval weapons, 6 items, 3 combo modifiers, and 5 maps', () => {
     const weapons = readJson<{ weapons: WeaponConfig[] }>('weapons.json').weapons;
     const itemsDoc = readJson<{ items: unknown[]; comboModifiers: unknown[] }>('items.json');
     const maps = readJson<{ maps: MapConfig[] }>('maps.json').maps;
 
-    expect(weapons).toHaveLength(12);
-    expect(new Set(weapons.map((w) => w.id)).size).toBe(12);
+    expect(weapons).toHaveLength(17);
+    expect(new Set(weapons.map((w) => w.id)).size).toBe(17);
     expect(itemsDoc.items).toHaveLength(6);
     expect(itemsDoc.comboModifiers).toHaveLength(3);
     expect(maps).toHaveLength(5);

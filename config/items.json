@@ -2,8 +2,8 @@
   "items": [
     {
       "id": "paper_plane",
-      "name": "Paper Plane",
-      "description": "Next shot launches a glider that teleports you cleanly to its landing spot!",
+      "name": "Parchment Glider",
+      "description": "Next shot launches a Da Vinci wooden glider that teleports your Hero cleanly to its landing spot!",
       "apCost": 30,
       "turnDelay": 35,
       "usesPerMatch": 2,
@@ -11,8 +11,8 @@
     },
     {
       "id": "shield",
-      "name": "Aegis Shield",
-      "description": "Grants 220 temporary shield HP absorbing incoming blasts.",
+      "name": "Templar Kite Shield",
+      "description": "Grants 220 temporary gilded ward Shield HP absorbing incoming siege blasts.",
       "apCost": 35,
       "turnDelay": 25,
       "usesPerMatch": 2,
@@ -20,8 +20,8 @@
     },
     {
       "id": "heal",
-      "name": "Field Medkit",
-      "description": "Restores 260 HP and cleanses Burning & Oiled statuses.",
+      "name": "Alchemist Elixir",
+      "description": "Restores 260 HP and cleanses Burning & Oiled statuses with monastery herbs.",
       "apCost": 40,
       "turnDelay": 30,
       "usesPerMatch": 2,
@@ -29,8 +29,8 @@
     },
     {
       "id": "wind_reversal",
-      "name": "Gale Reverser",
-      "description": "Flips current wind direction to sabotage enemy lobs or aid your curve.",
+      "name": "Horn of the Gale",
+      "description": "Blasts a war horn flipping current wind direction to sabotage enemy arcs or aid your volley.",
       "apCost": 25,
       "turnDelay": 15,
       "usesPerMatch": 2,
@@ -38,8 +38,8 @@
     },
     {
       "id": "digging_charge",
-      "name": "Excavator Core",
-      "description": "Doubles crater carve radius on your next shot for deadly pitfall drops!",
+      "name": "Sapper's Powder Keg",
+      "description": "Doubles crater excavation radius on your next shot for deadly pitfall drops!",
       "apCost": 35,
       "turnDelay": 25,
       "usesPerMatch": 2,
@@ -47,8 +47,8 @@
     },
     {
       "id": "power_boost",
-      "name": "+50% Overcharge",
-      "description": "Boosts next shot damage by +50% with blazing aura.",
+      "name": "Dragonfire Pitch Oil",
+      "description": "Coats your weapon in alchemy flame boosting next shot damage by +50%.",
       "apCost": 40,
       "turnDelay": 35,
       "usesPerMatch": 2,

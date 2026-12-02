@@ -3,10 +3,10 @@ import { TERRAIN_MAT } from '@shared/constants';
 import { GameEngine, getAllWeapons } from '@core/index';
 import { getTurnOrderPreview } from '@gameplay/index';
 
-describe('Phase 2 — Tactical Combat, 12 Weapons, 6 Items, AP Combos & Elemental Reactions', () => {
-  it('fires and resolves all 12 distinct weapons cleanly without errors', () => {
+describe('Phase 2 — Tactical Combat, 17 Medieval Weapons, 6 Items, AP Combos & Elemental Reactions', () => {
+  it('fires and resolves all 17 distinct Old-Age Medieval weapons cleanly without errors', () => {
     const weapons = getAllWeapons();
-    expect(weapons).toHaveLength(12);
+    expect(weapons).toHaveLength(17);
 
     for (const w of weapons) {
       const engine = new GameEngine({

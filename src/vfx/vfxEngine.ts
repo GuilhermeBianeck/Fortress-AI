@@ -161,7 +161,7 @@ function resolveExplosionTheme(element: ElementType, cosmeticId?: string): Explo
       debrisKind: 'shard',
     };
   }
-  if (cosmeticId === 'exp_supernova_gold') {
+  if (cosmeticId === 'exp_supernova_gold' || cosmeticId === 'exp_valkyrie_smite') {
     return {
       flash: '#ffffff',
       bloomCore: '#fef08a',
@@ -171,6 +171,34 @@ function resolveExplosionTheme(element: ElementType, cosmeticId?: string): Explo
       smoke: '#78350f',
       ring: '#facc15',
       ringSecondary: '#fef9c3',
+      style: 'gold',
+      debrisKind: 'star',
+    };
+  }
+  if (cosmeticId === 'exp_emerald_alchemy') {
+    return {
+      flash: '#ecfdf5',
+      bloomCore: '#86efac',
+      bloomOuter: '#16a34a',
+      ember: '#fef08a',
+      debris: '#14532d',
+      smoke: '#064e3b',
+      ring: '#4ade80',
+      ringSecondary: '#fef08a',
+      style: 'standard',
+      debrisKind: 'shard',
+    };
+  }
+  if (cosmeticId === 'exp_dragon_supernova') {
+    return {
+      flash: '#fef9c3',
+      bloomCore: '#fb923c',
+      bloomOuter: '#be123c',
+      ember: '#facc15',
+      debris: '#450a0a',
+      smoke: '#1c1917',
+      ring: '#f43f5e',
+      ringSecondary: '#fde047',
       style: 'gold',
       debrisKind: 'star',
     };
@@ -694,6 +722,54 @@ export class VfxEngine {
       const roll = this.rand();
       p.color = roll < 0.34 ? '#34d399' : roll < 0.68 ? '#38bdf8' : '#c084fc';
       p.secondaryColor = '#ffffff';
+      p.additive = true;
+    } else if (trailCosmeticId === 'trail_torch_embers') {
+      p.kind = this.rand() > 0.35 ? 'ember' : 'smoke';
+      p.size = this.randRange(3.6, 6.8);
+      p.endSize = 0.8;
+      p.maxAge = this.randRange(0.28, 0.48);
+      p.gravity = -18;
+      p.drag = 1.8;
+      p.windFactor = 1.6;
+      p.alpha = 0.88;
+      p.color = this.rand() > 0.4 ? '#fb923c' : '#fde047';
+      p.secondaryColor = '#b91c1c';
+      p.additive = true;
+    } else if (trailCosmeticId === 'trail_frost_petals') {
+      p.kind = this.rand() > 0.45 ? 'shard' : 'star';
+      p.size = this.randRange(3.8, 7.2);
+      p.endSize = 0.9;
+      p.maxAge = this.randRange(0.32, 0.52);
+      p.gravity = 16;
+      p.drag = 2.0;
+      p.windFactor = 2.1;
+      p.alpha = 0.9;
+      p.color = this.rand() > 0.4 ? '#bae6fd' : '#38bdf8';
+      p.secondaryColor = '#ffffff';
+      p.additive = true;
+    } else if (trailCosmeticId === 'trail_valkyrie_feathers') {
+      p.kind = this.rand() > 0.45 ? 'star' : 'spark';
+      p.size = this.randRange(4.8, 8.6);
+      p.endSize = 1.0;
+      p.maxAge = this.randRange(0.34, 0.54);
+      p.gravity = -8;
+      p.drag = 1.7;
+      p.windFactor = 1.4;
+      p.alpha = 0.94;
+      p.color = this.rand() > 0.35 ? '#fef08a' : '#f59e0b';
+      p.secondaryColor = '#ffffff';
+      p.additive = true;
+    } else if (trailCosmeticId === 'trail_dragonfire_comet') {
+      p.kind = this.rand() > 0.4 ? 'bloom' : 'ember';
+      p.size = this.randRange(6.2, 10.8);
+      p.endSize = 1.4;
+      p.maxAge = this.randRange(0.34, 0.56);
+      p.gravity = -24;
+      p.drag = 1.6;
+      p.windFactor = 1.3;
+      p.alpha = 0.95;
+      p.color = this.rand() > 0.45 ? '#f43f5e' : '#fb923c';
+      p.secondaryColor = '#fef08a';
       p.additive = true;
     } else {
       // trail_standard

@@ -1,13 +1,14 @@
 // Hierarchical 2D Skeletal Character Rig with spring-driven cape/hat, skin & weapon hot-swap,
 // full animation state machine (Idle, Walk, Aim/Charge, Fire, Hit, Airborne, Statuses, LowHP, Victory, KO).
 
-import type { StatusEffectType, UnitState, Vec2 } from '@shared/types';
+import type { HeroSkinTheme, StatusEffectType, UnitState, Vec2, WeaponAnimFamily } from '@shared/types';
+import { getWeaponConfig } from '@core/configLoader';
 import { livingKings, type LivingKingPart, type LivingKingSide } from '@sprites/livingKings';
 import { SpringChain, SpringScalar } from './springPhysics';
 
 export type AssetImageMap = Record<string, CanvasImageSource | undefined>;
 
-export type CharacterSkinTheme = 'recruit' | 'cyber_vanguard' | 'volcanic_raider' | 'frost_knight';
+export type CharacterSkinTheme = HeroSkinTheme;
 export type FaceExpression = 'neutral' | 'aim' | 'shocked' | 'victory' | 'lowhp';
 export type RigAnimState =
   | 'idle'
@@ -24,6 +25,10 @@ const PREMIUM_WEAPON_SKINS = new Set([
   'wskin_molten_core',
   'wskin_glacial_prism',
   'wskin_gilded_royal',
+  'wskin_damascus',
+  'wskin_arcane_amethyst',
+  'wskin_dragonbone',
+  'wskin_imperial_crown',
 ]);
 
 const WEAPON_SKIN_GLOW_COLOR: Record<string, string> = {
@@ -31,7 +36,18 @@ const WEAPON_SKIN_GLOW_COLOR: Record<string, string> = {
   wskin_molten_core: '#f97316',
   wskin_glacial_prism: '#7dd3fc',
   wskin_gilded_royal: '#facc15',
+  wskin_damascus: '#e2e8f0',
+  wskin_arcane_amethyst: '#c084fc',
+  wskin_dragonbone: '#fb923c',
+  wskin_imperial_crown: '#fef08a',
 };
+
+const LIVING_KING_SKINS = new Set<CharacterSkinTheme>([
+  'recruit',
+  'frost_knight',
+  'volcanic_raider',
+  'cyber_vanguard',
+]);
 
 export function resolveSkinTheme(characterSkinId?: string): CharacterSkinTheme {
   switch (characterSkinId) {
@@ -44,6 +60,46 @@ export function resolveSkinTheme(characterSkinId?: string): CharacterSkinTheme {
     case 'skin_frost_knight':
     case 'frost_knight':
       return 'frost_knight';
+    case 'hero_yeoman_archer':
+    case 'skin_yeoman_archer':
+    case 'yeoman_archer':
+      return 'yeoman_archer';
+    case 'hero_shieldmaiden':
+    case 'skin_shieldmaiden':
+    case 'shieldmaiden':
+      return 'shieldmaiden';
+    case 'hero_court_magician':
+    case 'skin_court_magician':
+    case 'court_magician':
+      return 'court_magician';
+    case 'hero_pyro_sorceress':
+    case 'skin_pyro_sorceress':
+    case 'pyro_sorceress':
+      return 'pyro_sorceress';
+    case 'hero_valkyrie_captain':
+    case 'skin_valkyrie_captain':
+    case 'valkyrie_captain':
+      return 'valkyrie_captain';
+    case 'hero_highland_maiden':
+    case 'skin_highland_maiden':
+    case 'highland_maiden':
+      return 'highland_maiden';
+    case 'hero_shadow_rogue':
+    case 'skin_shadow_rogue':
+    case 'shadow_rogue':
+      return 'shadow_rogue';
+    case 'hero_musketeer':
+    case 'skin_musketeer':
+    case 'musketeer':
+      return 'musketeer';
+    case 'hero_siege_engineer':
+    case 'skin_siege_engineer':
+    case 'siege_engineer':
+      return 'siege_engineer';
+    case 'hero_sovereign_queen':
+    case 'skin_sovereign_queen':
+    case 'sovereign_queen':
+      return 'sovereign_queen';
     case 'skin_recruit':
     case 'recruit':
     default:
@@ -575,9 +631,35 @@ export function drawCharacterRig(
   // Flip X for facing direction (+1 right, -1 left)
   ctx.scale(unit.facing * squashX, squashY);
 
-  // Use the hand-painted articulated Living King rig whenever loaded in browser!
+  // Weapon choreography family (bow, sling, thrown, musket, siege_engine, arcane_staff)
+  const weaponCfg = getWeaponConfig(unit.weaponId);
+  const animFamily: WeaponAnimFamily = weaponCfg.animFamily ?? 'siege_engine';
+
+  // Ground-anchored companion mascot (behind Hero shoulder, zero hitbox impact!)
+  if (unit.alive && unit.cosmetics?.companionId && unit.cosmetics.companionId !== 'pet_none') {
+    drawCompanionMascot(ctx, assets, unit.cosmetics.companionId, timeSec, clampedCharge);
+  }
+
+  // Arcane rune summoning circle beneath Hero boots when charging arcane weapons
+  if (unit.alive && animFamily === 'arcane_staff' && (clampedCharge > 0.04 || rigState.fireTimerSec > 0)) {
+    drawArcaneGroundCircle(ctx, timeSec, weaponCfg.color, Math.max(clampedCharge, rigState.fireTimerSec * 2));
+  }
+
+  // Deployable miniature Catapulta / Counterweight Trabuco beside Hero for siege weapons!
+  if (unit.alive && animFamily === 'siege_engine') {
+    drawDeployableSiegeEngine(
+      ctx,
+      unit.weaponId,
+      clampedCharge,
+      rigState.fireTimerSec,
+      weaponCfg.color,
+    );
+  }
+
+  // Use the hand-painted articulated Living King rig for classic King regalia;
+  // use the bespoke 13-part Medieval Hero Skeletal Rig for all 10 new Medieval Heroes!
   const kingVariant = resolveLivingKingVariant(skin, unit.team);
-  if (livingKings.get(kingVariant.side, 'body')) {
+  if (LIVING_KING_SKINS.has(skin) && livingKings.get(kingVariant.side, 'body')) {
     drawLivingKingRig(
       ctx,
       unit,
@@ -595,9 +677,12 @@ export function drawCharacterRig(
       weaponAssetKey,
       usePremiumWeaponSkin,
       weaponSkinId,
+      animFamily,
     );
   } else {
-    // Headless / SVG fallback rig (used in Node unit tests)
+    // Crisp 13-part articulated Medieval Hero Skeletal Rig (scaled to stand proud beside Living Kings!)
+    ctx.save();
+    ctx.scale(1.16, 1.16);
     drawFallbackSvgRig(
       ctx,
       unit,
@@ -616,6 +701,22 @@ export function drawCharacterRig(
       weaponAssetKey,
       usePremiumWeaponSkin,
       weaponSkinId,
+      animFamily,
+    );
+    ctx.restore();
+  }
+
+  // Per-weapon dynamic charge & release flourishes (whirling Funda sling, bowstring pullback, musket smoke!)
+  if (unit.alive && (clampedCharge > 0.04 || rigState.fireTimerSec > 0)) {
+    drawWeaponAnimFlourish(
+      ctx,
+      unit,
+      rigState,
+      animFamily,
+      weaponCfg.color,
+      weaponCfg.trailColor,
+      timeSec,
+      clampedCharge,
     );
   }
 
@@ -719,6 +820,7 @@ function drawLivingKingRig(
   weaponAssetKey: string,
   usePremiumWeaponSkin: boolean,
   weaponSkinId: string | undefined,
+  animFamily: WeaponAnimFamily,
 ): void {
   const s = 72 / Math.max(1, livingKings.unitHeight);
   const side = variant.side;
@@ -730,12 +832,18 @@ function drawLivingKingRig(
   const walkWeaponBobU = strideCos * 5.2;
   const walkHeadLagU = Math.sin(rigState.walkCycleRad * 2 - 0.6) * 4.5 * rigState.walkBlend;
   const breathU = breathY * (1 / s);
-  const torsoLean = rigState.torsoLeanSpring.value * 0.55 + walkTilt;
+  const throwWindupLean = animFamily === 'thrown' ? -clampedCharge * 0.28 : 0;
+  const torsoLean = rigState.torsoLeanSpring.value * 0.55 + walkTilt + throwWindupLean;
 
   const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
-  const recoilPx = rigState.recoilSpring.value * 0.55;
+  const recoilPx = rigState.recoilSpring.value * (animFamily === 'musket' ? 0.95 : 0.55);
   const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.03 + strideSin * 0.04;
   let weaponRot = aimRad + armSway;
+  if (animFamily === 'thrown' && clampedCharge > 0.05) {
+    weaponRot -= clampedCharge * 0.85;
+  } else if (animFamily === 'sling' && clampedCharge > 0.05) {
+    weaponRot = -1.35 + Math.sin(timeSec * (14 + clampedCharge * 34)) * 0.22;
+  }
   if (rigState.animState === 'airborne') {
     weaponRot = -0.75 + Math.sin(timeSec * 16) * 0.35;
   } else if (rigState.animState === 'victory') {
@@ -873,6 +981,7 @@ function drawFallbackSvgRig(
   weaponAssetKey: string,
   usePremiumWeaponSkin: boolean,
   weaponSkinId: string | undefined,
+  animFamily: WeaponAnimFamily,
 ): void {
   // Compute limb swing angles
   const strideSin = Math.sin(rigState.walkCycleRad) * rigState.walkBlend;
@@ -891,7 +1000,8 @@ function drawFallbackSvgRig(
 
   // 1. Cape (behind torso, spring-driven)
   const torsoY = -20 + breathY - walkBounce;
-  const torsoLean = rigState.torsoLeanSpring.value;
+  const throwWindupLean = animFamily === 'thrown' ? -clampedCharge * 0.28 : 0;
+  const torsoLean = rigState.torsoLeanSpring.value + throwWindupLean;
   const capeAngle =
     rigState.capeSpring.getCompositeAngle() +
     (frozen ? 0 : Math.sin(timeSec * 4.5 + wind * 0.3) * 0.05);
@@ -910,9 +1020,14 @@ function drawFallbackSvgRig(
 
   // 2. Back Arm (supports weapon barrel)
   const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
-  const recoilPx = rigState.recoilSpring.value * 0.55;
+  const recoilPx = rigState.recoilSpring.value * (animFamily === 'musket' ? 0.95 : 0.55);
   const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.04;
   let weaponRot = aimRad + armSway;
+  if (animFamily === 'thrown' && clampedCharge > 0.05) {
+    weaponRot -= clampedCharge * 0.9;
+  } else if (animFamily === 'sling' && clampedCharge > 0.05) {
+    weaponRot = -1.35 + Math.sin(timeSec * (14 + clampedCharge * 34)) * 0.25;
+  }
   if (rigState.animState === 'airborne') {
     weaponRot = -0.8 + Math.sin(timeSec * 18) * 0.45;
   } else if (rigState.animState === 'victory') {
@@ -1144,4 +1259,269 @@ function drawUltimateAura(ctx: CanvasRenderingContext2D, timeSec: number): void 
   ctx.arc(0, -24, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+/** Companion Mascot hovering/perched cheerfully behind the Hero (+0 gameplay impact). */
+function drawCompanionMascot(
+  ctx: CanvasRenderingContext2D,
+  assets: AssetImageMap,
+  companionId: string,
+  timeSec: number,
+  chargeRatio: number,
+): void {
+  const sprite = assets[companionId];
+  if (!sprite) return;
+  const isGroundPet = companionId === 'pet_siege_hound';
+  const fade = Math.max(0.28, 1 - chargeRatio * 0.68);
+  const bob = isGroundPet
+    ? Math.abs(Math.sin(timeSec * 4.8)) * 3.5
+    : Math.sin(timeSec * 3.4) * 5.2;
+  const px = isGroundPet ? -27 : -25 + Math.cos(timeSec * 2.1) * 2.5;
+  const py = isGroundPet ? -13 - bob : -49 - bob;
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(px, py);
+  if (!isGroundPet) {
+    ctx.rotate(Math.sin(timeSec * 5.2) * 0.08);
+  }
+  ctx.drawImage(sprite, -13, -13, 26, 26);
+  ctx.restore();
+}
+
+/** Rotating arcane summoning sigil beneath Hero boots during magical spell casts. */
+function drawArcaneGroundCircle(
+  ctx: CanvasRenderingContext2D,
+  timeSec: number,
+  color: string,
+  intensity: number,
+): void {
+  const alpha = Math.min(0.85, intensity * 0.9);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = alpha;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 24 + intensity * 7, 7.5 + intensity * 2.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Orbiting rune pips
+  for (let i = 0; i < 4; i++) {
+    const a = timeSec * 4.2 + (i * Math.PI) / 2;
+    const rx = Math.cos(a) * (23 + intensity * 6);
+    const ry = 1 + Math.sin(a) * (7 + intensity * 2);
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Miniature wooden Onager Catapult / Counterweight Trabuco deployed beside Hero for siege weapons! */
+function drawDeployableSiegeEngine(
+  ctx: CanvasRenderingContext2D,
+  weaponId: UnitState['weaponId'],
+  chargeRatio: number,
+  fireTimerSec: number,
+  accentColor: string,
+): void {
+  const isTrebuchet = weaponId === 'gravity_mortar';
+  const snapped = fireTimerSec > 0.14;
+  // Arm cranks downward as chargeRatio rises 0 -> 1, then snaps high on fire!
+  const armAngle = snapped ? -1.35 : -0.42 + chargeRatio * 0.82;
+
+  ctx.save();
+  ctx.translate(22, 0);
+
+  // Heavy timber chassis + spoked wheels
+  ctx.fillStyle = '#78350f';
+  ctx.strokeStyle = '#121826';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-14, -7, 28, 5.5, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // A-frame wooden upright supports
+  ctx.beginPath();
+  ctx.moveTo(-8, -7);
+  ctx.lineTo(0, isTrebuchet ? -24 : -17);
+  ctx.lineTo(8, -7);
+  ctx.closePath();
+  ctx.fillStyle = '#92400e';
+  ctx.fill();
+  ctx.stroke();
+
+  // Articulated swinging siege arm + boulder/counterweight
+  ctx.save();
+  ctx.translate(0, isTrebuchet ? -21 : -13);
+  ctx.rotate(armAngle);
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(isTrebuchet ? -11 : -4, 0);
+  ctx.lineTo(17, 0);
+  ctx.stroke();
+
+  if (isTrebuchet) {
+    // Swinging iron counterweight box
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#121826';
+    ctx.lineWidth = 1.3;
+    ctx.fillRect(-14, -2, 6, 8);
+    ctx.strokeRect(-14, -2, 6, 8);
+  }
+  if (!snapped) {
+    // Loaded flaming boulder / Greek-fire pot in throwing cup
+    ctx.fillStyle = accentColor;
+    ctx.strokeStyle = '#121826';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(17, -2, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Two brass-hub wooden siege wheels
+  for (const wx of [-9, 9]) {
+    ctx.fillStyle = '#713f12';
+    ctx.strokeStyle = '#121826';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(wx, -2.2, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(wx, -2.2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Per-weapon dynamic visual choreography overlays (Bow draw, Funda whirl, Musket smoke, Arcane orb). */
+function drawWeaponAnimFlourish(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitState,
+  rigState: CharacterRigState,
+  animFamily: WeaponAnimFamily,
+  weaponColor: string,
+  trailColor: string,
+  timeSec: number,
+  chargeRatio: number,
+): void {
+  const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
+
+  if (animFamily === 'sling' && chargeRatio > 0.04) {
+    // Accelerating overhead whirling Funda sling circle!
+    const speed = 15 + chargeRatio * 42;
+    const angle = timeSec * speed;
+    const rx = 15 + chargeRatio * 5;
+    const ry = 6 + chargeRatio * 2;
+    const cx = 3;
+    const cy = -54;
+    ctx.save();
+    ctx.strokeStyle = `rgba(253, 224, 71, ${0.28 + chargeRatio * 0.55})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, -0.15, 0, Math.PI * 2);
+    ctx.stroke();
+    const sx = cx + Math.cos(angle) * rx;
+    const sy = cy + Math.sin(angle) * ry;
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(4, -34);
+    ctx.lineTo(sx, sy);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#121826';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (animFamily === 'bow' && chargeRatio > 0.05) {
+    // Dynamic drawn bowstring tension & glowing arrow tip pulling back!
+    ctx.save();
+    ctx.translate(6, -32);
+    ctx.rotate(aimRad);
+    const pullBack = chargeRatio * 14;
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(14, -13);
+    ctx.lineTo(10 - pullBack, 0);
+    ctx.lineTo(14, 13);
+    ctx.stroke();
+    // Glowing broadhead arrow tip
+    ctx.fillStyle = trailColor;
+    ctx.beginPath();
+    ctx.arc(24 - pullBack * 0.35, 0, 2.5 + chargeRatio * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (animFamily === 'musket' && rigState.fireTimerSec > 0.02) {
+    // Billowing white-gray medieval black-powder smoke plume on Flintlock / Blunderbuss discharge!
+    const t = 1 - rigState.fireTimerSec / 0.34;
+    ctx.save();
+    ctx.translate(8, -32);
+    ctx.rotate(aimRad);
+    ctx.globalAlpha = Math.max(0, (1 - t) * 0.78);
+    ctx.fillStyle = '#e2e8f0';
+    for (let i = 0; i < 3; i++) {
+      const puffX = 28 + t * (22 + i * 11);
+      const puffY = (i - 1) * (4 + t * 9);
+      const puffR = 4.5 + t * 8.5 - i * 0.8;
+      ctx.beginPath();
+      ctx.arc(puffX, puffY, Math.max(2, puffR), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (animFamily === 'arcane_staff' && chargeRatio > 0.05) {
+    // Expanding glowing elemental crystal orb above wizard staff tip!
+    ctx.save();
+    ctx.translate(6, -32);
+    ctx.rotate(aimRad);
+    ctx.globalCompositeOperation = 'lighter';
+    const orbR = 4 + chargeRatio * 9;
+    const grad = ctx.createRadialGradient(28, 0, 0, 28, 0, orbR);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.5, trailColor);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(28, 0, orbR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (animFamily === 'thrown' && rigState.fireTimerSec > 0.1) {
+    // Sweeping steel blade follow-through arc!
+    const alpha = (rigState.fireTimerSec / 0.34) * 0.75;
+    ctx.save();
+    ctx.translate(6, -32);
+    ctx.rotate(aimRad);
+    ctx.strokeStyle = weaponColor;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(4, 0, 24, -0.9, 0.7);
+    ctx.stroke();
+    ctx.restore();
+  }
 }

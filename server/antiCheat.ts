@@ -21,6 +21,11 @@ const VALID_MAPS = new Set<MapId>([
 
 const VALID_WEAPONS = new Set<WeaponId>([
   'mortar',
+  'longbow',
+  'war_sling',
+  'throwing_knives',
+  'flintlock_musket',
+  'blunderbuss',
   'cluster_bomb',
   'bunker_buster',
   'scatter_cannon',
@@ -43,7 +48,17 @@ const VALID_ITEMS = new Set<ItemId>([
   'digging_charge',
   'power_boost',
 ]);
-const VALID_EMOTES = new Set<EmoteId>(['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze']);
+const VALID_EMOTES = new Set<EmoteId>([
+  'gg',
+  'boom',
+  'sweat',
+  'taunt',
+  'crown',
+  'freeze',
+  'bullseye',
+  'tavern',
+  'jester',
+]);
 
 // EU/EEA + UK + Switzerland country codes and GDPR Art. 8 digital age of consent thresholds
 const EU_EEA_UK_CONSENT_AGE: Record<string, number> = {

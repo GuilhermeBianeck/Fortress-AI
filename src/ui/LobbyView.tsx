@@ -16,7 +16,7 @@ import type { RoomInfo } from '@shared/protocol';
 import type { CosmeticLoadout, EmoteId, MapId, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { royalMenu } from '@sprites/royalMenu';
+import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type { MultiplayerClient } from '../app/multiplayerClient';
 import { getPlatformClient } from '../platform/platformClient';
 
@@ -41,7 +41,17 @@ export interface LobbyViewProps {
   errorMsg: string | null;
 }
 
-const EMOTES: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+const EMOTES: EmoteId[] = [
+  'gg',
+  'boom',
+  'sweat',
+  'taunt',
+  'crown',
+  'freeze',
+  'bullseye',
+  'tavern',
+  'jester',
+];
 
 function resolveDefaultWsUrl(): string {
   if (typeof window === 'undefined') return 'ws://localhost:3001';
@@ -119,7 +129,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className="royal-screen" data-testid="pvp-lobby-view">
-      <img src={royalMenu.url('courtyard')} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img
+        src={resolveCourtyardTheme(cosmetics.courtyardThemeId).imageUrl}
+        alt=""
+        aria-hidden="true"
+        className="royal-screen-backdrop"
+      />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">

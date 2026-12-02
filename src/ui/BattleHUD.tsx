@@ -52,7 +52,17 @@ export interface BattleHUDProps {
   onExitMenu: () => void;
 }
 
-const EMOTES: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+const EMOTES: EmoteId[] = [
+  'gg',
+  'boom',
+  'sweat',
+  'taunt',
+  'crown',
+  'freeze',
+  'bullseye',
+  'tavern',
+  'jester',
+];
 
 const COMBO_SHORT_LABEL: Record<ComboModifierId, string> = {
   damage_50: '+50%',

@@ -33,10 +33,51 @@ export class SoundBank {
     if (!voice) return;
 
     switch (weaponId) {
+      case 'longbow':
+        // Taut linen bowstring twang + feathered arrow slicing air
+        this.addToneSweep(voice, 'triangle', 420, 145, 0.14, 0.48);
+        this.addToneSweep(voice, 'sine', 840, 310, 0.12, 0.24);
+        this.addFilteredNoise(voice, 'white', 'bandpass', 2400, 920, 2.8, 0.22, 0.36, 0.02);
+        break;
+
+      case 'war_sling':
+        // Funda leather whirl + sharp supersonic whip-crack release!
+        this.addFilteredNoise(voice, 'pink', 'bandpass', 620, 1850, 3.2, 0.16, 0.38);
+        this.addFilteredNoise(voice, 'white', 'highpass', 2800, 1100, 2.2, 0.09, 0.54, 0.07);
+        this.addToneSweep(voice, 'triangle', 1240, 380, 0.1, 0.26, 0.07);
+        break;
+
+      case 'throwing_knives':
+        // Triple metallic stiletto fan: crisp steel shing-zip-zip!
+        for (let i = 0; i < 3; i += 1) {
+          const offset = i * 0.042;
+          this.addToneSweep(voice, 'sine', 2400 + i * 210, 1180, 0.09, 0.24, offset);
+          this.addFilteredNoise(voice, 'white', 'highpass', 3400, 1600, 2.4, 0.11, 0.32, offset);
+        }
+        break;
+
+      case 'flintlock_musket':
+        // Metallic flint hammer click -> sharp black-powder CRACK-BOOM -> powder hiss
+        this.addNoteBurst(voice, 'square', 2200, 0, 0.025, 0.22);
+        this.addSubThump(voice, 185, 42, 0.24, 0.78, 0.025);
+        this.addFilteredNoise(voice, 'white', 'bandpass', 1800, 380, 1.3, 0.28, 0.62, 0.025);
+        this.addFilteredNoise(voice, 'pink', 'lowpass', 950, 240, 1.4, 0.32, 0.36, 0.04);
+        break;
+
+      case 'blunderbuss':
+        // Wide-bore bronze bell-cannon deep roaring grape-shot blast!
+        this.addSubThump(voice, 138, 28, 0.34, 0.86);
+        this.addFilteredNoise(voice, 'white', 'lowpass', 1450, 210, 1.1, 0.36, 0.66);
+        this.addToneSweep(voice, 'sawtooth', 240, 62, 0.24, 0.34);
+        this.addFilteredNoise(voice, 'pink', 'bandpass', 2200, 740, 1.6, 0.22, 0.38, 0.03);
+        break;
+
       case 'mortar':
-        this.addSubThump(voice, 150, 38, 0.28, 0.72);
-        this.addFilteredNoise(voice, 'white', 'lowpass', 1100, 220, 1.4, 0.24, 0.48);
-        this.addToneSweep(voice, 'triangle', 310, 115, 0.16, 0.24);
+        // Onager Catapult: timber arm creak + heavy coiled-rope torsion THWUMP!
+        this.addToneSweep(voice, 'sawtooth', 190, 280, 0.07, 0.18);
+        this.addSubThump(voice, 150, 38, 0.28, 0.72, 0.03);
+        this.addFilteredNoise(voice, 'white', 'lowpass', 1100, 220, 1.4, 0.24, 0.48, 0.03);
+        this.addToneSweep(voice, 'triangle', 310, 115, 0.16, 0.24, 0.03);
         break;
 
       case 'cluster_bomb':

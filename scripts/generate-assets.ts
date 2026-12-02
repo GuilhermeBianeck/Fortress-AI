@@ -6,10 +6,23 @@ import type {
   AssetManifest,
   AssetManifestEntry,
   EmoteId,
+  HeroSkinTheme,
   MapConfig,
   MapId,
   WeaponConfig,
 } from '../src/shared/types';
+import {
+  ALL_HERO_SKINS,
+  MEDIEVAL_SKIN_PALETTES,
+  svgCompanionSprite,
+  svgExtraMedievalEmote,
+  svgExtraMedievalIcon,
+  svgHeroHeadExtras,
+  svgMedievalHeroHat,
+  svgMedievalProjectile,
+  svgMedievalWeapon,
+  type SkinPalette,
+} from './medieval-svg-parts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -24,122 +37,10 @@ interface MapsFile {
   maps: MapConfig[];
 }
 
-type SkinId = 'recruit' | 'cyber_vanguard' | 'volcanic_raider' | 'frost_knight';
+type SkinId = HeroSkinTheme;
 type FaceMood = 'neutral' | 'aim' | 'shocked' | 'victory' | 'lowhp';
 
-interface SkinPalette {
-  id: SkinId;
-  armorLight: string;
-  armorMid: string;
-  armorDark: string;
-  trimLight: string;
-  trimDark: string;
-  clothLight: string;
-  clothMid: string;
-  clothDark: string;
-  accentGlow: string;
-  accentCore: string;
-  skinLight: string;
-  skinMid: string;
-  skinShadow: string;
-  eyeColor: string;
-  eyeDark: string;
-  hairColor: string;
-  bootLight: string;
-  bootDark: string;
-  outline: string;
-}
-
-const SKIN_PALETTES: Record<SkinId, SkinPalette> = {
-  recruit: {
-    id: 'recruit',
-    armorLight: '#60a5fa',
-    armorMid: '#2563eb',
-    armorDark: '#1e3a8a',
-    trimLight: '#fde047',
-    trimDark: '#b45309',
-    clothLight: '#ef4444',
-    clothMid: '#b91c1c',
-    clothDark: '#7f1d1d',
-    accentGlow: '#fbbf24',
-    accentCore: '#fef9c3',
-    skinLight: '#fde1c8',
-    skinMid: '#f2b88f',
-    skinShadow: '#c78358',
-    eyeColor: '#2563eb',
-    eyeDark: '#172554',
-    hairColor: '#5c3a21',
-    bootLight: '#64748b',
-    bootDark: '#1e293b',
-    outline: '#131826',
-  },
-  cyber_vanguard: {
-    id: 'cyber_vanguard',
-    armorLight: '#475569',
-    armorMid: '#1e293b',
-    armorDark: '#0f172a',
-    trimLight: '#67e8f9',
-    trimDark: '#0891b2',
-    clothLight: '#22d3ee',
-    clothMid: '#0e7490',
-    clothDark: '#164e63',
-    accentGlow: '#e879f9',
-    accentCore: '#ecfeff',
-    skinLight: '#f8dfd2',
-    skinMid: '#e2b59f',
-    skinShadow: '#a67b67',
-    eyeColor: '#06b6d4',
-    eyeDark: '#083344',
-    hairColor: '#1e293b',
-    bootLight: '#334155',
-    bootDark: '#090d16',
-    outline: '#0b101d',
-  },
-  volcanic_raider: {
-    id: 'volcanic_raider',
-    armorLight: '#574642',
-    armorMid: '#2f2422',
-    armorDark: '#171110',
-    trimLight: '#fb923c',
-    trimDark: '#9a3412',
-    clothLight: '#f97316',
-    clothMid: '#c2410c',
-    clothDark: '#5c1808',
-    accentGlow: '#fde047',
-    accentCore: '#fff7ed',
-    skinLight: '#e8b38c',
-    skinMid: '#c98659',
-    skinShadow: '#8c512f',
-    eyeColor: '#f59e0b',
-    eyeDark: '#451a03',
-    hairColor: '#291c18',
-    bootLight: '#44332f',
-    bootDark: '#140d0c',
-    outline: '#140c0a',
-  },
-  frost_knight: {
-    id: 'frost_knight',
-    armorLight: '#f1f5f9',
-    armorMid: '#94a3b8',
-    armorDark: '#475569',
-    trimLight: '#7dd3fc',
-    trimDark: '#0369a1',
-    clothLight: '#38bdf8',
-    clothMid: '#0284c7',
-    clothDark: '#0c4a6e',
-    accentGlow: '#bae6fd',
-    accentCore: '#ffffff',
-    skinLight: '#fce7df',
-    skinMid: '#edc2b4',
-    skinShadow: '#bc8a7c',
-    eyeColor: '#0ea5e9',
-    eyeDark: '#0c4a6e',
-    hairColor: '#cbd5e1',
-    bootLight: '#cbd5e1',
-    bootDark: '#334155',
-    outline: '#121b2b',
-  },
-};
+const SKIN_PALETTES = MEDIEVAL_SKIN_PALETTES;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -255,10 +156,11 @@ function svgCharHead(p: SkinPalette): string {
     <!-- Sideburn / hair tuft peeking under helmet -->
     <path d="M15 28 C14 20 20 12 31 11 C40 10 47 14 50 22 C46 18 38 17 30 18 C23 19 20 24 19 31 C17 31 15.5 30 15 28 Z"
       fill="url(#hairG)" stroke="${p.outline}" stroke-width="2"/>
-    <!-- Ear comms / metallic ear guard -->
+    <!-- Ear guard -->
     <rect x="11" y="31" width="5.5" height="9" rx="2.5" fill="url(#collarG)" stroke="${p.outline}" stroke-width="1.8"/>
     <circle cx="13.8" cy="35.5" r="1.6" fill="${p.trimLight}"/>
-    ${cheekDetail}`
+    ${cheekDetail}
+    ${svgHeroHeadExtras(p)}`
   );
 }
 
@@ -653,6 +555,8 @@ function svgCharCape(p: SkinPalette): string {
 }
 
 function svgCharHat(p: SkinPalette): string {
+  const medievalHat = svgMedievalHeroHat(p);
+  if (medievalHat) return medievalHat;
   const defs = `<defs>
     <linearGradient id="hatG" x1="15%" y1="0%" x2="85%" y2="100%">
       <stop offset="0%" stop-color="${p.armorLight}"/>
@@ -763,221 +667,32 @@ function svgCharHat(p: SkinPalette): string {
 // ============================================================================
 
 function svgWeapon(w: WeaponConfig): string {
-  const cLight = shadeHex(w.color, 0.35);
-  const cMid = w.color;
-  const cDark = shadeHex(w.color, -0.42);
-  const tLight = w.trailColor;
-  const outline = '#121826';
-
-  const defs = `<defs>
-    <linearGradient id="bodyG" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="${cLight}"/>
-      <stop offset="48%" stop-color="${cMid}"/>
-      <stop offset="100%" stop-color="${cDark}"/>
-    </linearGradient>
-    <linearGradient id="steelG" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#cbd5e1"/>
-      <stop offset="45%" stop-color="#64748b"/>
-      <stop offset="100%" stop-color="#1e293b"/>
-    </linearGradient>
-    <linearGradient id="glowG" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="45%" stop-color="${tLight}"/>
-      <stop offset="100%" stop-color="${cMid}"/>
-    </linearGradient>
-    <linearGradient id="woodG" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#a16207"/>
-      <stop offset="55%" stop-color="#713f12"/>
-      <stop offset="100%" stop-color="#422006"/>
-    </linearGradient>
-  </defs>`;
-
-  const stock = `<path d="M5 24 L20 20 L23 31 L14 37 L6 35 Z" fill="url(#woodG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M22 28 L29 28 L27 38 L21 37 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2"/>`;
-
-  switch (w.id) {
-    case 'mortar':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <path d="M18 14 L67 11 L71 15 L71 29 L67 33 L18 30 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.4"/>
-        <rect x="24" y="13" width="12" height="18" rx="2" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="48" y="12" width="10" height="20" rx="2" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="65" y="9" width="8" height="26" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2.2"/>
-        <ellipse cx="73" cy="22" rx="3" ry="10" fill="url(#glowG)" stroke="${outline}" stroke-width="1.6"/>
-        <line x1="22" y1="17" x2="62" y2="15" stroke="#ffffff" stroke-width="1.8" opacity="0.45" stroke-linecap="round"/>
-        <circle cx="30" cy="22" r="2.2" fill="#fde047"/>`
-      );
-    case 'cluster_bomb':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Rotary 4-cell bomb drum -->
-        <rect x="20" y="10" width="24" height="24" rx="5" fill="url(#bodyG)" stroke="${outline}" stroke-width="2.3"/>
-        <circle cx="28" cy="17" r="3.6" fill="url(#glowG)" stroke="${outline}" stroke-width="1.4"/>
-        <circle cx="37" cy="17" r="3.6" fill="url(#glowG)" stroke="${outline}" stroke-width="1.4"/>
-        <circle cx="28" cy="27" r="3.6" fill="url(#glowG)" stroke="${outline}" stroke-width="1.4"/>
-        <circle cx="37" cy="27" r="3.6" fill="url(#glowG)" stroke="${outline}" stroke-width="1.4"/>
-        <!-- Wide muzzle chute -->
-        <path d="M44 13 L72 10 L74 34 L44 31 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.3"/>
-        <path d="M52 13 L58 13 L54 31 L48 31 Z" fill="#facc15"/>
-        <path d="M62 12 L68 12 L64 32 L58 32 Z" fill="#facc15"/>`
-      );
-    case 'bunker_buster':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <rect x="18" y="13" width="35" height="19" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2.3"/>
-        <rect x="23" y="16" width="24" height="5" rx="1.5" fill="url(#steelG)"/>
-        <rect x="23" y="25" width="24" height="4" rx="1.5" fill="#1e293b"/>
-        <!-- Protruding fluted spiral drill head -->
-        <polygon points="52,10 77,22 52,35" fill="url(#steelG)" stroke="${outline}" stroke-width="2.3" stroke-linejoin="round"/>
-        <path d="M55 14 L60 31 M61 16 L66 28 M67 19 L70 25" stroke="url(#glowG)" stroke-width="2.4" stroke-linecap="round"/>`
-      );
-    case 'boomerang':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Magnetic launch rail -->
-        <rect x="18" y="16" width="44" height="12" rx="3" fill="url(#steelG)" stroke="${outline}" stroke-width="2.2"/>
-        <rect x="24" y="19" width="34" height="6" rx="2" fill="url(#glowG)"/>
-        <!-- Mounted curved boomerang blade -->
-        <path d="M46 6 C64 6 75 14 75 22 C75 30 64 38 46 38 C56 32 61 27 61 22 C61 17 56 12 46 6 Z"
-          fill="url(#bodyG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M54 11 C64 13 69 17 69 22 C69 27 64 31 54 33" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7" stroke-linecap="round"/>`
-      );
-    case 'freeze_ray':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Dual liquid-nitrogen canisters -->
-        <rect x="20" y="9" width="24" height="11" rx="5" fill="url(#glowG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="20" y="24" width="24" height="11" rx="5" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <line x1="25" y1="13" x2="39" y2="13" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
-        <!-- Cryo barrel & frost emitter prongs -->
-        <rect x="42" y="15" width="24" height="14" rx="2" fill="url(#steelG)" stroke="${outline}" stroke-width="2.2"/>
-        <polygon points="64,11 77,15 66,20" fill="url(#glowG)" stroke="${outline}" stroke-width="1.8"/>
-        <polygon points="64,33 77,29 66,24" fill="url(#glowG)" stroke="${outline}" stroke-width="1.8"/>
-        <circle cx="71" cy="22" r="4" fill="#ffffff" stroke="${cMid}" stroke-width="1.8"/>`
-      );
-    case 'gravity_well':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <path d="M18 15 L52 12 L52 32 L18 29 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.3"/>
-        <rect x="25" y="17" width="20" height="10" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="1.6"/>
-        <!-- Magnetic containment prongs cradling singularity -->
-        <path d="M51 12 L68 9 L72 15 M51 32 L68 35 L72 29" fill="none" stroke="url(#steelG)" stroke-width="3.6" stroke-linecap="round"/>
-        <ellipse cx="66" cy="22" rx="9" ry="12" fill="none" stroke="url(#glowG)" stroke-width="2.2"/>
-        <circle cx="66" cy="22" r="6.5" fill="#1e1033" stroke="${tLight}" stroke-width="2"/>
-        <circle cx="66" cy="22" r="3" fill="${cMid}"/>`
-      );
-    case 'air_strike':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Compact radar dish & flare designator -->
-        <path d="M23 13 C23 6 33 5 37 13 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="1.8"/>
-        <line x1="30" y1="8" x2="34" y2="4" stroke="${tLight}" stroke-width="2" stroke-linecap="round"/>
-        <rect x="18" y="13" width="46" height="18" rx="4" fill="url(#bodyG)" stroke="${outline}" stroke-width="2.3"/>
-        <rect x="24" y="17" width="16" height="10" rx="2" fill="#1e293b" stroke="${outline}" stroke-width="1.5"/>
-        <circle cx="32" cy="22" r="3.2" fill="url(#glowG)"/>
-        <rect x="62" y="14" width="12" height="16" rx="2.5" fill="url(#steelG)" stroke="${outline}" stroke-width="2"/>
-        <circle cx="74" cy="22" r="3.4" fill="#fef08a" stroke="${cMid}" stroke-width="1.6"/>`
-      );
-    case 'oil_canister':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Pressurized crude drum tank -->
-        <rect x="20" y="9" width="28" height="25" rx="6" fill="url(#bodyG)" stroke="${outline}" stroke-width="2.3"/>
-        <polygon points="34,13 41,21 34,29 27,21" fill="#facc15" stroke="${outline}" stroke-width="1.6"/>
-        <path d="M34 17 C36 20 36.5 22 34 24.5 C31.5 22 32 20 34 17 Z" fill="#0f172a"/>
-        <!-- Heavy nozzle & dripping crude -->
-        <path d="M48 16 L71 14 L74 28 L48 27 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.2"/>
-        <path d="M70 28 C70 28 73 33 73 35.5 A3 3 0 0 1 67 35.5 C67 33 70 28 70 28 Z" fill="#1e293b" stroke="${outline}" stroke-width="1.4"/>`
-      );
-    case 'tesla_coil':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <rect x="18" y="14" width="24" height="16" rx="3" fill="url(#steelG)" stroke="${outline}" stroke-width="2.2"/>
-        <rect x="23" y="17" width="14" height="10" rx="2" fill="url(#bodyG)" stroke="${outline}" stroke-width="1.5"/>
-        <!-- Copper Tesla rings -->
-        <rect x="42" y="10" width="7" height="24" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="52" y="12" width="7" height="20" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="62" y="14" width="6" height="16" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <!-- Crackling electric prongs -->
-        <path d="M68 17 L76 13 L73 22 L77 28 L68 27" fill="none" stroke="url(#glowG)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="72" cy="22" r="3.4" fill="#ffffff" stroke="${cMid}" stroke-width="1.6"/>`
-      );
-    case 'scatter_cannon':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Triple-barrel fanned blunderbuss -->
-        <rect x="19" y="10" width="46" height="8" rx="3" fill="url(#steelG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="19" y="18" width="52" height="8" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="19" y="26" width="46" height="8" rx="3" fill="url(#steelG)" stroke="${outline}" stroke-width="2"/>
-        <!-- Brass binding straps -->
-        <rect x="28" y="9" width="8" height="26" rx="2" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="52" y="9" width="8" height="26" rx="2" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <path d="M68 15 L75 12 L75 32 L68 29 Z" fill="url(#glowG)" stroke="${outline}" stroke-width="1.8"/>`
-      );
-    case 'ricochet_disc':
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Slotted industrial launcher -->
-        <path d="M18 13 L60 12 L63 32 L18 31 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.3"/>
-        <rect x="24" y="16" width="28" height="12" rx="3" fill="url(#bodyG)" stroke="${outline}" stroke-width="1.8"/>
-        <!-- Protruding spinning saw disc -->
-        <circle cx="65" cy="22" r="11" fill="url(#glowG)" stroke="${outline}" stroke-width="2.2"/>
-        <circle cx="65" cy="22" r="5.2" fill="url(#bodyG)" stroke="${outline}" stroke-width="1.6"/>
-        <circle cx="65" cy="22" r="2" fill="#ffffff"/>
-        <path d="M65 9 L68 13 M77 17 L73 20 M75 31 L71 27 M58 32 L60 28" stroke="${outline}" stroke-width="2" stroke-linecap="round"/>`
-      );
-    case 'gravity_mortar':
-    default:
-      return svgWrap(
-        80,
-        44,
-        `${defs}${stock}
-        <!-- Heavy seismic howitzer -->
-        <path d="M16 11 L65 8 L73 14 L73 30 L65 36 L16 33 Z" fill="url(#steelG)" stroke="${outline}" stroke-width="2.5"/>
-        <!-- Recoil spring ribs -->
-        <rect x="24" y="10" width="9" height="24" rx="2.5" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="37" y="10" width="9" height="24" rx="2.5" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <rect x="50" y="9" width="11" height="26" rx="2.5" fill="url(#bodyG)" stroke="${outline}" stroke-width="2"/>
-        <ellipse cx="72" cy="22" rx="4" ry="11" fill="url(#glowG)" stroke="${outline}" stroke-width="2"/>
-        <circle cx="72" cy="22" r="3" fill="#ffffff"/>`
-      );
-  }
+  return svgMedievalWeapon(w);
 }
 
-function svgWeaponSkin(
-  skinId: 'wskin_neon_pulse' | 'wskin_molten_core' | 'wskin_glacial_prism' | 'wskin_gilded_royal'
-): string {
-  const themes = {
+type WeaponSkinAssetId =
+  | 'wskin_neon_pulse'
+  | 'wskin_molten_core'
+  | 'wskin_glacial_prism'
+  | 'wskin_gilded_royal'
+  | 'wskin_damascus'
+  | 'wskin_arcane_amethyst'
+  | 'wskin_dragonbone'
+  | 'wskin_imperial_crown';
+
+function svgWeaponSkin(skinId: WeaponSkinAssetId): string {
+  const themes: Record<
+    WeaponSkinAssetId,
+    { bodyLight: string; bodyMid: string; bodyDark: string; trimLight: string; trimMid: string; trimDark: string; glow: string }
+  > = {
     wskin_neon_pulse: {
-      bodyLight: '#334155',
+      bodyLight: '#475569',
       bodyMid: '#1e293b',
       bodyDark: '#090d16',
       trimLight: '#67e8f9',
       trimMid: '#06b6d4',
       trimDark: '#0e7490',
-      glow: '#e879f9',
+      glow: '#a855f7',
     },
     wskin_molten_core: {
       bodyLight: '#574642',
@@ -1006,6 +721,42 @@ function svgWeaponSkin(
       trimDark: '#881337',
       glow: '#fde047',
     },
+    wskin_damascus: {
+      bodyLight: '#cbd5e1',
+      bodyMid: '#64748b',
+      bodyDark: '#1e293b',
+      trimLight: '#fef08a',
+      trimMid: '#d97706',
+      trimDark: '#78350f',
+      glow: '#e2e8f0',
+    },
+    wskin_arcane_amethyst: {
+      bodyLight: '#818cf8',
+      bodyMid: '#4338ca',
+      bodyDark: '#1e1b4b',
+      trimLight: '#f0abfc',
+      trimMid: '#a855f7',
+      trimDark: '#581c87',
+      glow: '#38bdf8',
+    },
+    wskin_dragonbone: {
+      bodyLight: '#fef3c7',
+      bodyMid: '#d6d3d1',
+      bodyDark: '#57534e',
+      trimLight: '#fb923c',
+      trimMid: '#dc2626',
+      trimDark: '#7f1d1d',
+      glow: '#fde047',
+    },
+    wskin_imperial_crown: {
+      bodyLight: '#fef9c3',
+      bodyMid: '#facc15',
+      bodyDark: '#a16207',
+      trimLight: '#ffffff',
+      trimMid: '#38bdf8',
+      trimDark: '#1d4ed8',
+      glow: '#f43f5e',
+    },
   };
   const t = themes[skinId];
   const outline = '#0f1420';
@@ -1030,168 +781,21 @@ function svgWeaponSkin(
         <stop offset="100%" stop-color="${t.glow}"/>
       </radialGradient>
     </defs>
-    <!-- Ergonomic premium stock & grip -->
-    <path d="M5 23 L21 19 L25 32 L13 38 L6 34 Z" fill="url(#bG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-    <path d="M22 28 L30 28 L28 38 L21 37 Z" fill="url(#trG)" stroke="${outline}" stroke-width="2"/>
-    <!-- Sculpted heavy receiver -->
-    <path d="M18 13 L64 10 L75 16 L75 28 L64 34 L18 31 Z" fill="url(#bG)" stroke="${outline}" stroke-width="2.5" stroke-linejoin="round"/>
-    <!-- Decorative upper holographic sight / crest -->
-    <path d="M26 12 L34 6 L48 6 L54 11 Z" fill="url(#trG)" stroke="${outline}" stroke-width="2"/>
-    <!-- Glowing energy core & vent strips -->
-    <rect x="24" y="18" width="26" height="8" rx="3" fill="url(#glG)" stroke="${outline}" stroke-width="1.6"/>
-    <rect x="54" y="13" width="6" height="18" rx="2" fill="url(#trG)" stroke="${outline}" stroke-width="1.8"/>
-    <rect x="63" y="12" width="6" height="20" rx="2" fill="url(#trG)" stroke="${outline}" stroke-width="1.8"/>
-    <!-- Muzzle emitter glow -->
-    <ellipse cx="74" cy="22" rx="3.2" ry="8.5" fill="url(#glG)" stroke="${outline}" stroke-width="1.6"/>
-    <line x1="22" y1="15.5" x2="60" y2="14" stroke="#ffffff" stroke-width="1.6" opacity="0.55" stroke-linecap="round"/>`
+    <!-- Ornate medieval forged relic stock & crest -->
+    <path d="M5 24 L24 19 L27 31 L13 38 L6 34 Z" fill="url(#bG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Curved forged prod arms -->
+    <path d="M48 6 Q63 14 63 22 Q63 30 48 38" fill="none" stroke="url(#trG)" stroke-width="5.2" stroke-linecap="round"/>
+    <line x1="48" y1="7" x2="26" y2="22" stroke="${t.trimLight}" stroke-width="1.8"/>
+    <line x1="48" y1="37" x2="26" y2="22" stroke="${t.trimLight}" stroke-width="1.8"/>
+    <!-- Sculpted relic tiller & rune core -->
+    <path d="M18 15 L64 14 L75 22 L64 30 L18 29 Z" fill="url(#bG)" stroke="${outline}" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="26" y="18.5" width="26" height="7" rx="3" fill="url(#glG)" stroke="${outline}" stroke-width="1.6"/>
+    <polygon points="77,22 65,15 68,22 65,29" fill="url(#trG)" stroke="${outline}" stroke-width="1.8"/>`
   );
 }
 
 function svgProjectile(w: WeaponConfig): string {
-  const cLight = shadeHex(w.color, 0.35);
-  const cMid = w.color;
-  const cDark = shadeHex(w.color, -0.45);
-  const tLight = w.trailColor;
-  const outline = '#121826';
-
-  const defs = `<defs>
-    <radialGradient id="coreG" cx="38%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="35%" stop-color="${tLight}"/>
-      <stop offset="72%" stop-color="${cMid}"/>
-      <stop offset="100%" stop-color="${cDark}"/>
-    </radialGradient>
-    <linearGradient id="metalG" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#e2e8f0"/>
-      <stop offset="50%" stop-color="#64748b"/>
-      <stop offset="100%" stop-color="#1e293b"/>
-    </linearGradient>
-    <linearGradient id="accentG" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${cLight}"/>
-      <stop offset="55%" stop-color="${cMid}"/>
-      <stop offset="100%" stop-color="${cDark}"/>
-    </linearGradient>
-  </defs>`;
-
-  switch (w.id) {
-    case 'mortar':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <path d="M4 20 L13 13 L11 20 L13 27 Z" fill="url(#coreG)"/>
-        <path d="M11 13 L26 11 C33 11 37 15 37 20 C37 25 33 29 26 29 L11 27 Z" fill="url(#metalG)" stroke="${outline}" stroke-width="2.2"/>
-        <rect x="17" y="12" width="6" height="16" fill="url(#accentG)" stroke="${outline}" stroke-width="1.6"/>
-        <circle cx="30" cy="18" r="2.2" fill="#ffffff" opacity="0.65"/>`
-      );
-    case 'cluster_bomb':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <circle cx="20" cy="21" r="13" fill="url(#accentG)" stroke="${outline}" stroke-width="2.3"/>
-        <path d="M8 21 L32 21 M20 8 L20 34" stroke="${outline}" stroke-width="2"/>
-        <circle cx="20" cy="21" r="5" fill="url(#coreG)" stroke="${outline}" stroke-width="1.6"/>
-        <path d="M20 8 L23 4 L27 6" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>`
-      );
-    case 'bunker_buster':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <polygon points="6,14 14,17 14,23 6,26" fill="url(#accentG)" stroke="${outline}" stroke-width="1.8"/>
-        <polygon points="12,11 37,20 12,29" fill="url(#metalG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M16 14 L20 26 M22 15.5 L26 24.5 M28 17.5 L30.5 22.5" stroke="url(#coreG)" stroke-width="2.4" stroke-linecap="round"/>`
-      );
-    case 'boomerang':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <path d="M7 9 C24 6 34 15 33 32 C26 24 21 20 15 19 C12 16 9 13 7 9 Z" fill="url(#accentG)" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M12 12 C23 11 29 17 29 27" fill="none" stroke="url(#coreG)" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="22" cy="18" r="3" fill="#ffffff" stroke="${outline}" stroke-width="1.4"/>`
-      );
-    case 'freeze_ray':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <polygon points="20,4 27,13 36,20 27,27 20,36 13,27 4,20 13,13" fill="url(#coreG)" stroke="${outline}" stroke-width="2" stroke-linejoin="round"/>
-        <polygon points="20,10 25,20 20,30 15,20" fill="#ffffff" opacity="0.72"/>
-        <circle cx="20" cy="20" r="3.5" fill="${cMid}"/>`
-      );
-    case 'gravity_well':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <ellipse cx="20" cy="20" rx="16" ry="7" transform="rotate(-24 20 20)" fill="none" stroke="url(#coreG)" stroke-width="2.8"/>
-        <circle cx="20" cy="20" r="10" fill="#170a2b" stroke="${tLight}" stroke-width="2.4"/>
-        <circle cx="20" cy="20" r="5.5" fill="url(#accentG)"/>
-        <circle cx="17.5" cy="17.5" r="2" fill="#ffffff"/>`
-      );
-    case 'air_strike':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <polygon points="5,13 14,17 14,23 5,27" fill="url(#metalG)" stroke="${outline}" stroke-width="1.8"/>
-        <path d="M12 14 L28 14 C34 14 37 17 37 20 C37 23 34 26 28 26 L12 26 Z" fill="url(#accentG)" stroke="${outline}" stroke-width="2.2"/>
-        <circle cx="29" cy="20" r="4" fill="url(#coreG)" stroke="${outline}" stroke-width="1.4"/>
-        <line x1="17" y1="14" x2="17" y2="26" stroke="#ffffff" stroke-width="2"/>`
-      );
-    case 'oil_canister':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <rect x="9" y="10" width="22" height="20" rx="5" fill="url(#metalG)" stroke="${outline}" stroke-width="2.2"/>
-        <polygon points="20,13 26,20 20,27 14,20" fill="#facc15" stroke="${outline}" stroke-width="1.5"/>
-        <circle cx="20" cy="20" r="2.6" fill="#0f172a"/>
-        <path d="M29 26 C32 29 33 32 30 34 C27 32 27.5 29 29 26 Z" fill="#1e293b" stroke="${outline}" stroke-width="1.3"/>`
-      );
-    case 'tesla_coil':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <circle cx="20" cy="20" r="13" fill="url(#coreG)" opacity="0.88"/>
-        <path d="M6 16 L14 19 L11 25 L20 20 L27 27 L25 18 L34 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="20" cy="20" r="7.5" fill="url(#coreG)" stroke="${outline}" stroke-width="2"/>
-        <circle cx="18" cy="18" r="2.5" fill="#ffffff"/>`
-      );
-    case 'scatter_cannon':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <circle cx="20" cy="20" r="12.5" fill="url(#accentG)" stroke="${outline}" stroke-width="2.3"/>
-        <path d="M10 15 Q20 20 30 15" fill="none" stroke="#fde047" stroke-width="2.4"/>
-        <circle cx="16" cy="15" r="3.4" fill="#ffffff" opacity="0.55"/>
-        <circle cx="25" cy="25" r="2" fill="${cDark}"/>`
-      );
-    case 'ricochet_disc':
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <polygon points="20,3 24,10 32,7 30,15 37,20 30,25 32,33 24,30 20,37 16,30 8,33 10,25 3,20 10,15 8,7 16,10"
-          fill="url(#coreG)" stroke="${outline}" stroke-width="2" stroke-linejoin="round"/>
-        <circle cx="20" cy="20" r="8" fill="url(#accentG)" stroke="${outline}" stroke-width="1.8"/>
-        <circle cx="20" cy="20" r="3.2" fill="#ffffff"/>`
-      );
-    case 'gravity_mortar':
-    default:
-      return svgWrap(
-        40,
-        40,
-        `${defs}
-        <circle cx="20" cy="20" r="13" fill="url(#metalG)" stroke="${outline}" stroke-width="2.3"/>
-        <path d="M12 14 L20 20 L28 13 M14 27 L20 20 L27 28" stroke="url(#coreG)" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="20" cy="20" r="5" fill="url(#coreG)" stroke="${outline}" stroke-width="1.6"/>`
-      );
-  }
+  return svgMedievalProjectile(w);
 }
 
 function svgPaperPlane(): string {
@@ -1199,30 +803,18 @@ function svgPaperPlane(): string {
     48,
     32,
     `<defs>
-      <linearGradient id="topWing" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="55%" stop-color="#e0f2fe"/>
-        <stop offset="100%" stop-color="#93c5fd"/>
-      </linearGradient>
-      <linearGradient id="midFold" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#93c5fd"/>
-        <stop offset="100%" stop-color="#3b82f6"/>
-      </linearGradient>
-      <linearGradient id="lowWing" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#dbeafe"/>
-        <stop offset="100%" stop-color="#60a5fa"/>
+      <linearGradient id="parchG" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="55%" stop-color="#fde68a"/>
+        <stop offset="100%" stop-color="#d97706"/>
       </linearGradient>
     </defs>
-    <!-- Teleport rune shimmer behind tail -->
+    <!-- Da Vinci Parchment Winged Glider -->
     <path d="M3 16 L12 13 L10 19 Z" fill="#38bdf8" opacity="0.65"/>
-    <!-- Upper wing -->
-    <polygon points="4,10 45,15 13,18" fill="url(#topWing)" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
-    <!-- Inner shadowed crease -->
-    <polygon points="13,18 45,15 16,27" fill="url(#midFold)" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>
-    <!-- Lower wing -->
-    <polygon points="16,27 24,21 45,15 10,25" fill="url(#lowWing)" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
-    <!-- Accent squadron stripe -->
-    <path d="M16 14 L34 15.5" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>`
+    <polygon points="4,8 45,16 14,19" fill="url(#parchG)" stroke="#451a03" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="14,19 45,16 15,28" fill="#b45309" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/>
+    <polygon points="15,28 24,21 45,16 10,25" fill="url(#parchG)" stroke="#451a03" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="12" y1="14" x2="38" y2="16" stroke="#78350f" stroke-width="2.2" stroke-linecap="round"/>`
   );
 }
 
@@ -1944,59 +1536,67 @@ function svgItemIcon(
         48,
         48,
         `${badge('#38bdf8', '#1e3a8a')}
-        <path d="M8 31 Q15 27 20 33" fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/>
-        <polygon points="10,20 39,12 20,27" fill="#ffffff" stroke="${outline}" stroke-width="1.8" stroke-linejoin="round"/>
-        <polygon points="20,27 39,12 25,36" fill="#93c5fd" stroke="${outline}" stroke-width="1.8" stroke-linejoin="round"/>
-        <polygon points="25,36 28,28 39,12 18,32" fill="#dbeafe" stroke="${outline}" stroke-width="1.6" stroke-linejoin="round"/>`
+        <!-- Da Vinci Parchment Winged Glider -->
+        <polygon points="8,19 40,12 19,27" fill="#fef3c7" stroke="${outline}" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="19,27 40,12 24,36" fill="#d97706" stroke="${outline}" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="24,36 28,28 40,12 17,32" fill="#fde68a" stroke="${outline}" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="14" y1="21" x2="36" y2="14" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>`
       );
     case 'icon_shield':
       return svgWrap(
         48,
         48,
-        `${badge('#60a5fa', '#1e1b4b')}
+        `${badge('#3b82f6', '#1e1b4b')}
+        <!-- Templar Royal Kite Shield -->
         <path d="M24 8 L38 14 L36 28 C35 34 30 38 24 41 C18 38 13 34 12 28 L10 14 Z"
-          fill="#38bdf8" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M24 11 L35 16 L33 27 C32 32 28 35 24 38 Z" fill="#0284c7" opacity="0.7"/>
-        <polygon points="24,15 28,23 24,31 20,23" fill="#fef08a" stroke="${outline}" stroke-width="1.4"/>`
+          fill="#f8fafc" stroke="#eab308" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="21.5" y="13" width="5" height="22" rx="1" fill="#dc2626"/>
+        <rect x="14" y="20" width="20" height="5" rx="1" fill="#dc2626"/>`
       );
     case 'icon_heal':
       return svgWrap(
         48,
         48,
-        `${badge('#4ade80', '#064e3b')}
-        <rect x="10" y="13" width="28" height="24" rx="4" fill="#f8fafc" stroke="${outline}" stroke-width="2.2"/>
-        <path d="M18 13 L18 9 L30 9 L30 13" fill="none" stroke="#e2e8f0" stroke-width="2.5"/>
-        <rect x="21" y="17" width="6" height="16" rx="1.2" fill="#ef4444"/>
-        <rect x="16" y="22" width="16" height="6" rx="1.2" fill="#ef4444"/>
-        <circle cx="37" cy="11" r="2.2" fill="#fef08a"/>`
+        `${badge('#22c55e', '#064e3b')}
+        <!-- Alchemist Elixir Flask -->
+        <rect x="20" y="9" width="8" height="6" rx="1.5" fill="#d97706" stroke="${outline}" stroke-width="1.8"/>
+        <path d="M21 15 L12 29 C10 34 14 39 24 39 C34 39 38 34 36 29 L27 15 Z"
+          fill="#ef4444" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="20" cy="30" rx="3" ry="5" fill="#fecaca" opacity="0.55"/>
+        <circle cx="34" cy="14" r="2.2" fill="#fef08a"/>`
       );
     case 'icon_wind_reversal':
       return svgWrap(
         48,
         48,
-        `${badge('#2dd4bf', '#134e4a')}
-        <path d="M10 19 Q24 11 36 19" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-        <polygon points="39,19 31,13 32,24" fill="#fde047" stroke="${outline}" stroke-width="1.5"/>
-        <path d="M38 29 Q24 37 12 29" fill="none" stroke="#bae6fd" stroke-width="3.2" stroke-linecap="round"/>
-        <polygon points="9,29 17,24 16,35" fill="#fde047" stroke="${outline}" stroke-width="1.5"/>`
+        `${badge('#14b8a6', '#134e4a')}
+        <!-- Brass Hunting War Horn -->
+        <path d="M12 30 C16 27 25 22 36 12 L40 24 C29 29 19 32 14 34 Z"
+          fill="#facc15" stroke="${outline}" stroke-width="2.1" stroke-linejoin="round"/>
+        <ellipse cx="38" cy="18" rx="4" ry="7" transform="rotate(-22 38 18)" fill="#b45309" stroke="${outline}" stroke-width="1.8"/>
+        <path d="M10 17 Q17 12 24 15" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round"/>`
       );
     case 'icon_digging_charge':
       return svgWrap(
         48,
         48,
-        `${badge('#fbbf24', '#78350f')}
-        <polygon points="14,10 34,10 24,39" fill="#94a3b8" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M16 15 L32 19 M18 22 L30 25 M20 29 L28 31" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
-        <circle cx="13" cy="34" r="3" fill="#fef08a"/>
-        <circle cx="35" cy="33" r="2.6" fill="#f97316"/>`
+        `${badge('#f59e0b', '#78350f')}
+        <!-- Sapper's Wooden Powder Keg -->
+        <rect x="13" y="13" width="22" height="26" rx="5" fill="#92400e" stroke="${outline}" stroke-width="2.2"/>
+        <line x1="13" y1="19" x2="35" y2="19" stroke="#cbd5e1" stroke-width="3"/>
+        <line x1="13" y1="33" x2="35" y2="33" stroke="#cbd5e1" stroke-width="3"/>
+        <path d="M24 13 Q28 7 34 9" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="35" cy="9" r="3" fill="#fde047"/>`
       );
     case 'icon_power_boost':
       return svgWrap(
         48,
         48,
-        `${badge('#fb923c', '#7f1d1d')}
-        <polygon points="27,7 13,26 23,26 19,41 35,21 25,21" fill="#fef08a" stroke="${outline}" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="26,12 18,24 24,24 22,34 31,22 25,22" fill="#ffffff" opacity="0.72"/>`
+        `${badge('#f97316', '#7f1d1d')}
+        <!-- Dragonfire Pitch Oil Vial -->
+        <path d="M24 8 C30 16 35 22 35 29 A11 11 0 0 1 13 29 C13 22 18 16 24 8 Z"
+          fill="#fb923c" stroke="${outline}" stroke-width="2.2"/>
+        <path d="M24 16 C28 22 30 26 30 30 A6 6 0 0 1 18 30 C18 26 20 22 24 16 Z" fill="#fef08a"/>`
       );
   }
 }
@@ -2064,20 +1664,24 @@ function svgCurrencyBadge(id: 'ui_gold' | 'ui_gems' | 'ui_bp_badge'): string {
   );
 }
 
-function svgRarityFrame(tier: 'common' | 'rare' | 'epic' | 'legendary'): string {
+function svgRarityFrame(tier: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic'): string {
   const palettes = {
     common: { c1: '#e2e8f0', c2: '#94a3b8', c3: '#475569', gem: '#cbd5e1', bg: '#1e293b' },
     rare: { c1: '#bae6fd', c2: '#38bdf8', c3: '#0369a1', gem: '#e0f2fe', bg: '#0c2340' },
     epic: { c1: '#f0abfc', c2: '#a855f7', c3: '#6b21a8', gem: '#fae8ff', bg: '#271042' },
     legendary: { c1: '#fef9c3', c2: '#facc15', c3: '#b45309', gem: '#ffffff', bg: '#3b1d06' },
+    mythic: { c1: '#fef08a', c2: '#f43f5e', c3: '#7e22ce', gem: '#38bdf8', bg: '#2c081a' },
   };
   const p = palettes[tier];
   const crown =
-    tier === 'legendary'
-      ? `<polygon points="22,8 26,3 32,8 38,3 42,8 40,12 24,12" fill="url(#frG)" stroke="#121826" stroke-width="1.6"/>`
-      : tier === 'epic'
-        ? `<polygon points="27,5 32,2 37,5 32,11" fill="${p.gem}" stroke="#121826" stroke-width="1.4"/>`
-        : '';
+    tier === 'mythic'
+      ? `<polygon points="18,9 23,2 32,7 41,2 46,9 43,13 21,13" fill="url(#frG)" stroke="#121826" stroke-width="1.6"/>
+         <circle cx="32" cy="7" r="2.6" fill="#38bdf8" stroke="#121826" stroke-width="1"/>`
+      : tier === 'legendary'
+        ? `<polygon points="22,8 26,3 32,8 38,3 42,8 40,12 24,12" fill="url(#frG)" stroke="#121826" stroke-width="1.6"/>`
+        : tier === 'epic'
+          ? `<polygon points="27,5 32,2 37,5 32,11" fill="${p.gem}" stroke="#121826" stroke-width="1.4"/>`
+          : '';
 
   return svgWrap(
     64,
@@ -2174,6 +1778,8 @@ function svgStoreEffectIcon(
 }
 
 function svgEmote(id: EmoteId): string {
+  const extra = svgExtraMedievalEmote(id);
+  if (extra) return extra;
   const outline = '#121826';
 
   if (id === 'gg') {
@@ -2374,8 +1980,8 @@ function buildAllAssetJobs(): AssetJob[] {
 
   const jobs: AssetJob[] = [];
 
-  // 1. 4 Character Skins
-  const skins: SkinId[] = ['recruit', 'cyber_vanguard', 'volcanic_raider', 'frost_knight'];
+  // 1. All 14 Character / Medieval Hero Skins
+  const skins: SkinId[] = ALL_HERO_SKINS;
   const moods: FaceMood[] = ['neutral', 'aim', 'shocked', 'victory', 'lowhp'];
   for (const skin of skins) {
     const palette = SKIN_PALETTES[skin];
@@ -2499,9 +2105,16 @@ function buildAllAssetJobs(): AssetJob[] {
     });
   }
 
-  const weaponSkins: Array<
-    'wskin_neon_pulse' | 'wskin_molten_core' | 'wskin_glacial_prism' | 'wskin_gilded_royal'
-  > = ['wskin_neon_pulse', 'wskin_molten_core', 'wskin_glacial_prism', 'wskin_gilded_royal'];
+  const weaponSkins: WeaponSkinAssetId[] = [
+    'wskin_neon_pulse',
+    'wskin_molten_core',
+    'wskin_glacial_prism',
+    'wskin_gilded_royal',
+    'wskin_damascus',
+    'wskin_arcane_amethyst',
+    'wskin_dragonbone',
+    'wskin_imperial_crown',
+  ];
   for (const wsId of weaponSkins) {
     jobs.push({
       id: wsId,
@@ -2728,11 +2341,12 @@ function buildAllAssetJobs(): AssetJob[] {
     });
   }
 
-  const rarities: Array<'common' | 'rare' | 'epic' | 'legendary'> = [
+  const rarities: Array<'common' | 'rare' | 'epic' | 'legendary' | 'mythic'> = [
     'common',
     'rare',
     'epic',
     'legendary',
+    'mythic',
   ];
   for (const r of rarities) {
     jobs.push({
@@ -2779,7 +2393,65 @@ function buildAllAssetJobs(): AssetJob[] {
     });
   }
 
-  const emotes: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+  const extraMedievalIcons = [
+    'ui_trail_embers',
+    'ui_trail_frost',
+    'ui_trail_valkyrie',
+    'ui_trail_dragon',
+    'ui_exp_alchemy',
+    'ui_exp_valkyrie',
+    'ui_exp_dragon',
+    'ui_banner_standard',
+    'ui_banner_archer',
+    'ui_banner_shieldmaiden',
+    'ui_banner_inferno',
+    'ui_banner_archmage',
+    'ui_banner_celestial',
+    'ui_scene_sunlit',
+    'ui_scene_winter',
+    'ui_scene_wizard',
+    'ui_scene_ember',
+  ];
+  for (const iconId of extraMedievalIcons) {
+    jobs.push({
+      id: iconId,
+      relPath: `visuals/ui/${iconId}.png`,
+      width: 64,
+      height: 64,
+      anchorX: 0.5,
+      anchorY: 0.5,
+      category: 'ui',
+      svg: svgExtraMedievalIcon(iconId),
+    });
+  }
+
+  const companions: Array<
+    'ui_pet_none' | 'pet_war_falcon' | 'pet_arcane_owl' | 'pet_siege_hound' | 'pet_baby_dragon'
+  > = ['ui_pet_none', 'pet_war_falcon', 'pet_arcane_owl', 'pet_siege_hound', 'pet_baby_dragon'];
+  for (const petId of companions) {
+    jobs.push({
+      id: petId,
+      relPath: `visuals/ui/${petId}.png`,
+      width: 64,
+      height: 64,
+      anchorX: 0.5,
+      anchorY: 0.5,
+      category: 'ui',
+      svg: svgCompanionSprite(petId),
+    });
+  }
+
+  const emotes: EmoteId[] = [
+    'gg',
+    'boom',
+    'sweat',
+    'taunt',
+    'crown',
+    'freeze',
+    'bullseye',
+    'tavern',
+    'jester',
+  ];
   for (const emote of emotes) {
     jobs.push({
       id: `emote_${emote}`,
