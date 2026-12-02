@@ -371,6 +371,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         >
           Fair Play
         </button>
+        <span aria-hidden="true" className="opacity-45">
+          •
+        </span>
+        <a
+          href="https://www.makeablock.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-[#ffe492] hover:underline"
+        >
+          Built by Make A Block
+        </a>
         {pSnap.gpcDetected && (
           <>
             <span aria-hidden="true" className="opacity-45">
