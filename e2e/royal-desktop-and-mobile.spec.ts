@@ -98,14 +98,49 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
 
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-battle.png') });
 
-    // Walk King right, raise angle, fire shot & capture 5-stage VFX explosion + dirty-rect carve
-    await page.getByTestId('hud-move-right').click();
+    // Walk King smoothly by holding move-right, raise angle, then hold FIRE to verify dynamic 60fps power bar sweep!
+    const moveRightBtn = page.getByTestId('hud-move-right');
+    const moveBox = await moveRightBtn.boundingBox();
+    expect(moveBox).not.toBeNull();
+    const startX = await page.evaluate(
+      () =>
+        (window as unknown as { __FORTRESS_DEBUG__?: { getState: () => { units: Array<{ id: string; x: number }> } } })
+          .__FORTRESS_DEBUG__?.getState().units[0]?.x ?? 0,
+    );
+    await page.mouse.move(moveBox!.x + moveBox!.width * 0.5, moveBox!.y + moveBox!.height * 0.5);
+    await page.mouse.down();
+    await page.waitForTimeout(260);
+    await page.mouse.up();
+    const afterWalkX = await page.evaluate(
+      () =>
+        (window as unknown as { __FORTRESS_DEBUG__?: { getState: () => { units: Array<{ id: string; x: number }> } } })
+          .__FORTRESS_DEBUG__?.getState().units[0]?.x ?? 0,
+    );
+    expect(afterWalkX).toBeGreaterThan(startX + 8);
+
     await page.getByTestId('hud-angle-up').click();
     await page.getByTestId('hud-angle-up').click();
-    const powerBar = page.getByTestId('hud-power-bar');
-    const barBox = await powerBar.boundingBox();
-    expect(barBox).not.toBeNull();
-    await page.mouse.click(barBox!.x + barBox!.width * 0.62, barBox!.y + barBox!.height * 0.5);
+
+    // Hold FIRE button and prove the power bar dynamically animates upward & renders the glowing needle!
+    const fireBtn = page.getByTestId('hud-fire-btn');
+    const fireBox = await fireBtn.boundingBox();
+    expect(fireBox).not.toBeNull();
+    await page.mouse.move(fireBox!.x + fireBox!.width * 0.5, fireBox!.y + fireBox!.height * 0.5);
+    await page.mouse.down();
+    await page.waitForTimeout(140);
+    const fillEarly = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="hud-power-fill"]') as HTMLElement | null;
+      return parseFloat(el?.style.width ?? '0');
+    });
+    await page.waitForTimeout(520);
+    const fillMid = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="hud-power-fill"]') as HTMLElement | null;
+      return parseFloat(el?.style.width ?? '0');
+    });
+    expect(fillMid).toBeGreaterThan(fillEarly + 12);
+    await expect(page.getByTestId('hud-power-needle')).toBeVisible();
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-charging.png') });
+    await page.mouse.up();
 
     // Wait for impact & capture explosion screenshot
     await page.waitForFunction(

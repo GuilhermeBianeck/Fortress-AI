@@ -1,4 +1,5 @@
 // Live 60 Hz Deterministic Battle Scene integrating GameEngine, BattleRenderer,
+// smooth hold-to-walk & hold-to-aim input, zero-lag 60 FPS dynamic power bar & scrub,
 // Direct Touch-Drag Aiming + Pinch Zoom + Camera Pan, Fair AI controller,
 // WebSocket multiplayer command sync, WebAudio, and ProfileStore quests.
 
@@ -59,6 +60,11 @@ declare global {
 const AIM_CANCEL_WORLD_DIST = 26;
 const AIM_MAX_WORLD_DIST = 236;
 const AIM_GRAB_SCREEN_RADIUS = 190;
+const AIM_MIN_DRAG_PX = 10;
+
+// Smooth continuous walk & angle repeat cadences
+const MOVE_PULSE_SEC = 0.055; // ~18 smooth 1-step pulses/sec (~76 px/sec)
+const ANGLE_DEG_PER_SEC = 52;
 
 export const BattleScene: React.FC<BattleSceneProps> = ({
   matchOptions,
@@ -82,12 +88,22 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [chargingPower, setChargingPower] = useState(0);
   const [postMatchRewards, setPostMatchRewards] = useState<MatchRewardBreakdown | null>(null);
 
+  // Power charging & power-bar scrubbing refs (60 FPS smooth)
   const chargingRef = useRef(false);
   const chargeStartMsRef = useRef(0);
   const chargePowerRef = useRef(0);
+  const scrubPowerRef = useRef<number | null>(null);
   const crossedMemoryRef = useRef(false);
   const aiThinkTimerRef = useRef(0);
   const settledRef = useRef(false);
+
+  // Smooth continuous movement & angle hold state (Keyboard + HUD press-and-hold!)
+  const kbMoveDirRef = useRef<-1 | 0 | 1>(0);
+  const hudMoveDirRef = useRef<-1 | 0 | 1>(0);
+  const kbAngleDirRef = useRef<-1 | 0 | 1>(0);
+  const hudAngleDirRef = useRef<-1 | 0 | 1>(0);
+  const moveAccumSecRef = useRef(0);
+  const angleAccumDegRef = useRef(0);
 
   // Pointer gestures: direct aim drag, camera pan, and 2-finger pinch zoom
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -95,6 +111,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const dragModeRef = useRef<'none' | 'pan' | 'aim'>('none');
   const dragPointerIdRef = useRef<number | null>(null);
   const panLastRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const aimStartScreenRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const aimDraggedEnoughRef = useRef(false);
   const aimPreviewRef = useRef<AimDragPreview | null>(null);
 
   const isMultiplayer = Boolean(multiplayerClient && localPlayerId);
@@ -107,6 +125,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       return new Set(
         engine.state.units.filter((u) => !u.isAI && u.team === 'alpha').map((u) => u.id),
       );
+    },
+    [isMultiplayer, localPlayerId],
+  );
+
+  const isLocalPlayersTurn = useCallback(
+    (engine: GameEngine | null): boolean => {
+      if (!engine || engine.getPhase() !== 'aiming') return false;
+      const active = engine.getActiveUnit();
+      if (!active || !active.alive || active.isAI) return false;
+      if (isMultiplayer && active.id !== localPlayerId) return false;
+      return true;
     },
     [isMultiplayer, localPlayerId],
   );
@@ -125,6 +154,43 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     [isMultiplayer, multiplayerClient],
   );
 
+  const clearDirectAim = useCallback(() => {
+    aimPreviewRef.current = null;
+    aimDraggedEnoughRef.current = false;
+    rendererRef.current?.setAimPreview(null);
+    dragModeRef.current = 'none';
+    dragPointerIdRef.current = null;
+    if (!chargingRef.current && scrubPowerRef.current === null) {
+      setChargingPower(0);
+    }
+  }, []);
+
+  const cancelAllActiveInputs = useCallback(() => {
+    if (chargingRef.current) {
+      chargingRef.current = false;
+      chargePowerRef.current = 0;
+      setIsCharging(false);
+    }
+    if (scrubPowerRef.current !== null) {
+      scrubPowerRef.current = null;
+      setIsCharging(false);
+    }
+    kbMoveDirRef.current = 0;
+    hudMoveDirRef.current = 0;
+    kbAngleDirRef.current = 0;
+    hudAngleDirRef.current = 0;
+    moveAccumSecRef.current = 0;
+    angleAccumDegRef.current = 0;
+    if (aimPreviewRef.current || dragModeRef.current === 'aim') {
+      aimPreviewRef.current = null;
+      aimDraggedEnoughRef.current = false;
+      rendererRef.current?.setAimPreview(null);
+      dragModeRef.current = 'none';
+      dragPointerIdRef.current = null;
+    }
+    setChargingPower(0);
+  }, []);
+
   const assetsRef = useRef<LoadedAssets | null>(assets);
   assetsRef.current = assets;
 
@@ -137,6 +203,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     engineRef.current = engine;
     settledRef.current = false;
     setPostMatchRewards(null);
+    cancelAllActiveInputs();
 
     const renderer = new BattleRenderer();
     if (assetsRef.current) renderer.setAssets(assetsRef.current);
@@ -160,6 +227,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     );
 
     const offMatchEnded = engine.events.on('MATCH_ENDED', (ev) => {
+      cancelAllActiveInputs();
       if (settledRef.current) return;
       settledRef.current = true;
       const myIds = getPlayerUnitIds(engine);
@@ -206,6 +274,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           setHudState(structuredClone(engine.state));
         },
         onTurnTimeout: ({ unitId, expectedStateHash }) => {
+          cancelAllActiveInputs();
           const res = engine.executeCommand({ type: 'SKIP_TURN', unitId });
           if (res.stateHash !== expectedStateHash) {
             multiplayerClient.requestSnapshot('hash_mismatch');
@@ -297,6 +366,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     localPlayerId,
     getPlayerUnitIds,
     dispatchCommand,
+    cancelAllActiveInputs,
   ]);
 
   // Keep renderer updated if assets arrive slightly after mount
@@ -306,7 +376,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     }
   }, [assets]);
 
-  // Fixed-timestep 60 Hz simulation + render loop
+  // Cancel held inputs cleanly if browser window loses focus
+  useEffect(() => {
+    const onBlur = () => cancelAllActiveInputs();
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [cancelAllActiveInputs]);
+
+  // Fixed-timestep 60 Hz simulation, smooth continuous input, and render loop
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
@@ -331,40 +408,89 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           canvas.height = Math.round(cssH * dpr);
         }
 
-        // Update power charge sweep while player holds SPACE or FIRE
-        if (chargingRef.current) {
-          const elapsed = now - chargeStartMsRef.current;
-          const pingPong = (elapsed % (CHARGE_FULL_MS * 2)) / CHARGE_FULL_MS;
-          const ratio = pingPong <= 1 ? pingPong : 2 - pingPong;
-          const pow = MIN_POWER + ratio * (MAX_POWER - MIN_POWER);
-          chargePowerRef.current = pow;
-          setChargingPower(pow);
+        const localCanAct = isLocalPlayersTurn(engine);
 
+        // Guard: automatically cancel any stuck charge/drag/hold if turn ended or timer expired!
+        if (!localCanAct) {
+          if (
+            chargingRef.current ||
+            scrubPowerRef.current !== null ||
+            aimPreviewRef.current !== null ||
+            kbMoveDirRef.current !== 0 ||
+            hudMoveDirRef.current !== 0 ||
+            kbAngleDirRef.current !== 0 ||
+            hudAngleDirRef.current !== 0
+          ) {
+            cancelAllActiveInputs();
+          }
+        } else {
+          // Smooth continuous walk while holding A/D, Arrows, or HUD Move buttons
           const active = engine.getActiveUnit();
-          if (Math.abs(pow - lastChargeTickVal) >= 4) {
-            lastChargeTickVal = pow;
-            const hitMem =
-              active?.lastPower !== null &&
-              active?.lastPower !== undefined &&
-              !crossedMemoryRef.current &&
-              Math.abs(pow - active.lastPower) < 3.5;
-            if (hitMem) crossedMemoryRef.current = true;
-            getAudioEngine().soundBank.playChargeTick(pow, hitMem);
+          const moveDir = hudMoveDirRef.current !== 0 ? hudMoveDirRef.current : kbMoveDirRef.current;
+          if (active && moveDir !== 0 && !chargingRef.current && scrubPowerRef.current === null) {
+            moveAccumSecRef.current += dt;
+            if (moveAccumSecRef.current >= MOVE_PULSE_SEC) {
+              moveAccumSecRef.current -= MOVE_PULSE_SEC;
+              renderer.camera.releaseFreePan();
+              dispatchCommand({ type: 'MOVE', unitId: active.id, direction: moveDir, steps: 1 });
+            }
+          } else {
+            moveAccumSecRef.current = 0;
+          }
+
+          // Smooth continuous angle elevation while holding W/S, Up/Down, or HUD Angle buttons
+          const angleDir =
+            hudAngleDirRef.current !== 0 ? hudAngleDirRef.current : kbAngleDirRef.current;
+          if (active && angleDir !== 0) {
+            angleAccumDegRef.current += dt * ANGLE_DEG_PER_SEC * angleDir;
+            if (Math.abs(angleAccumDegRef.current) >= 1) {
+              const delta = Math.trunc(angleAccumDegRef.current);
+              angleAccumDegRef.current -= delta;
+              dispatchCommand({
+                type: 'AIM',
+                unitId: active.id,
+                angleDeg: active.aimAngleDeg + delta,
+              });
+            }
+          } else {
+            angleAccumDegRef.current = 0;
+          }
+
+          // Dynamic 60 FPS power charge sweep while holding SPACE or HOLD FIRE
+          if (chargingRef.current) {
+            const elapsed = now - chargeStartMsRef.current;
+            const pingPong = (elapsed % (CHARGE_FULL_MS * 2)) / CHARGE_FULL_MS;
+            const ratio = pingPong <= 1 ? pingPong : 2 - pingPong;
+            const pow = MIN_POWER + ratio * (MAX_POWER - MIN_POWER);
+            chargePowerRef.current = pow;
+            setChargingPower(pow);
+
+            if (Math.abs(pow - lastChargeTickVal) >= 4) {
+              lastChargeTickVal = pow;
+              const hitMem =
+                active?.lastPower !== null &&
+                active?.lastPower !== undefined &&
+                !crossedMemoryRef.current &&
+                Math.abs(pow - active.lastPower) < 3.5;
+              if (hitMem) crossedMemoryRef.current = true;
+              getAudioEngine().soundBank.playChargeTick(pow, hitMem);
+            }
           }
         }
+
+        // Compute live power ratio for canvas trajectory preview & muzzle charge aura
+        const activePowerRatio = chargingRef.current
+          ? chargePowerRef.current / MAX_POWER
+          : scrubPowerRef.current !== null
+            ? scrubPowerRef.current / MAX_POWER
+            : 0;
 
         const ctx = canvas.getContext('2d');
         let hitStopped = false;
         if (ctx) {
           ctx.save();
           ctx.scale(dpr, dpr);
-          const r = renderer.renderFrame(
-            ctx,
-            cssW,
-            cssH,
-            dt,
-            chargingRef.current ? chargePowerRef.current / MAX_POWER : 0,
-          );
+          const r = renderer.renderFrame(ctx, cssW, cssH, dt, activePowerRatio);
           hitStopped = r.hitStopped;
           ctx.restore();
         }
@@ -417,7 +543,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [isMultiplayer]);
+  }, [isMultiplayer, isLocalPlayersTurn, dispatchCommand, cancelAllActiveInputs]);
 
   const activeUnit = hudState?.units.find((u) => u.id === hudState.activeUnitId) ?? null;
   const canControl = Boolean(
@@ -430,30 +556,119 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   );
 
   const startCharge = useCallback(() => {
-    if (!canControl || chargingRef.current) return;
+    const engine = engineRef.current;
+    if (!isLocalPlayersTurn(engine) || chargingRef.current) return;
     getAudioEngine().unlock();
+    rendererRef.current?.camera.releaseFreePan();
+    scrubPowerRef.current = null;
     chargingRef.current = true;
     crossedMemoryRef.current = false;
     chargeStartMsRef.current = performance.now();
     chargePowerRef.current = MIN_POWER;
     setIsCharging(true);
     setChargingPower(MIN_POWER);
-  }, [canControl]);
+  }, [isLocalPlayersTurn]);
 
   const releaseCharge = useCallback(() => {
     if (!chargingRef.current) return;
+    const powerToFire = Math.round(chargePowerRef.current * 10) / 10;
     chargingRef.current = false;
+    chargePowerRef.current = 0;
     setIsCharging(false);
+    setChargingPower(0);
     const engine = engineRef.current;
     const active = engine?.getActiveUnit();
-    if (!engine || !active || !canControl) return;
+    if (!engine || !active || !isLocalPlayersTurn(engine)) return;
     dispatchCommand({
       type: 'FIRE',
       unitId: active.id,
       angleDeg: active.aimAngleDeg,
-      power: Math.round(chargePowerRef.current * 10) / 10,
+      power: Math.max(MIN_POWER, Math.min(MAX_POWER, powerToFire)),
     });
-  }, [canControl, dispatchCommand]);
+  }, [isLocalPlayersTurn, dispatchCommand]);
+
+  // Interactive Power Bar live scrub (updates bar + live canvas trajectory at 60 FPS!)
+  const handlePowerScrub = useCallback(
+    (power: number | null) => {
+      if (power === null) {
+        scrubPowerRef.current = null;
+        if (!chargingRef.current) {
+          setIsCharging(false);
+          setChargingPower(0);
+        }
+        return;
+      }
+      if (!isLocalPlayersTurn(engineRef.current)) return;
+      getAudioEngine().unlock();
+      rendererRef.current?.camera.releaseFreePan();
+      const clamped = Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(power * 10) / 10));
+      scrubPowerRef.current = clamped;
+      setIsCharging(true);
+      setChargingPower(clamped);
+    },
+    [isLocalPlayersTurn],
+  );
+
+  const handlePowerScrubRelease = useCallback(
+    (power: number | null) => {
+      scrubPowerRef.current = null;
+      setIsCharging(false);
+      setChargingPower(0);
+      if (power === null) return;
+      const engine = engineRef.current;
+      const active = engine?.getActiveUnit();
+      if (!engine || !active || !isLocalPlayersTurn(engine)) return;
+      dispatchCommand({
+        type: 'FIRE',
+        unitId: active.id,
+        angleDeg: active.aimAngleDeg,
+        power: Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(power * 10) / 10)),
+      });
+    },
+    [isLocalPlayersTurn, dispatchCommand],
+  );
+
+  // Smooth HUD move / angle hold handlers (work for both quick taps and press-and-hold!)
+  const startHudMove = useCallback(
+    (dir: -1 | 1) => {
+      const engine = engineRef.current;
+      const active = engine?.getActiveUnit();
+      if (!engine || !active || !isLocalPlayersTurn(engine)) return;
+      getAudioEngine().unlock();
+      rendererRef.current?.camera.releaseFreePan();
+      hudMoveDirRef.current = dir;
+      moveAccumSecRef.current = 0;
+      dispatchCommand({ type: 'MOVE', unitId: active.id, direction: dir, steps: 1 });
+    },
+    [isLocalPlayersTurn, dispatchCommand],
+  );
+
+  const stopHudMove = useCallback(() => {
+    hudMoveDirRef.current = 0;
+    moveAccumSecRef.current = 0;
+  }, []);
+
+  const startHudAngle = useCallback(
+    (dir: -1 | 1) => {
+      const engine = engineRef.current;
+      const active = engine?.getActiveUnit();
+      if (!engine || !active || !isLocalPlayersTurn(engine)) return;
+      getAudioEngine().unlock();
+      hudAngleDirRef.current = dir;
+      angleAccumDegRef.current = 0;
+      dispatchCommand({
+        type: 'AIM',
+        unitId: active.id,
+        angleDeg: active.aimAngleDeg + dir * 2,
+      });
+    },
+    [isLocalPlayersTurn, dispatchCommand],
+  );
+
+  const stopHudAngle = useCallback(() => {
+    hudAngleDirRef.current = 0;
+    angleAccumDegRef.current = 0;
+  }, []);
 
   // Direct touch/pointer drag aim calculator:
   // Power increases smoothly as pointer moves FARTHER from the King/cannon, decreases as it approaches,
@@ -465,26 +680,35 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       const canvas = canvasRef.current;
       if (!engine || !renderer || !canvas) return;
       const active = engine.getActiveUnit();
-      if (!active || !active.alive || active.isAI || engine.getPhase() !== 'aiming') return;
+      if (!active || !isLocalPlayersTurn(engine)) return;
 
       const rect = canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
       const world = renderer.camera.screenToWorld(sx, sy, rect.width, rect.height);
 
-      const originX = active.x;
-      const originY = active.y - 24;
+      const rig = renderer.rigs.get(active.id);
+      const originX = rig?.state.initialized ? rig.state.visualX : active.x;
+      const originY = (rig?.state.initialized ? rig.state.visualY : active.y) - 24;
       const dx = world.x - originX;
       const dy = world.y - originY;
       const dist = Math.hypot(dx, dy);
 
+      const dragTravel = Math.hypot(
+        clientX - aimStartScreenRef.current.x,
+        clientY - aimStartScreenRef.current.y,
+      );
+      if (dragTravel >= AIM_MIN_DRAG_PX) {
+        aimDraggedEnoughRef.current = true;
+      }
+
       const weapon = getWeaponConfig(active.weaponId);
 
-      // Flip facing cleanly if player drags across to the other side
+      // Flip facing cleanly in place (steps: 0 = 0 AP cost, never walks off ledges!)
       if (Math.abs(dx) > 18) {
         const desiredFacing: 1 | -1 = dx >= 0 ? 1 : -1;
         if (desiredFacing !== active.facing) {
-          dispatchCommand({ type: 'MOVE', unitId: active.id, direction: desiredFacing, steps: 1 });
+          dispatchCommand({ type: 'MOVE', unitId: active.id, direction: desiredFacing, steps: 0 });
         }
       }
 
@@ -528,45 +752,66 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       renderer.setAimPreview(nextPreview);
       setChargingPower(cancelled ? 0 : power);
     },
-    [dispatchCommand],
+    [isLocalPlayersTurn, dispatchCommand],
   );
 
-  const clearDirectAim = useCallback(() => {
-    aimPreviewRef.current = null;
-    rendererRef.current?.setAimPreview(null);
-    dragModeRef.current = 'none';
-    dragPointerIdRef.current = null;
-    setChargingPower(0);
-  }, []);
-
-  // Keyboard controls: A/D move, W/S angle, Space hold-to-charge & release-to-fire
+  // Keyboard controls: smooth hold A/D move, W/S angle, Space hold-to-charge & release-to-fire
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const engine = engineRef.current;
       const active = engine?.getActiveUnit();
-      if (!engine || !active || !canControl) return;
+      if (!engine || !active || !isLocalPlayersTurn(engine)) return;
 
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
-        dispatchCommand({ type: 'MOVE', unitId: active.id, direction: -1, steps: 3 });
+        if (!e.repeat) {
+          kbMoveDirRef.current = -1;
+          moveAccumSecRef.current = 0;
+          rendererRef.current?.camera.releaseFreePan();
+          dispatchCommand({ type: 'MOVE', unitId: active.id, direction: -1, steps: 1 });
+        }
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         e.preventDefault();
-        dispatchCommand({ type: 'MOVE', unitId: active.id, direction: 1, steps: 3 });
+        if (!e.repeat) {
+          kbMoveDirRef.current = 1;
+          moveAccumSecRef.current = 0;
+          rendererRef.current?.camera.releaseFreePan();
+          dispatchCommand({ type: 'MOVE', unitId: active.id, direction: 1, steps: 1 });
+        }
       } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
-        dispatchCommand({ type: 'AIM', unitId: active.id, angleDeg: active.aimAngleDeg + 2 });
+        if (!e.repeat) {
+          kbAngleDirRef.current = 1;
+          angleAccumDegRef.current = 0;
+          dispatchCommand({ type: 'AIM', unitId: active.id, angleDeg: active.aimAngleDeg + 1 });
+        }
       } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         e.preventDefault();
-        dispatchCommand({ type: 'AIM', unitId: active.id, angleDeg: active.aimAngleDeg - 2 });
+        if (!e.repeat) {
+          kbAngleDirRef.current = -1;
+          angleAccumDegRef.current = 0;
+          dispatchCommand({ type: 'AIM', unitId: active.id, angleDeg: active.aimAngleDeg - 1 });
+        }
       } else if (e.code === 'Space') {
         e.preventDefault();
+        if (document.activeElement instanceof HTMLButtonElement) {
+          document.activeElement.blur();
+        }
         if (!e.repeat) startCharge();
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        if (kbMoveDirRef.current === -1) kbMoveDirRef.current = 0;
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        if (kbMoveDirRef.current === 1) kbMoveDirRef.current = 0;
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (kbAngleDirRef.current === 1) kbAngleDirRef.current = 0;
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        if (kbAngleDirRef.current === -1) kbAngleDirRef.current = 0;
+      } else if (e.code === 'Space') {
         e.preventDefault();
         releaseCharge();
       }
@@ -578,7 +823,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [canControl, dispatchCommand, startCharge, releaseCharge]);
+  }, [isLocalPlayersTurn, dispatchCommand, startCharge, releaseCharge]);
 
   const controlledUnit =
     isMultiplayer && localPlayerId
@@ -625,17 +870,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           const sy = e.clientY - rect.top;
 
           const active = engine.getActiveUnit();
-          if (canControl && active && active.alive) {
-            const unitScreen = renderer.camera.worldToScreen(
-              active.x,
-              active.y - 24,
-              rect.width,
-              rect.height,
-            );
+          if (isLocalPlayersTurn(engine) && active && active.alive) {
+            const rig = renderer.rigs.get(active.id);
+            const ux = rig?.state.initialized ? rig.state.visualX : active.x;
+            const uy = rig?.state.initialized ? rig.state.visualY : active.y;
+            const unitScreen = renderer.camera.worldToScreen(ux, uy - 24, rect.width, rect.height);
             const screenDist = Math.hypot(sx - unitScreen.x, sy - unitScreen.y);
             if (screenDist <= AIM_GRAB_SCREEN_RADIUS) {
               dragModeRef.current = 'aim';
               dragPointerIdRef.current = e.pointerId;
+              aimStartScreenRef.current = { x: e.clientX, y: e.clientY };
+              aimDraggedEnoughRef.current = false;
               updateDirectAimFromClient(e.clientX, e.clientY);
               return;
             }
@@ -680,10 +925,18 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
           if (dragModeRef.current === 'aim') {
             const preview = aimPreviewRef.current;
+            const draggedEnough = aimDraggedEnoughRef.current;
             const engine = engineRef.current;
             const active = engine?.getActiveUnit();
             clearDirectAim();
-            if (preview && !preview.cancelled && engine && active && canControl) {
+            if (
+              draggedEnough &&
+              preview &&
+              !preview.cancelled &&
+              engine &&
+              active &&
+              isLocalPlayersTurn(engine)
+            ) {
               dispatchCommand({
                 type: 'FIRE',
                 unitId: active.id,
@@ -721,18 +974,10 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           canControl={canControl}
           chargingPower={chargingPower}
           isCharging={isCharging}
-          onMove={(dir) => {
-            if (activeUnit)
-              dispatchCommand({ type: 'MOVE', unitId: activeUnit.id, direction: dir, steps: 4 });
-          }}
-          onAdjustAngle={(delta) => {
-            if (activeUnit)
-              dispatchCommand({
-                type: 'AIM',
-                unitId: activeUnit.id,
-                angleDeg: activeUnit.aimAngleDeg + delta,
-              });
-          }}
+          onMoveHoldStart={startHudMove}
+          onMoveHoldEnd={stopHudMove}
+          onAngleHoldStart={startHudAngle}
+          onAngleHoldEnd={stopHudAngle}
           onSetAngle={(angleDeg) => {
             if (activeUnit)
               dispatchCommand({
@@ -762,17 +1007,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }}
           onChargeStart={startCharge}
           onChargeRelease={releaseCharge}
-          onQuickPowerFire={(power) => {
-            if (activeUnit && canControl) {
-              getAudioEngine().unlock();
-              dispatchCommand({
-                type: 'FIRE',
-                unitId: activeUnit.id,
-                angleDeg: activeUnit.aimAngleDeg,
-                power,
-              });
-            }
-          }}
+          onPowerScrub={handlePowerScrub}
+          onPowerScrubRelease={handlePowerScrubRelease}
           onSendEmote={(emoteId: EmoteId) => {
             const unitId = controlledUnit?.id ?? activeUnit?.id;
             if (!unitId) return;
@@ -784,6 +1020,9 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }}
           onMiniMapJump={(wx, wy) => {
             rendererRef.current?.camera.jumpToWorldPoint(wx, wy);
+          }}
+          onCenterCamera={() => {
+            rendererRef.current?.camera.releaseFreePan();
           }}
           onOpenAudio={onOpenAudio}
           onExitMenu={onReturnMenu}

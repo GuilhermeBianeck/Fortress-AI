@@ -518,19 +518,20 @@ body,
   isolation: isolate;
   pointer-events: auto;
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 14px;
-  border: 2px solid #e3b766;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #163d66 0%, #0d2747 100%);
+  gap: 8px;
+  padding: 10px 16px 11px;
+  border: 2.5px solid #e7bc67;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #173f69 0%, #102d4e 52%, #0a1f39 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 240, 183, 0.45),
-    inset 0 -2px 0 #9f7531,
-    0 6px 20px rgba(7, 20, 38, 0.45);
+    inset 0 1px 0 rgba(255, 244, 198, 0.55),
+    inset 0 -2px 0 rgba(126, 86, 30, 0.85),
+    0 4px 0 #5b3d1b,
+    0 10px 26px rgba(6, 18, 36, 0.52);
   color: #fff3cb;
 }
 
@@ -539,10 +540,488 @@ body,
   position: absolute;
   z-index: -1;
   inset: -2px;
-  border: 10px solid transparent;
-  border-image: var(--battle-hud-art, none) 24% 10% fill / 10px 16px / 0 stretch;
-  border-radius: 10px;
+  border: 11px solid transparent;
+  border-image: var(--battle-hud-art, none) 24% 10% fill / 11px 18px / 0 stretch;
+  border-radius: 12px;
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.royal-hud-tactical-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 2px 7px;
+  border-bottom: 1px solid rgba(231, 188, 103, 0.28);
+}
+
+.royal-hud-tactical-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.royal-hud-divider {
+  flex: 0 0 1px;
+  align-self: stretch;
+  min-height: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(231, 188, 103, 0) 0%,
+    rgba(231, 188, 103, 0.55) 50%,
+    rgba(231, 188, 103, 0) 100%
+  );
+}
+
+.royal-hud-ap-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.royal-hud-ap-label {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f3d58a;
+  letter-spacing: 0.04em;
+}
+
+.royal-hud-ap-track {
+  width: 64px;
+  height: 10px;
+  overflow: hidden;
+  border: 1.5px solid #c99b44;
+  border-radius: 999px;
+  background: #07172c;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.65);
+}
+
+.royal-hud-ap-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1ea362 0%, #5ee39b 65%, #b8ffd6 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: width 140ms ease;
+}
+
+.royal-hud-ap-val {
+  min-width: 24px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #9bf7c4;
+}
+
+.royal-tactical-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 1.5px solid rgba(217, 171, 80, 0.65);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #183f6a 0%, #0d2543 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 185, 0.25), 0 1px 0 #071628;
+  color: #f7e9c4;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 110ms ease, border-color 110ms ease;
+}
+
+.royal-tactical-chip:hover:not(:disabled) {
+  filter: brightness(1.16);
+  border-color: #f6cf70;
+}
+
+.royal-tactical-chip.is-active {
+  border-color: #fff0ad;
+  background: linear-gradient(180deg, #f3c453 0%, #bd7d18 100%);
+  color: #261404;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 230, 0.7), 0 0 10px rgba(246, 200, 82, 0.45);
+}
+
+.royal-tactical-chip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.royal-tactical-cost {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(6, 18, 34, 0.42);
+  font-size: 10px;
+  font-weight: 800;
   opacity: 0.9;
+}
+
+.royal-tactical-chip.is-active .royal-tactical-cost {
+  background: rgba(40, 20, 4, 0.22);
+}
+
+.royal-item-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(217, 171, 80, 0.72);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #173d66 0%, #0b203b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 185, 0.24), 0 1px 0 #071628;
+  cursor: pointer;
+  transition: filter 110ms ease, border-color 110ms ease;
+}
+
+.royal-item-slot:hover:not(:disabled) {
+  filter: brightness(1.18);
+  border-color: #ffe28e;
+}
+
+.royal-item-slot.is-armed {
+  border-color: #84f5bc;
+  background: linear-gradient(180deg, #138a57 0%, #0a5837 100%);
+  box-shadow: 0 0 10px rgba(96, 242, 168, 0.45);
+}
+
+.royal-item-slot:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.royal-item-count {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  min-width: 15px;
+  padding: 0 3px;
+  border: 1px solid #d5a548;
+  border-radius: 4px;
+  background: #08182e;
+  color: #ffe58f;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 13px;
+  text-align: center;
+}
+
+.royal-pow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1.5px solid rgba(176, 152, 98, 0.55);
+  border-radius: 6px;
+  background: #0b203b;
+  color: #bfb59a;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 110ms ease;
+}
+
+.royal-pow-chip:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.royal-pow-chip.is-ready {
+  border-color: #ffd86f;
+  background: linear-gradient(180deg, #d9691f 0%, #9b3511 100%);
+  color: #fff6d4;
+  box-shadow: 0 0 10px rgba(247, 154, 48, 0.45);
+}
+
+.royal-pow-chip.is-armed {
+  border-color: #fff6bd;
+  background: linear-gradient(180deg, #ffe06b 0%, #d88d18 100%);
+  color: #2b1402;
+  box-shadow: 0 0 14px rgba(255, 224, 107, 0.72);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.royal-hud-main-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.royal-weapon-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: 174px;
+  padding: 5px 10px;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(226, 181, 90, 0.75);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #163d66 0%, #0b213c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 185, 0.28), 0 2px 0 #071526;
+  cursor: pointer;
+  transition: filter 110ms ease, border-color 110ms ease;
+}
+
+.royal-weapon-tile:hover:not(:disabled) {
+  filter: brightness(1.14);
+  border-color: #ffe28d;
+}
+
+.royal-weapon-tile:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.royal-aim-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid rgba(226, 181, 90, 0.35);
+  border-radius: 8px;
+  background: rgba(6, 20, 39, 0.48);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.32);
+}
+
+.royal-ctrl-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #d5a64d;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #215182 0%, #103055 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 198, 0.34), 0 2px 0 #07182c;
+  color: #fff2c6;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition: filter 90ms ease, transform 80ms ease;
+}
+
+.royal-ctrl-key:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+
+.royal-ctrl-key:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(1.24);
+}
+
+.royal-ctrl-key:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.royal-angle-readout {
+  min-width: 44px;
+  padding: 5px 6px;
+  border: 1.5px solid #b88e43;
+  border-radius: 6px;
+  background: #06162b;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+  color: #ffe89e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sculpted Golden-Orb Brass Range Slider (matching original BattleShell craft) */
+.royal-angle-slider {
+  appearance: none;
+  width: 86px;
+  height: 32px;
+  margin-left: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.royal-angle-slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 1.5px solid #d5aa58;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0b2d4f 0%, #124b78 100%);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.65);
+}
+
+.royal-angle-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 22px;
+  margin-top: -7px;
+  border: 2px solid #9f671c;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff0b4 0%, #eab13b 58%, #b87719 100%);
+  box-shadow: inset 0 1px 0 #fff9df, 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.royal-angle-slider::-moz-range-track {
+  height: 10px;
+  border: 1.5px solid #d5aa58;
+  border-radius: 999px;
+  background: #124b78;
+}
+
+.royal-angle-slider::-moz-range-thumb {
+  width: 18px;
+  height: 20px;
+  border: 2px solid #9f671c;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff0b4 0%, #eab13b 58%, #b87719 100%);
+}
+
+.royal-angle-slider:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Hero Dynamic 60 FPS Royal Power Meter */
+.royal-power-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.royal-power-badge {
+  display: inline-block;
+  min-width: 52px;
+  padding: 1px 7px;
+  border: 1px solid #bd9446;
+  border-radius: 5px;
+  background: #071930;
+  color: #fff4d2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.royal-power-badge.is-charging {
+  border-color: #ffe285;
+  background: #9f2516;
+  color: #fff9df;
+  box-shadow: 0 0 10px rgba(255, 132, 46, 0.55);
+}
+
+.royal-power-prev {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe384;
+  white-space: nowrap;
+}
+
+.royal-hud-power-track {
+  position: relative;
+  height: 28px;
+  width: 100%;
+  cursor: ew-resize;
+  overflow: visible;
+  border: 2px solid #dfa94b;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #061428 0%, #0b223e 100%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 244, 198, 0.35);
+  touch-action: none;
+  user-select: none;
+}
+
+.royal-hud-power-track.is-charging {
+  border-color: #ffe488;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.65),
+    0 0 14px rgba(255, 196, 72, 0.42);
+}
+
+.royal-hud-power-track.is-disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.royal-power-ghost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 6px 0 0 6px;
+  background: linear-gradient(90deg, rgba(255, 212, 102, 0.14), rgba(255, 180, 62, 0.28));
+  pointer-events: none;
+}
+
+/* ZERO CSS transition on width so 60 FPS charge sweeps & scrubs move instantaneously! */
+.royal-power-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffe066 0%, #ff9b2e 52%, #e63e22 86%, #b91c1c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 224, 0.7), 0 0 10px rgba(255, 140, 42, 0.45);
+  pointer-events: none;
+  will-change: width;
+}
+
+.royal-power-fill::after {
+  content: '';
+  position: absolute;
+  inset: 1px 2px auto 2px;
+  height: 44%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.royal-power-tick {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: rgba(235, 194, 108, 0.28);
+  pointer-events: none;
+}
+
+.royal-power-tick.is-major {
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 225, 145, 0.55);
+}
+
+.royal-power-memory-pin {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #fff3a1;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
+  pointer-events: none;
+}
+
+.royal-power-needle {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 5px;
+  margin-left: -2.5px;
+  border: 1.5px solid #592607;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe680 55%, #f59e0b 100%);
+  box-shadow: 0 0 10px rgba(255, 232, 128, 0.95);
   pointer-events: none;
 }
 
@@ -553,16 +1032,18 @@ body,
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 146px;
-  min-height: 50px;
+  min-width: 156px;
+  min-height: 52px;
   padding: 8px 18px;
+  flex-shrink: 0;
   border: 2px solid #ffd979;
-  border-radius: 6px;
+  border-radius: 8px;
   background: linear-gradient(180deg, #ed4e37 0%, #a91e18 100%);
   box-shadow:
     inset 0 0 0 2px #933b20,
     inset 0 0 0 4px #eec06a,
-    0 3px 0 #6c311e;
+    0 3px 0 #6c311e,
+    0 6px 14px rgba(84, 16, 12, 0.45);
   color: #fff4ce;
   font-family: 'Cinzel', Georgia, serif;
   font-size: 16px;
@@ -572,7 +1053,7 @@ body,
   cursor: pointer;
   touch-action: none;
   user-select: none;
-  transition: filter 120ms ease, transform 100ms ease;
+  transition: filter 100ms ease, box-shadow 100ms ease;
 }
 
 .royal-fire-btn::before {
@@ -589,45 +1070,20 @@ body,
   filter: brightness(1.13);
 }
 
+.royal-fire-btn.is-charging {
+  filter: brightness(1.18);
+  box-shadow:
+    inset 0 0 0 2px #b6431e,
+    inset 0 0 0 4px #ffe588,
+    0 0 18px rgba(255, 168, 56, 0.72);
+}
+
 .royal-fire-btn:disabled {
   background: #544b48;
   border-color: #b0a282;
   color: #ddd4be;
   filter: grayscale(0.75) brightness(0.8);
   cursor: not-allowed;
-}
-
-.royal-hud-power-track {
-  position: relative;
-  height: 22px;
-  width: 100%;
-  cursor: pointer;
-  overflow: hidden;
-  border: 2px solid #d5aa58;
-  border-radius: 7px;
-  background: #081a32;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 244, 198, 0.35);
-}
-
-.royal-hud-tactical-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid rgba(227, 183, 102, 0.35);
-  padding-bottom: 5px;
-}
-
-.royal-hud-tactical-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.royal-hud-main-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 /* Mobile Portrait (<= 640px) Battle HUD */
@@ -648,16 +1104,48 @@ body,
     padding: 5px 12px;
   }
   .royal-battle-dock {
-    padding: 7px 8px;
+    padding: 8px 9px 9px;
+    gap: 7px;
+  }
+  .royal-hud-tactical-strip {
     gap: 6px;
+    padding-bottom: 6px;
+  }
+  .royal-hud-ap-track {
+    width: 44px;
   }
   .royal-hud-main-row {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  .royal-weapon-tile {
+    max-width: none;
+    min-height: 44px;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+  .royal-weapon-tile img {
+    width: 30px;
+    height: 22px;
+  }
+  .royal-aim-cluster {
+    padding: 3px 5px;
+    gap: 5px;
+  }
+  .royal-ctrl-key {
+    width: 34px;
+    height: 34px;
+  }
+  .royal-angle-readout {
+    min-width: 38px;
+    font-size: 12px;
   }
   .royal-hud-power-wrap {
     grid-column: 1 / -1;
+  }
+  .royal-hud-power-track {
+    height: 26px;
   }
   .royal-fire-btn {
     grid-column: 1 / -1;
@@ -681,14 +1169,20 @@ body,
     gap: 10px;
   }
   .royal-battle-dock {
-    padding: 5px 10px;
-    gap: 4px;
+    padding: 6px 10px;
+    gap: 5px;
   }
   .royal-hud-tactical-strip {
-    padding-bottom: 3px;
+    padding-bottom: 4px;
+  }
+  .royal-hud-main-row {
+    gap: 8px;
+  }
+  .royal-hud-power-track {
+    height: 22px;
   }
   .royal-fire-btn {
-    min-width: 112px;
+    min-width: 124px;
     min-height: 44px;
     padding: 6px 12px;
     font-size: 14px;

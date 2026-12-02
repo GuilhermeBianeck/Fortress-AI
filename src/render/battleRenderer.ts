@@ -109,6 +109,13 @@ export class BattleRenderer {
     const bus = engine.events;
 
     this.unsubscribers.push(
+      bus.on('TURN_STARTED', () => {
+        // Always smoothly return camera to active King at turn switch (clears stale free-pan!)
+        this.camera.releaseFreePan();
+      }),
+    );
+
+    this.unsubscribers.push(
       bus.on('TERRAIN_CARVED', (ev) => {
         this.terrainRenderer.applyCarveUpdate(
           engine.terrain,
@@ -296,14 +303,17 @@ export class BattleRenderer {
     // Keep terrain synced if snapshot replaced terrain wholesale
     this.terrainRenderer.syncIfReplaced(engine.terrain);
 
-    // Camera target logic: follow flying projectile, otherwise frame active unit
+    // Camera target logic: follow flying projectile, otherwise frame active unit smoothly
     if (engine.state.projectiles.length > 0) {
       const lead = engine.state.projectiles[0]!;
       this.camera.setTarget(lead.x, Math.max(180, lead.y), 1.06);
     } else {
       const active = engine.getActiveUnit();
       if (active && active.alive) {
-        this.camera.setTarget(active.x, active.y - 40, 1.0);
+        const activeRig = !active.isBoss && !active.isMinion ? this.rigs.get(active.id) : undefined;
+        const focusX = activeRig?.state.initialized ? activeRig.state.visualX : active.x;
+        const focusY = activeRig?.state.initialized ? activeRig.state.visualY : active.y;
+        this.camera.setTarget(focusX, focusY - 40, 1.0);
       }
     }
 
@@ -412,7 +422,15 @@ export class BattleRenderer {
           isActive ? effectiveChargeRatio : 0,
           isActive,
         );
-        if (u.alive) this.drawUnitNameplate(ctx, u, isActive);
+        if (u.alive) {
+          this.drawUnitNameplate(
+            ctx,
+            u,
+            isActive,
+            rig.state.initialized ? rig.state.visualX : u.x,
+            rig.state.initialized ? rig.state.visualY : u.y,
+          );
+        }
       }
     }
 
@@ -604,16 +622,20 @@ export class BattleRenderer {
     viewportHeight: number,
   ): void {
     const weapon = getWeaponConfig(unit.weaponId);
-    const cx = unit.x;
-    const cy = unit.y - 24;
+    const rig = this.rigs.get(unit.id);
+    const ux = rig?.state.initialized ? rig.state.visualX : unit.x;
+    const uy = rig?.state.initialized ? rig.state.visualY : unit.y;
+    const uSlope = rig?.state.initialized ? rig.state.visualSlopeRad : unit.slopeAngleRad;
+    const cx = ux;
+    const cy = uy - 24;
     const radius = 58;
 
     const preview = this.aimPreview?.active ? this.aimPreview : null;
     const displayAngleDeg = preview ? preview.angleDeg : unit.aimAngleDeg;
 
-    const minWorld = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, weapon.minAngleDeg);
-    const maxWorld = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, weapon.maxAngleDeg);
-    const curWorld = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, displayAngleDeg);
+    const minWorld = computeWorldAngleRad(unit.facing, uSlope, weapon.minAngleDeg);
+    const maxWorld = computeWorldAngleRad(unit.facing, uSlope, weapon.maxAngleDeg);
+    const curWorld = computeWorldAngleRad(unit.facing, uSlope, displayAngleDeg);
 
     ctx.save();
 
@@ -634,7 +656,7 @@ export class BattleRenderer {
 
     // Previous-shot angle memory tick
     if (unit.lastAngleDeg !== null) {
-      const lastWorld = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, unit.lastAngleDeg);
+      const lastWorld = computeWorldAngleRad(unit.facing, uSlope, unit.lastAngleDeg);
       ctx.strokeStyle = 'rgba(255, 224, 102, 0.92)';
       ctx.lineWidth = 2.2;
       ctx.setLineDash([4, 3]);
@@ -645,8 +667,10 @@ export class BattleRenderer {
       ctx.setLineDash([]);
     }
 
-    // Exact 60 Hz ballistic opening trajectory guide (when dragging OR charging!)
-    const muzzle = getMuzzlePosition(unit, curWorld);
+    // Exact 60 Hz ballistic opening trajectory guide (when dragging OR charging OR scrubbing bar!)
+    const visualMuzzle = getMuzzlePosition({ x: ux, y: uy }, curWorld);
+    const exactWorld = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, displayAngleDeg);
+    const exactMuzzle = getMuzzlePosition(unit, exactWorld);
     const previewPower = preview
       ? preview.cancelled
         ? 0
@@ -657,9 +681,9 @@ export class BattleRenderer {
 
     if (previewPower >= 5) {
       const sim = simulateBallisticShot(
-        muzzle.x,
-        muzzle.y,
-        curWorld,
+        exactMuzzle.x,
+        exactMuzzle.y,
+        exactWorld,
         previewPower,
         weapon,
         engine.state.wind,
@@ -746,7 +770,7 @@ export class BattleRenderer {
     ctx.strokeStyle = 'rgba(16, 28, 48, 0.7)';
     ctx.lineWidth = 4.6;
     ctx.beginPath();
-    ctx.moveTo(muzzle.x, muzzle.y);
+    ctx.moveTo(visualMuzzle.x, visualMuzzle.y);
     ctx.lineTo(cx + Math.cos(curWorld) * rayLen, cy + Math.sin(curWorld) * rayLen);
     ctx.stroke();
 
@@ -757,7 +781,7 @@ export class BattleRenderer {
         : '#ffcf5c';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(muzzle.x, muzzle.y);
+    ctx.moveTo(visualMuzzle.x, visualMuzzle.y);
     ctx.lineTo(cx + Math.cos(curWorld) * rayLen, cy + Math.sin(curWorld) * rayLen);
     ctx.stroke();
 
@@ -791,9 +815,15 @@ export class BattleRenderer {
     ctx.restore();
   }
 
-  private drawUnitNameplate(ctx: CanvasRenderingContext2D, unit: UnitState, isActive: boolean): void {
-    const x = unit.x;
-    const y = unit.y - 82;
+  private drawUnitNameplate(
+    ctx: CanvasRenderingContext2D,
+    unit: UnitState,
+    isActive: boolean,
+    renderX = unit.x,
+    renderY = unit.y,
+  ): void {
+    const x = renderX;
+    const y = renderY - 82;
     const barW = 58;
     const barH = 7;
     const hpRatio = Math.max(0, Math.min(1, unit.hp / Math.max(1, unit.maxHp)));

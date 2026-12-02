@@ -1,9 +1,10 @@
-import React, { useState, type CSSProperties } from 'react';
+import React, { useRef, useState, type CSSProperties } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Crosshair,
   Flame,
   LogOut,
   Smile,
@@ -29,10 +30,12 @@ export interface BattleHUDProps {
   state: EngineState;
   controlledUnit: UnitState | null;
   canControl: boolean;
-  chargingPower: number; // 0 when idle, MIN_POWER..MAX_POWER while charging or dragging
+  chargingPower: number; // 0 when idle, MIN_POWER..MAX_POWER while charging, scrubbing, or dragging
   isCharging: boolean;
-  onMove: (dir: -1 | 1) => void;
-  onAdjustAngle: (deltaDeg: number) => void;
+  onMoveHoldStart: (dir: -1 | 1) => void;
+  onMoveHoldEnd: () => void;
+  onAngleHoldStart: (dir: -1 | 1) => void;
+  onAngleHoldEnd: () => void;
   onSetAngle?: (angleDeg: number) => void;
   onSelectWeapon: (weaponId: WeaponId) => void;
   onToggleModifier: (modId: ComboModifierId) => void;
@@ -40,14 +43,29 @@ export interface BattleHUDProps {
   onToggleUltimate: () => void;
   onChargeStart: () => void;
   onChargeRelease: () => void;
-  onQuickPowerFire: (power: number) => void;
+  onPowerScrub: (power: number | null) => void;
+  onPowerScrubRelease: (power: number | null) => void;
   onSendEmote: (emoteId: EmoteId) => void;
   onMiniMapJump: (worldX: number, worldY: number) => void;
+  onCenterCamera: () => void;
   onOpenAudio: () => void;
   onExitMenu: () => void;
 }
 
 const EMOTES: EmoteId[] = ['gg', 'boom', 'sweat', 'taunt', 'crown', 'freeze'];
+
+const COMBO_SHORT_LABEL: Record<ComboModifierId, string> = {
+  damage_50: '+50%',
+  triple_shot: '×3 Shot',
+  double_turn: '+Turn',
+};
+
+function computeBarPower(el: HTMLElement, clientX: number): number {
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0) return MIN_POWER;
+  const pct = ((clientX - rect.left) / rect.width) * 100;
+  return Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(pct * 10) / 10));
+}
 
 export const BattleHUD: React.FC<BattleHUDProps> = ({
   state,
@@ -55,8 +73,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   canControl,
   chargingPower,
   isCharging,
-  onMove,
-  onAdjustAngle,
+  onMoveHoldStart,
+  onMoveHoldEnd,
+  onAngleHoldStart,
+  onAngleHoldEnd,
   onSetAngle,
   onSelectWeapon,
   onToggleModifier,
@@ -64,14 +84,22 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   onToggleUltimate,
   onChargeStart,
   onChargeRelease,
-  onQuickPowerFire,
+  onPowerScrub,
+  onPowerScrubRelease,
   onSendEmote,
   onMiniMapJump,
+  onCenterCamera,
   onOpenAudio,
   onExitMenu,
 }) => {
   const [emoteOpen, setEmoteOpen] = useState(false);
   const [weaponOpen, setWeaponOpen] = useState(false);
+
+  // Pointer capture tracking for interactive Power Bar scrub & FIRE hold button
+  const powerTrackRef = useRef<HTMLDivElement | null>(null);
+  const powerScrubPointerRef = useRef<number | null>(null);
+  const powerScrubCancelledRef = useRef(false);
+  const firePointerRef = useRef<number | null>(null);
 
   const items = getAllItems();
   const combos = getAllComboModifiers();
@@ -86,10 +114,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   const timerSec = Math.ceil(state.turnTimerSec);
   const timerUrgent = timerSec <= 5 && state.phase === 'aiming';
 
-  const powerPct =
-    isCharging || chargingPower >= MIN_POWER
-      ? Math.max(0, Math.min(100, chargingPower))
-      : displayUnit?.lastPower ?? 50;
+  const powerActive = isCharging || chargingPower >= MIN_POWER;
+  const livePower = powerActive ? Math.max(0, Math.min(100, chargingPower)) : 0;
+  const shownPowerNum = powerActive ? Math.round(livePower) : Math.round(displayUnit?.lastPower ?? 0);
 
   const dockVars = {
     '--battle-hud-art': `url("${battleArt.url('hud')}")`,
@@ -104,6 +131,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
         ? `${activeUnit.name.toUpperCase()}`
         : `${(activeUnit?.name ?? 'RIVAL').toUpperCase()} TURN`;
 
+  const blurBtn = (e: React.SyntheticEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+  };
+
   return (
     <div className="royal-hud-root" style={dockVars} data-testid="battle-hud">
       {/* =================================================================== */}
@@ -115,7 +146,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
           className="royal-navy-panel royal-hud-turn-desktop pointer-events-auto flex items-center gap-2.5 px-3 py-1.5"
           data-testid="hud-turn-timeline"
         >
-          <div className="border-r border-[#e2b55a]/40 pr-2.5 text-left">
+          <div className="border-r border-[#e2b55a]/35 pr-2.5 text-left">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[#f3d691]">
               Turn {state.turnNumber}
             </div>
@@ -131,11 +162,11 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   idx === 0
                     ? 'border-[#ffe28a] bg-[#d4972a]/35 text-[#fff6ce]'
                     : u.team === 'alpha'
-                      ? 'border-[#57b2f5]/50 bg-[#17558a]/60 text-[#d8f1ff]'
-                      : 'border-[#f57a67]/50 bg-[#7a2520]/60 text-[#ffe1dc]'
+                      ? 'border-[#57b2f5]/45 bg-[#17558a]/60 text-[#d8f1ff]'
+                      : 'border-[#f57a67]/45 bg-[#7a2520]/60 text-[#ffe1dc]'
                 }`}
               >
-                <span className="max-w-[82px] truncate">{u.name}</span>
+                <span className="max-w-[80px] truncate">{u.name}</span>
               </div>
             ))}
           </div>
@@ -179,9 +210,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
           </div>
         </div>
 
-        {/* Top-Right: Royal Gilded Mini-Map + Audio & Exit Brass Buttons */}
+        {/* Top-Right: Royal Gilded Mini-Map + Center / Audio / Exit Brass Buttons */}
         <div
-          className="royal-navy-panel pointer-events-auto flex items-center gap-2 p-1.5"
+          className="royal-navy-panel pointer-events-auto flex items-center gap-1.5 p-1.5"
           data-testid="hud-minimap-controls"
         >
           <div
@@ -194,7 +225,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             title="Click mini-map to scout battlefield"
             className="royal-hud-minimap-box relative h-11 w-24 cursor-crosshair overflow-hidden rounded border-2 border-[#d4a548] bg-[#7ebce4]"
           >
-            {/* Water hazard line */}
             {state.suddenDeathWaterY < WORLD_HEIGHT && (
               <div
                 className="absolute inset-x-0 bottom-0 bg-[#0b689d]/60"
@@ -203,7 +233,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                 }}
               />
             )}
-            {/* Unit blips */}
             {state.units
               .filter((u) => u.alive)
               .map((u) => (
@@ -226,20 +255,38 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 
           <button
             type="button"
-            onClick={onOpenAudio}
+            onClick={(e) => {
+              blurBtn(e);
+              onCenterCamera();
+            }}
+            aria-label="Center Camera on Active King"
+            title="Center Camera"
+            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
+          >
+            <Crosshair className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              blurBtn(e);
+              onOpenAudio();
+            }}
             aria-label="Audio Mixer"
             title="Audio Mixer"
-            className="royal-btn-brass !min-h-[44px] !min-w-[44px] !p-0"
+            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
           >
             <Volume2 className="h-4 w-4" />
           </button>
           <button
             type="button"
-            onClick={onExitMenu}
+            onClick={(e) => {
+              blurBtn(e);
+              onExitMenu();
+            }}
             data-testid="hud-exit-btn"
             aria-label="Return to Main Menu"
             title="Return to Main Menu"
-            className="royal-btn-brass !min-h-[44px] !min-w-[44px] !p-0"
+            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -247,23 +294,24 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       </div>
 
       {/* =================================================================== */}
-      {/* BOTTOM ROYAL ARTILLERY DOCK — battle-v5 Gold/Navy Frame & Ruby FIRE */}
+      {/* BOTTOM ROYAL ARTILLERY CONSOLE — Sculpted Navy, Brass & Ruby FIRE   */}
       {/* =================================================================== */}
       {displayUnit && (
         <div className="royal-battle-dock" data-testid="hud-control-dock">
           {/* Floating Emote Wheel Popover */}
           {emoteOpen && (
-            <div className="royal-navy-panel absolute -top-16 right-3 z-30 flex items-center gap-1.5 p-1.5">
+            <div className="royal-navy-panel absolute bottom-full right-0 z-30 mb-2 flex items-center gap-1.5 p-1.5">
               {EMOTES.map((em) => (
                 <button
                   key={em}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    blurBtn(e);
                     onSendEmote(em);
                     setEmoteOpen(false);
                   }}
                   data-testid={`emote-btn-${em}`}
-                  className="rounded border border-[#d8ab50]/60 bg-[#0b203a] p-1 hover:brightness-125"
+                  className="rounded border border-[#d8ab50]/65 bg-[#0a213d] p-1 transition hover:brightness-125"
                 >
                   <img src={getAssetUrl(`emote_${em}`) ?? ''} alt={em} className="h-8 w-8" />
                 </button>
@@ -273,12 +321,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 
           {/* Floating Royal Weapon Armory Popover */}
           {weaponOpen && (
-            <div className="royal-parchment absolute bottom-full left-0 z-30 mb-2 grid max-h-[55vh] w-[min(460px,calc(100vw-20px))] grid-cols-3 gap-1.5 overflow-y-auto p-2.5 sm:grid-cols-4">
+            <div className="royal-parchment absolute bottom-full left-0 z-30 mb-2 grid max-h-[55vh] w-[min(480px,calc(100vw-20px))] grid-cols-3 gap-1.5 overflow-y-auto p-2.5 sm:grid-cols-4">
               {weapons.map((w) => (
                 <button
                   key={w.id}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    blurBtn(e);
                     onSelectWeapon(w.id);
                     setWeaponOpen(false);
                   }}
@@ -299,22 +348,23 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           )}
 
-          {/* ROW 1: AP Meter | AP Combos | 6 Tactical Items | POW Ultimate | Emotes */}
+          {/* ROW 1: Compact Tactical Ribbon (AP | Concise Combos | 6 Satchel Items | POW | Emote) */}
           <div className="royal-hud-tactical-strip">
-            {/* AP Meter */}
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div className="text-[11px] font-black text-[#82f2b4]">
-                AP {Math.round(displayUnit.ap)}
-              </div>
-              <div className="h-2.5 w-14 overflow-hidden rounded-full border border-[#d8ab50]/70 bg-[#081b33]">
+            {/* Gilded AP Meter */}
+            <div className="royal-hud-ap-group">
+              <span className="royal-hud-ap-label">AP</span>
+              <div className="royal-hud-ap-track">
                 <div
-                  className="h-full bg-gradient-to-r from-[#23b26d] to-[#7ef5b4] transition-all"
+                  className="royal-hud-ap-fill"
                   style={{ width: `${(displayUnit.ap / displayUnit.maxAp) * 100}%` }}
                 />
               </div>
+              <span className="royal-hud-ap-val">{Math.round(displayUnit.ap)}</span>
             </div>
 
-            {/* AP Combo Modifiers */}
+            <div className="royal-hud-divider" />
+
+            {/* Concise AP Combo Crests (zero word clipping!) */}
             <div className="flex shrink-0 items-center gap-1">
               {combos.map((c) => {
                 const active = displayUnit.activeModifiers.includes(c.id);
@@ -323,22 +373,24 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                     key={c.id}
                     type="button"
                     disabled={!canControl}
-                    onClick={() => onToggleModifier(c.id)}
+                    onClick={(e) => {
+                      blurBtn(e);
+                      onToggleModifier(c.id);
+                    }}
                     data-testid={`combo-btn-${c.id}`}
                     title={`${c.name}: ${c.apCost} AP, +${c.turnDelay} Turn Delay`}
-                    className={`min-h-[30px] rounded border px-2 py-0.5 text-[10px] font-extrabold transition ${
-                      active
-                        ? 'border-[#ffe184] bg-[#c78b22] text-[#1d1002]'
-                        : 'border-[#b98e41] bg-[#0b2342] text-[#f4e4bc] hover:brightness-125 disabled:opacity-40'
-                    }`}
+                    className={`royal-tactical-chip ${active ? 'is-active' : ''}`}
                   >
-                    {c.name} <span className="opacity-75">({c.apCost})</span>
+                    <span>{COMBO_SHORT_LABEL[c.id] ?? c.name}</span>
+                    <span className="royal-tactical-cost">{c.apCost}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* 6 Tactical Items */}
+            <div className="royal-hud-divider" />
+
+            {/* 6 Royal Satchel Items */}
             <div className="flex shrink-0 items-center gap-1">
               {items.map((item) => {
                 const uses = displayUnit.itemUses[item.id] ?? 0;
@@ -352,48 +404,53 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                     key={item.id}
                     type="button"
                     disabled={!canControl || uses <= 0 || displayUnit.ap < item.apCost}
-                    onClick={() => onUseItem(item.id)}
+                    onClick={(e) => {
+                      blurBtn(e);
+                      onUseItem(item.id);
+                    }}
                     data-testid={`item-btn-${item.id}`}
                     title={`${item.name} (${item.apCost} AP, +${item.turnDelay} delay): ${item.description}`}
-                    className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded border-2 transition ${
-                      armed
-                        ? 'border-[#7ff0b6] bg-[#0c6c47]'
-                        : 'border-[#c69845] bg-[#0b223f] hover:brightness-125 disabled:opacity-35'
-                    }`}
+                    className={`royal-item-slot ${armed ? 'is-armed' : ''}`}
                   >
                     {iconUrl && <img src={iconUrl} alt={item.name} className="h-5 w-5" />}
-                    <span className="absolute -bottom-1 -right-1 rounded bg-[#081629] px-1 text-[9px] font-black text-[#ffe082]">
-                      {uses}
-                    </span>
+                    <span className="royal-item-count">{uses}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Rage / POW Ultimate + Emote Wheel */}
+            <div className="royal-hud-divider" />
+
+            {/* POW Ultimate Crest & Emote Button */}
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 disabled={!canControl || displayUnit.rage < displayUnit.maxRage}
-                onClick={onToggleUltimate}
+                onClick={(e) => {
+                  blurBtn(e);
+                  onToggleUltimate();
+                }}
                 data-testid="pow-ultimate-btn"
-                className={`flex min-h-[30px] items-center gap-1 rounded border-2 px-2.5 py-0.5 text-[10px] font-black transition ${
+                className={`royal-pow-chip ${
                   displayUnit.ultimateArmed
-                    ? 'animate-pulse border-[#fff3b5] bg-[#f7c948] text-[#281503]'
+                    ? 'is-armed'
                     : displayUnit.rage >= displayUnit.maxRage
-                      ? 'border-[#f7c948] bg-[#b65315] text-[#fff6d6] hover:brightness-115'
-                      : 'border-[#7c6e4e] bg-[#0b203b] text-[#c8bda1] opacity-65'
+                      ? 'is-ready'
+                      : ''
                 }`}
               >
-                <Flame className="h-3.5 w-3.5" />
+                <Flame className="h-3.5 w-3.5 shrink-0" />
                 <span>POW {Math.round(displayUnit.rage)}%</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setEmoteOpen((o) => !o)}
+                onClick={(e) => {
+                  blurBtn(e);
+                  setEmoteOpen((o) => !o);
+                }}
                 data-testid="emote-wheel-toggle"
-                className="flex h-8 w-8 items-center justify-center rounded border-2 border-[#c69845] bg-[#0b223f] text-[#ffe18c] hover:brightness-125"
+                className="royal-item-slot text-[#ffe394]"
                 title="Quick Emotes"
               >
                 <Smile className="h-4 w-4" />
@@ -401,175 +458,285 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           </div>
 
-          {/* ROW 2: Weapon Armory | Move & Angle | Royal Power Gauge | Crimson Ruby FIRE */}
+          {/* ROW 2: Weapon Crest | Walk & Angle Cluster | Dynamic Royal Power Meter | Ruby FIRE */}
           <div className="royal-hud-main-row">
-            {/* Active Weapon Pill */}
+            {/* Active Weapon Emblem */}
             <button
               type="button"
               disabled={!canControl}
-              onClick={() => setWeaponOpen((o) => !o)}
+              onClick={(e) => {
+                blurBtn(e);
+                setWeaponOpen((o) => !o);
+              }}
               data-testid="hud-weapon-btn"
-              className="flex min-h-[46px] shrink-0 items-center gap-2 rounded-lg border-2 border-[#d8ab50] bg-[#0a213d] px-2.5 py-1 text-left transition hover:brightness-115 disabled:opacity-55"
+              className="royal-weapon-tile"
             >
               <img
                 src={getAssetUrl(`weapon_${activeWeapon.id}`) ?? ''}
                 alt={activeWeapon.name}
-                className="h-6 w-9 object-contain"
+                className="h-7 w-10 shrink-0 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]"
               />
-              <div className="min-w-0">
-                <div className="max-w-[92px] truncate text-[11px] font-black text-[#fff3cd]">
+              <div className="min-w-0 text-left">
+                <div className="truncate font-royal text-[11px] font-black leading-tight text-[#fff4d1]">
                   {activeWeapon.name}
                 </div>
-                <div className="text-[9px] font-bold text-[#e2c683]">
+                <div className="text-[10px] font-bold text-[#dfbe75]">
                   {activeWeapon.minAngleDeg}°–{activeWeapon.maxAngleDeg}°
                 </div>
               </div>
             </button>
 
-            {/* Walk & Angle Controls */}
-            <div className="flex min-h-[46px] shrink-0 items-center justify-between gap-1 rounded-lg border-2 border-[#c69845] bg-[#0a213d] px-1.5 py-1">
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={() => onMove(-1)}
-                data-testid="hud-move-left"
-                className="flex h-9 w-9 items-center justify-center rounded border border-[#c69845]/70 bg-[#173e68] text-[#fff0c2] hover:brightness-115 disabled:opacity-40"
-                title="Walk Left (A)"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={() => onMove(1)}
-                data-testid="hud-move-right"
-                className="flex h-9 w-9 items-center justify-center rounded border border-[#c69845]/70 bg-[#173e68] text-[#fff0c2] hover:brightness-115 disabled:opacity-40"
-                title="Walk Right (D)"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-
-              <div className="mx-0.5 h-6 w-px bg-[#d5aa58]/40" />
-
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={() => onAdjustAngle(-3)}
-                data-testid="hud-angle-down"
-                className="flex h-9 w-9 items-center justify-center rounded border border-[#c69845]/70 bg-[#173e68] text-[#fff0c2] hover:brightness-115 disabled:opacity-40"
-                title="Angle Down (S)"
-              >
-                <ChevronDown className="h-4 w-4" />
-              </button>
-              <div
-                className="min-w-[40px] rounded border border-[#b58d48] bg-[#06162b] px-1.5 py-1 text-center font-mono text-xs font-black text-[#ffe492]"
-                data-testid="hud-angle-value"
-              >
-                {Math.round(displayUnit.aimAngleDeg)}°
-              </div>
-              <button
-                type="button"
-                disabled={!canControl}
-                onClick={() => onAdjustAngle(3)}
-                data-testid="hud-angle-up"
-                className="flex h-9 w-9 items-center justify-center rounded border border-[#c69845]/70 bg-[#173e68] text-[#fff0c2] hover:brightness-115 disabled:opacity-40"
-                title="Angle Up (W)"
-              >
-                <ChevronUp className="h-4 w-4" />
-              </button>
-
-              {/* Quick brass angle fine-slider on wider viewports */}
-              {onSetAngle && (
-                <input
-                  type="range"
-                  aria-label="Cannon elevation angle"
+            {/* Smooth Hold-to-Walk & Angle Elevation Cluster */}
+            <div className="royal-aim-cluster">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
                   disabled={!canControl}
-                  min={activeWeapon.minAngleDeg}
-                  max={activeWeapon.maxAngleDeg}
-                  step={1}
-                  value={Math.round(displayUnit.aimAngleDeg)}
-                  onChange={(e) => onSetAngle(Number(e.target.value))}
-                  className="ml-1 hidden w-20 cursor-pointer accent-[#ffd064] lg:block"
-                />
-              )}
+                  onPointerDown={(e) => {
+                    if (!canControl) return;
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    onMoveHoldStart(-1);
+                  }}
+                  onPointerUp={() => onMoveHoldEnd()}
+                  onPointerCancel={() => onMoveHoldEnd()}
+                  onClick={blurBtn}
+                  data-testid="hud-move-left"
+                  className="royal-ctrl-key"
+                  title="Hold or Tap to Walk Left (A)"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!canControl}
+                  onPointerDown={(e) => {
+                    if (!canControl) return;
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    onMoveHoldStart(1);
+                  }}
+                  onPointerUp={() => onMoveHoldEnd()}
+                  onPointerCancel={() => onMoveHoldEnd()}
+                  onClick={blurBtn}
+                  data-testid="hud-move-right"
+                  className="royal-ctrl-key"
+                  title="Hold or Tap to Walk Right (D)"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="royal-hud-divider" />
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!canControl}
+                  onPointerDown={(e) => {
+                    if (!canControl) return;
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    onAngleHoldStart(-1);
+                  }}
+                  onPointerUp={() => onAngleHoldEnd()}
+                  onPointerCancel={() => onAngleHoldEnd()}
+                  onClick={blurBtn}
+                  data-testid="hud-angle-down"
+                  className="royal-ctrl-key"
+                  title="Hold or Tap to Lower Angle (S)"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+                <output className="royal-angle-readout" data-testid="hud-angle-value">
+                  {Math.round(displayUnit.aimAngleDeg)}°
+                </output>
+                <button
+                  type="button"
+                  disabled={!canControl}
+                  onPointerDown={(e) => {
+                    if (!canControl) return;
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    onAngleHoldStart(1);
+                  }}
+                  onPointerUp={() => onAngleHoldEnd()}
+                  onPointerCancel={() => onAngleHoldEnd()}
+                  onClick={blurBtn}
+                  data-testid="hud-angle-up"
+                  className="royal-ctrl-key"
+                  title="Hold or Tap to Raise Angle (W)"
+                >
+                  <ChevronUp className="h-4 w-4" />
+                </button>
+
+                {onSetAngle && (
+                  <input
+                    type="range"
+                    aria-label="Cannon elevation angle"
+                    disabled={!canControl}
+                    min={activeWeapon.minAngleDeg}
+                    max={activeWeapon.maxAngleDeg}
+                    step={1}
+                    value={Math.round(displayUnit.aimAngleDeg)}
+                    onChange={(e) => onSetAngle(Number(e.target.value))}
+                    className="royal-angle-slider hidden lg:block"
+                  />
+                )}
+              </div>
             </div>
 
-            {/* Precision Royal Power Gauge (0-100) + Golden Previous-Shot Memory Pin */}
+            {/* HERO DYNAMIC 60 FPS ROYAL POWER METER (Hold FIRE / Space OR Drag Bar!) */}
             <div className="royal-hud-power-wrap min-w-0 flex-1">
-              <div className="mb-0.5 flex items-center justify-between text-[10px] font-extrabold">
-                <span className="text-[#ffeab3]">
-                  POWER{' '}
-                  <span className="font-mono text-[#fff8dc]" data-testid="hud-power-value">
-                    {Math.round(powerPct)}
+              <div className="royal-power-header">
+                <div className="flex items-center gap-2">
+                  <span className="font-royal text-[11px] font-black tracking-wider text-[#ffe7a6]">
+                    POWER
                   </span>
-                  /100
+                  <output
+                    className={`royal-power-badge ${powerActive ? 'is-charging' : ''}`}
+                    data-testid="hud-power-value"
+                  >
+                    {powerActive ? `${shownPowerNum}%` : displayUnit.lastPower !== null ? `${shownPowerNum}%` : 'READY'}
+                  </output>
+                </div>
+
+                <span className="hidden truncate text-[10px] font-semibold text-[#cde3f5] xl:inline">
+                  {powerActive
+                    ? 'Release to Fire • Drag off to Cancel'
+                    : 'Hold FIRE / SPACE • Drag Bar • or Drag King'}
                 </span>
-                <span className="hidden text-[#cfe5f8] md:inline">
-                  Drag from King to Aim • Hold FIRE or Tap Bar
-                </span>
+
                 {displayUnit.lastPower !== null && (
-                  <span className="text-[#ffe27a]" data-testid="hud-memory-marker-label">
-                    Prev: {Math.round(displayUnit.lastPower)}
+                  <span className="royal-power-prev" data-testid="hud-memory-marker-label">
+                    Prev {Math.round(displayUnit.lastPower)}%
                   </span>
                 )}
               </div>
 
               <div
-                onClick={(e) => {
+                ref={powerTrackRef}
+                onPointerDown={(e) => {
                   if (!canControl) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const pct = ((e.clientX - rect.left) / rect.width) * 100;
-                  const clamped = Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(pct)));
-                  onQuickPowerFire(clamped);
+                  e.preventDefault();
+                  powerScrubPointerRef.current = e.pointerId;
+                  powerScrubCancelledRef.current = false;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  const pow = computeBarPower(e.currentTarget, e.clientX);
+                  onPowerScrub(pow);
                 }}
-                title="Hold SPACE or FIRE button to charge — or click/tap bar for exact power"
-                className="royal-hud-power-track"
+                onPointerMove={(e) => {
+                  if (powerScrubPointerRef.current !== e.pointerId) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const offVertical = Math.abs(e.clientY - (rect.top + rect.height * 0.5)) > 64;
+                  powerScrubCancelledRef.current = offVertical;
+                  if (offVertical) {
+                    onPowerScrub(null);
+                  } else {
+                    onPowerScrub(computeBarPower(e.currentTarget, e.clientX));
+                  }
+                }}
+                onPointerUp={(e) => {
+                  if (powerScrubPointerRef.current !== e.pointerId) return;
+                  powerScrubPointerRef.current = null;
+                  if (powerScrubCancelledRef.current) {
+                    powerScrubCancelledRef.current = false;
+                    onPowerScrubRelease(null);
+                  } else {
+                    const pow = computeBarPower(e.currentTarget, e.clientX);
+                    onPowerScrubRelease(pow);
+                  }
+                }}
+                onPointerCancel={(e) => {
+                  if (powerScrubPointerRef.current !== e.pointerId) return;
+                  powerScrubPointerRef.current = null;
+                  powerScrubCancelledRef.current = false;
+                  onPowerScrubRelease(null);
+                }}
+                title="Hold FIRE or SPACE to sweep power — or press & drag along this bar"
+                className={`royal-hud-power-track ${powerActive ? 'is-charging' : ''} ${
+                  !canControl ? 'is-disabled' : ''
+                }`}
                 data-testid="hud-power-bar"
               >
-                {/* Brass Ruler ticks every 10 power */}
+                {/* Subtle Ghost Bar at Previous Shot Power when idle */}
+                {!powerActive && displayUnit.lastPower !== null && (
+                  <div
+                    className="royal-power-ghost"
+                    style={{ width: `${Math.max(0, Math.min(100, displayUnit.lastPower))}%` }}
+                  />
+                )}
+
+                {/* Dynamic 60 FPS Molten Gold -> Crimson Fill (ZERO CSS transition lag!) */}
+                <div
+                  className="royal-power-fill"
+                  data-testid="hud-power-fill"
+                  style={{ width: `${powerActive ? livePower : 0}%` }}
+                />
+
+                {/* Engraved Brass Ruler Ticks */}
                 {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((t) => (
                   <div
                     key={t}
-                    className="pointer-events-none absolute inset-y-0 w-px bg-[#d8ab50]/35"
+                    className={`royal-power-tick ${t % 25 === 0 || t === 50 ? 'is-major' : ''}`}
                     style={{ left: `${t}%` }}
                   />
                 ))}
-                {/* Active power fill */}
-                <div
-                  className="h-full bg-gradient-to-r from-[#ffd064] via-[#ff7a2f] to-[#d23823] transition-[width] duration-75"
-                  style={{ width: `${isCharging || chargingPower >= MIN_POWER ? powerPct : 0}%` }}
-                />
+
                 {/* Golden Previous-Shot Memory Pin */}
                 {displayUnit.lastPower !== null && (
                   <div
-                    className="pointer-events-none absolute inset-y-0 w-1 bg-[#fff08a] shadow-[0_0_8px_#fde047]"
+                    className="royal-power-memory-pin"
                     style={{ left: `${displayUnit.lastPower}%` }}
                     data-testid="hud-power-memory-pin"
                   />
                 )}
+
+                {/* Glowing Live Indicator Needle riding exact leading edge of power */}
+                {powerActive && (
+                  <div
+                    className="royal-power-needle"
+                    style={{ left: `${livePower}%` }}
+                    data-testid="hud-power-needle"
+                  />
+                )}
               </div>
             </div>
 
-            {/* Iconic Jeweled Crimson Ruby FIRE Button */}
+            {/* Iconic Jeweled Crimson Ruby FIRE Emblem (with full Pointer Capture!) */}
             <button
               type="button"
               disabled={!canControl}
               onPointerDown={(e) => {
+                if (!canControl) return;
                 e.preventDefault();
+                firePointerRef.current = e.pointerId;
+                e.currentTarget.setPointerCapture?.(e.pointerId);
                 onChargeStart();
               }}
               onPointerUp={(e) => {
+                if (firePointerRef.current !== e.pointerId) return;
+                firePointerRef.current = null;
                 e.preventDefault();
                 onChargeRelease();
               }}
-              onPointerLeave={() => {
-                if (isCharging) onChargeRelease();
+              onPointerCancel={(e) => {
+                if (firePointerRef.current !== e.pointerId) return;
+                firePointerRef.current = null;
+                onChargeRelease();
               }}
+              onClick={blurBtn}
               data-testid="hud-fire-btn"
-              className={`royal-fire-btn ${isCharging ? 'scale-95 brightness-110' : ''}`}
+              className={`royal-fire-btn ${isCharging ? 'is-charging' : ''}`}
             >
-              <Zap className="h-4 w-4 fill-current text-[#ffdf87]" />
-              <span>{isCharging ? 'RELEASE!' : canControl ? 'HOLD FIRE' : 'WAIT...'}</span>
+              <Zap className="h-4 w-4 shrink-0 fill-current text-[#ffdf87]" />
+              <span>
+                {isCharging
+                  ? `RELEASE ${Math.round(livePower)}`
+                  : canControl
+                    ? 'HOLD FIRE'
+                    : 'WAIT...'}
+              </span>
             </button>
           </div>
         </div>

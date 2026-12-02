@@ -321,6 +321,10 @@ export function moveUnitOnTerrain(
   }
 
   unit.facing = direction;
+  // steps === 0 turns facing cleanly in place without spending AP or stepping off ledges
+  if (steps <= 0) {
+    return { movedPx: 0, apSpent: 0 };
+  }
   const clampedSteps = Math.max(1, Math.min(20, Math.round(steps)));
   const stepPx = UNIT_MOVE_SPEED * FIXED_DT * 2.2; // ~4.2px per command step
   let movedPx = 0;

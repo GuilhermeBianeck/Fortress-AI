@@ -68,6 +68,10 @@ export interface CharacterRigState {
   dustStepTriggered: boolean;
   lastX: number;
   lastY: number;
+  visualX: number;
+  visualY: number;
+  visualSlopeRad: number;
+  walkMomentumSec: number;
   wasGrounded: boolean;
   initialized: boolean;
   // Springs
@@ -96,6 +100,10 @@ export function createCharacterRigState(initialX = 0, initialY = 0): CharacterRi
     dustStepTriggered: false,
     lastX: initialX,
     lastY: initialY,
+    visualX: initialX,
+    visualY: initialY,
+    visualSlopeRad: 0,
+    walkMomentumSec: 0,
     wasGrounded: true,
     initialized: false,
     capeSpring: new SpringChain({
@@ -197,19 +205,57 @@ export class CharacterRig {
     if (!s.initialized) {
       s.lastX = unit.x;
       s.lastY = unit.y;
+      s.visualX = unit.x;
+      s.visualY = unit.y;
+      s.visualSlopeRad = unit.slopeAngleRad;
       s.wasGrounded = unit.grounded;
       s.initialized = true;
     }
 
     const dt = Math.min(Math.max(dtSec, 0), 0.1);
     const frameDx = unit.x - s.lastX;
-    const frameDy = unit.y - s.lastY;
-    const estVx = dt > 1e-5 ? frameDx / dt : 0;
-    const estVy = dt > 1e-5 ? frameDy / dt : 0;
-    const effVx = Math.abs(unit.vx) > Math.abs(estVx) ? unit.vx : estVx;
-    const effVy = Math.abs(unit.vy) > Math.abs(estVy) ? unit.vy : estVy;
     s.lastX = unit.x;
     s.lastY = unit.y;
+
+    // Smooth visual glide over hills/steps while snapping cleanly on large teleports (e.g. Paper Plane)
+    const prevVisualX = s.visualX;
+    const prevVisualY = s.visualY;
+    const jumpDist = Math.hypot(unit.x - s.visualX, unit.y - s.visualY);
+    if (jumpDist > 75 || !unit.alive) {
+      s.visualX = unit.x;
+      s.visualY = unit.y;
+      s.visualSlopeRad = unit.slopeAngleRad;
+    } else {
+      const posRate = unit.grounded ? 22 : 45;
+      const posAlpha = 1 - Math.exp(-dt * posRate);
+      const slopeAlpha = 1 - Math.exp(-dt * 14);
+      s.visualX += (unit.x - s.visualX) * posAlpha;
+      s.visualY += (unit.y - s.visualY) * posAlpha;
+      s.visualSlopeRad += (unit.slopeAngleRad - s.visualSlopeRad) * slopeAlpha;
+    }
+
+    const smoothVx = dt > 1e-5 ? (s.visualX - prevVisualX) / dt : 0;
+    const smoothVy = dt > 1e-5 ? (s.visualY - prevVisualY) / dt : 0;
+    const effVx = clampNum(
+      Math.abs(unit.vx) > Math.abs(smoothVx) ? unit.vx : smoothVx,
+      -200,
+      200,
+    );
+    const effVy = clampNum(
+      Math.abs(unit.vy) > Math.abs(smoothVy) ? unit.vy : smoothVy,
+      -360,
+      360,
+    );
+
+    // Keep walk stride smoothly alive across consecutive step commands (zero walk/idle flicker!)
+    if (
+      unit.grounded &&
+      (Math.abs(frameDx) > 0.35 || Math.abs(unit.x - s.visualX) > 1.25 || Math.abs(unit.vx) > 8)
+    ) {
+      s.walkMomentumSec = 0.17;
+    } else if (s.walkMomentumSec > 0) {
+      s.walkMomentumSec = Math.max(0, s.walkMomentumSec - dt);
+    }
 
     // Landing squash & hat bounce detection
     if (!s.wasGrounded && unit.grounded && unit.alive) {
@@ -248,7 +294,7 @@ export class CharacterRig {
       s.koProgress = 0;
       s.koSpinRad = 0;
 
-      const isMoving = unit.grounded && Math.abs(effVx) > 10;
+      const isMoving = unit.grounded && (s.walkMomentumSec > 0 || Math.abs(effVx) > 10);
       const isFrozen = hasStatus(unit, 'frozen');
 
       if (s.victoryActive) {
@@ -268,15 +314,18 @@ export class CharacterRig {
         s.animState = 'idle';
       }
 
-      // Walk stride cycle & footstep dust trigger
+      // Smooth walk stride blend & rhythmic footstep cadence
       const targetWalkBlend = s.animState === 'walk' ? 1 : 0;
-      s.walkBlend += (targetWalkBlend - s.walkBlend) * Math.min(1, dt * 14);
-      if (s.animState === 'walk') {
-        s.walkCycleRad += dt * (8.5 + Math.min(6, Math.abs(effVx) * 0.04));
-        const stepSign = Math.sin(s.walkCycleRad) >= 0 ? 1 : -1;
-        if (stepSign !== this.lastStepSign) {
-          this.lastStepSign = stepSign;
-          s.dustStepTriggered = true;
+      s.walkBlend += (targetWalkBlend - s.walkBlend) * (1 - Math.exp(-dt * 14));
+      if (s.walkBlend > 0.04) {
+        const strideSpeed = 10.5 + Math.min(4.5, Math.abs(effVx) * 0.03);
+        s.walkCycleRad += dt * strideSpeed * Math.max(0.35, s.walkBlend);
+        if (s.animState === 'walk') {
+          const stepSign = Math.sin(s.walkCycleRad) >= 0 ? 1 : -1;
+          if (stepSign !== this.lastStepSign) {
+            this.lastStepSign = stepSign;
+            s.dustStepTriggered = true;
+          }
         }
       }
     }
@@ -470,7 +519,7 @@ export function drawCharacterRig(
 
   const victoryBounce =
     rigState.animState === 'victory' ? Math.abs(Math.sin(rigState.victoryPhaseRad)) * 7 : 0;
-  const walkBounce = Math.abs(Math.sin(rigState.walkCycleRad)) * 2.2 * rigState.walkBlend;
+  const walkBounce = Math.abs(Math.sin(rigState.walkCycleRad)) * 3.8 * rigState.walkBlend;
 
   const squashY = rigState.squashSpring.value;
   const squashX = 2 - squashY; // volume-preserving squash & stretch
@@ -482,10 +531,14 @@ export function drawCharacterRig(
   );
   const weaponAssetKey = usePremiumWeaponSkin ? weaponSkinId! : `weapon_${unit.weaponId}`;
 
+  const renderX = rigState.initialized ? rigState.visualX : unit.x;
+  const renderY = rigState.initialized ? rigState.visualY : unit.y;
+  const renderSlope = rigState.initialized ? rigState.visualSlopeRad : unit.slopeAngleRad;
+
   ctx.save();
 
-  // Root transform at foot contact
-  ctx.translate(unit.x + jitterX, unit.y + jitterY - victoryBounce);
+  // Root transform at smoothed foot contact
+  ctx.translate(renderX + jitterX, renderY + jitterY - victoryBounce);
 
   if (!unit.alive) {
     // Knockout tumble & fade
@@ -494,7 +547,7 @@ export function drawCharacterRig(
     ctx.rotate(rigState.koSpinRad * -unit.facing);
     ctx.translate(0, 18);
   } else {
-    ctx.rotate(unit.slopeAngleRad);
+    ctx.rotate(renderSlope);
   }
 
   // Soft ground contact shadow when grounded
@@ -671,14 +724,17 @@ function drawLivingKingRig(
   const side = variant.side;
 
   const strideSin = Math.sin(rigState.walkCycleRad) * rigState.walkBlend;
-  const walkTilt = strideSin * 0.11;
-  const walkLiftU = -walkBounce * (1 / s) * 1.1;
+  const strideCos = Math.cos(rigState.walkCycleRad * 2) * rigState.walkBlend;
+  const walkTilt = strideSin * 0.085;
+  const walkLiftU = -walkBounce * (1 / s) * 1.05;
+  const walkWeaponBobU = strideCos * 5.2;
+  const walkHeadLagU = Math.sin(rigState.walkCycleRad * 2 - 0.6) * 4.5 * rigState.walkBlend;
   const breathU = breathY * (1 / s);
-  const torsoLean = rigState.torsoLeanSpring.value * 0.65 + walkTilt;
+  const torsoLean = rigState.torsoLeanSpring.value * 0.55 + walkTilt;
 
   const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
   const recoilPx = rigState.recoilSpring.value * 0.55;
-  const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.035;
+  const armSway = frozen ? 0 : Math.sin(timeSec * 2.4) * 0.03 + strideSin * 0.04;
   let weaponRot = aimRad + armSway;
   if (rigState.animState === 'airborne') {
     weaponRot = -0.75 + Math.sin(timeSec * 16) * 0.35;
@@ -716,15 +772,16 @@ function drawLivingKingRig(
   const capeScaleX = 1 + Math.min(0.18, Math.abs(rigState.capeSpring.getTipAngle()) * 0.14);
   drawLivingKingPart(ctx, side, 'cape', 0, breathU * 0.5, capeAngle, capeScaleX, 1);
 
-  // 2. Royal Boots & Tunic Body (subtle march stride squash)
-  const strideSquash = 1 + Math.cos(rigState.walkCycleRad * 2) * 0.035 * rigState.walkBlend;
-  drawLivingKingPart(ctx, side, 'body', 0, 0, 0, strideSquash, 2 - strideSquash);
+  // 2. Royal Boots & Tunic Body (smooth march stride squash & subtle heel-toe rock)
+  const strideSquash = 1 + strideCos * 0.045;
+  const strideShiftX = strideSin * 4.5;
+  drawLivingKingPart(ctx, side, 'body', strideShiftX * 0.35, 0, strideSin * 0.025, strideSquash, 2 - strideSquash);
 
   // 3. Breathing Chest Medallion & Collar
   const chestScale = 1 + (frozen ? 0 : Math.sin(timeSec * (lowHp ? 6.4 : 2.6)) * 0.025);
-  drawLivingKingPart(ctx, side, 'chest', 0, breathU * 0.85, 0, chestScale, chestScale);
+  drawLivingKingPart(ctx, side, 'chest', 0, breathU * 0.85 + walkWeaponBobU * 0.4, 0, chestScale, chestScale);
 
-  // 4. Expressive Crowned King Head (blinks, winces on hit, tilts with aim & victory)
+  // 4. Expressive Crowned King Head (blinks, winces on hit, tilts with aim & smooth walk follow-through)
   const eyesClosed =
     !unit.alive ||
     rigState.hurtTimerSec > 0 ||
@@ -739,16 +796,16 @@ function drawLivingKingRig(
     ctx,
     side,
     headPart,
-    0,
-    breathU + headVictoryBob,
-    headAimTilt + headHitTilt + headLowHpNod + rigState.hatSpring.value * 0.35,
+    strideShiftX * 0.2,
+    breathU + headVictoryBob + walkHeadLagU,
+    headAimTilt + headHitTilt + headLowHpNod + rigState.hatSpring.value * 0.35 - strideSin * 0.035,
   );
   clearFilter();
   ctx.restore();
 
   // 5. Equipped Artillery Weapon held firmly across the King's chest & forward hand
   ctx.save();
-  ctx.translate(16, -132 + breathU * 0.7);
+  ctx.translate(16, -132 + breathU * 0.7 + walkWeaponBobU);
   ctx.rotate(weaponRot);
   ctx.translate(-recoilPx * 4.5, 0);
 
