@@ -142,17 +142,37 @@ body,
 .royal-navy-panel {
   position: relative;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(56, 132, 232, 0.16) 0%, transparent 62%),
-    linear-gradient(180deg, #19315c 0%, #0f2142 52%, #08142b 100%);
-  border: 2px solid #e4b144;
-  border-radius: 14px;
+    radial-gradient(ellipse at 50% 0%, rgba(62, 152, 255, 0.2) 0%, transparent 58%),
+    linear-gradient(180deg, #19325e 0%, #0e2042 52%, #071228 100%);
+  border: 2px solid #e7b546;
+  border-radius: 15px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 204, 0.45),
+    inset 0 1px 0 rgba(255, 248, 210, 0.52),
     inset 0 0 0 2px rgba(96, 62, 16, 0.42),
-    inset 0 -10px 24px rgba(3, 9, 22, 0.55),
+    inset 0 -12px 26px rgba(3, 9, 22, 0.6),
     0 4px 0 #5b3609,
-    0 12px 28px rgba(3, 9, 22, 0.62);
+    0 12px 30px rgba(3, 9, 22, 0.65);
   color: var(--royal-ink-bright);
+}
+
+/* Luminous top specular edge glint on primary royal panels */
+.royal-parchment::before,
+.royal-navy-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 244, 184, 0.92) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* Deep Recessed Sapphire Plaque inside Royal Panels */
@@ -213,13 +233,14 @@ body,
 .royal-btn-gold,
 .royal-btn-parchment {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 40px;
   padding: 7px 14px;
-  border-radius: 10px;
+  border-radius: 11px;
   font-family: 'Cinzel', Georgia, serif;
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -229,63 +250,87 @@ body,
   user-select: none;
 }
 
+/* Curved glossy Supercell jewel specular sheen on primary CTA buttons */
+.royal-btn-emerald::before,
+.royal-btn-sapphire::before,
+.royal-btn-crimson::before,
+.royal-btn-gold::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  right: 8px;
+  height: 46%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
 .royal-btn-brass {
-  border: 1.5px solid #e4b247;
-  background: linear-gradient(180deg, #25406f 0%, #13284d 56%, #0b1832 100%);
+  border: 1.5px solid #e8b74a;
+  background: linear-gradient(180deg, #274475 0%, #13284d 54%, #09162e 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 206, 0.42),
+    inset 0 1px 0 rgba(255, 246, 206, 0.45),
     0 3px 0 #5c3709,
-    0 5px 12px rgba(3, 10, 24, 0.48);
+    0 5px 14px rgba(3, 10, 24, 0.52);
   color: #fff6db;
   text-shadow: 0 1px 2px #050f20;
 }
 
 .royal-btn-emerald {
-  border: 2px solid #f7d26c;
-  background: linear-gradient(180deg, #1ce270 0%, #07ad4e 52%, #027532 100%);
+  border: 2px solid #82ffb0;
+  background:
+    radial-gradient(ellipse at 50% 90%, rgba(126, 255, 178, 0.45) 0%, transparent 62%),
+    linear-gradient(180deg, #22eb76 0%, #07b852 50%, #027834 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 232, 0.62),
-    inset 0 -2px 0 rgba(2, 76, 32, 0.72),
-    0 3px 0 #5b3709,
-    0 6px 16px rgba(4, 185, 84, 0.38);
-  color: #fffbe6;
-  text-shadow: 0 2px 2px rgba(2, 54, 22, 0.85);
+    inset 0 1.5px 0 rgba(255, 255, 238, 0.72),
+    inset 0 -2px 0 rgba(2, 74, 30, 0.75),
+    0 3px 0 #075024,
+    0 6px 20px rgba(10, 212, 96, 0.52);
+  color: #fffde8;
+  text-shadow: 0 2px 2px rgba(2, 54, 22, 0.9);
 }
 
 .royal-btn-sapphire {
-  border: 2px solid #74deff;
-  background: linear-gradient(180deg, #2b98ff 0%, #1562d1 52%, #0b3c96 100%);
+  border: 2px solid #80e4ff;
+  background:
+    radial-gradient(ellipse at 50% 90%, rgba(120, 224, 255, 0.36) 0%, transparent 62%),
+    linear-gradient(180deg, #329eff 0%, #1566d8 52%, #0a3c96 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(235, 250, 255, 0.65),
-    inset 0 -2px 0 rgba(8, 36, 94, 0.75),
+    inset 0 1.5px 0 rgba(235, 250, 255, 0.72),
+    inset 0 -2px 0 rgba(8, 36, 94, 0.78),
     0 3px 0 #072663,
-    0 0 16px rgba(38, 152, 255, 0.45);
+    0 0 18px rgba(42, 162, 255, 0.55);
   color: #ffffff;
-  text-shadow: 0 2px 2px rgba(6, 30, 74, 0.88);
+  text-shadow: 0 2px 2px rgba(6, 30, 74, 0.9);
 }
 
 .royal-btn-crimson {
-  border: 2px solid #f8cf6c;
-  background: linear-gradient(180deg, #f85741 0%, #c82119 54%, #880f0c 100%);
+  border: 2px solid #ffda78;
+  background:
+    radial-gradient(ellipse at 50% 90%, rgba(255, 152, 92, 0.36) 0%, transparent 62%),
+    linear-gradient(180deg, #fa5b42 0%, #ca2219 54%, #870e0c 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 234, 210, 0.56),
-    inset 0 -2px 0 rgba(88, 10, 8, 0.75),
+    inset 0 1.5px 0 rgba(255, 236, 216, 0.62),
+    inset 0 -2px 0 rgba(88, 10, 8, 0.78),
     0 3px 0 #59110c,
-    0 6px 16px rgba(200, 32, 24, 0.42);
+    0 6px 18px rgba(208, 34, 24, 0.48);
   color: #fff6dc;
-  text-shadow: 0 2px 2px rgba(72, 10, 8, 0.9);
+  text-shadow: 0 2px 2px rgba(72, 10, 8, 0.92);
 }
 
 .royal-btn-gold {
-  border: 2px solid #fff3bd;
-  background: linear-gradient(180deg, #ffe379 0%, #eca82a 54%, #bd740e 100%);
+  border: 2px solid #fff5c4;
+  background:
+    radial-gradient(ellipse at 50% 90%, rgba(255, 244, 170, 0.42) 0%, transparent 62%),
+    linear-gradient(180deg, #ffe882 0%, #f0ad28 52%, #bd720c 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 253, 238, 0.82),
-    inset 0 -2px 0 rgba(122, 68, 8, 0.65),
+    inset 0 1.5px 0 rgba(255, 254, 240, 0.88),
+    inset 0 -2px 0 rgba(122, 68, 8, 0.68),
     0 3px 0 #6b3f08,
-    0 6px 16px rgba(236, 168, 42, 0.35);
+    0 6px 20px rgba(242, 174, 42, 0.48);
   color: #211203;
-  text-shadow: 0 1px 0 rgba(255, 248, 210, 0.75);
+  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.8);
 }
 
 /* Sleek Inactive Slate-Navy Tab / Secondary Button (replaces old beige buttons) */
@@ -1909,5 +1954,302 @@ body,
     min-height: 44px;
     padding: 6px 12px;
     font-size: 14px;
+  }
+}
+
+/* ============================================================================
+   AAA SCULPTED PLAQUE, BANNER CREST, LAUREL STAT & TREASURE/XP CARDS
+   (Derived from Defeat & Landing Supercell-Royal Reference — Whole Game)
+   ============================================================================ */
+
+.royal-plaque-shell {
+  position: relative;
+  width: 100%;
+  padding: 3.5px;
+  border-radius: 22px;
+  background: linear-gradient(
+    180deg,
+    #fff5b8 0%,
+    #f2ba3d 14%,
+    #9e5e0b 44%,
+    #f3c14a 74%,
+    #7f4b08 100%
+  );
+  box-shadow:
+    0 22px 54px rgba(2, 8, 22, 0.86),
+    0 0 40px rgba(242, 180, 56, 0.2),
+    0 5px 0 #573307;
+}
+
+.royal-plaque-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18.5px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 134, 238, 0.22) 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(30, 82, 168, 0.2) 0%, transparent 50%),
+    linear-gradient(180deg, #162d57 0%, #0d1d3c 44%, #071226 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 206, 0.42),
+    inset 0 0 0 1.5px rgba(235, 186, 82, 0.34),
+    inset 0 -20px 38px rgba(3, 8, 20, 0.72);
+  color: var(--royal-ink-bright);
+}
+
+/* Sculpted 3D Corner Gold Brackets */
+.royal-plaque-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 6;
+  border-color: #fff3b0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+}
+
+.royal-plaque-corner.is-tl {
+  top: -2px;
+  left: -2px;
+  border-top: 4px solid #ffef9f;
+  border-left: 4px solid #f0b536;
+  border-top-left-radius: 14px;
+}
+.royal-plaque-corner.is-tr {
+  top: -2px;
+  right: -2px;
+  border-top: 4px solid #ffef9f;
+  border-right: 4px solid #f0b536;
+  border-top-right-radius: 14px;
+}
+.royal-plaque-corner.is-bl {
+  bottom: -2px;
+  left: -2px;
+  border-bottom: 4px solid #d4901e;
+  border-left: 4px solid #f0b536;
+  border-bottom-left-radius: 14px;
+}
+.royal-plaque-corner.is-br {
+  bottom: -2px;
+  right: -2px;
+  border-bottom: 4px solid #d4901e;
+  border-right: 4px solid #f0b536;
+  border-bottom-right-radius: 14px;
+}
+
+/* Overlapping Sculpted Velvet Ribbon + Battlement Crest Header */
+.royal-crest-banner-wrap {
+  position: relative;
+  z-index: 15;
+  margin: -50px auto -10px;
+  width: min(372px, 95%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.royal-crest-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 66%;
+  transform: translateY(-50%);
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.royal-crest-title.is-short {
+  font-size: clamp(24px, 6vw, 31px);
+}
+
+.royal-crest-title.is-long {
+  font-size: clamp(17px, 4vw, 22px);
+}
+
+.royal-crest-title.is-defeat {
+  color: #fff8de;
+  text-shadow:
+    0 2px 0 #4d0808,
+    0 4px 10px rgba(24, 3, 3, 0.92),
+    0 0 14px rgba(255, 226, 152, 0.35);
+}
+
+.royal-crest-title.is-victory {
+  color: #fff6cc;
+  text-shadow:
+    0 2px 0 #0a245c,
+    0 4px 10px rgba(4, 12, 34, 0.95),
+    0 0 16px rgba(255, 220, 96, 0.55);
+}
+
+.royal-crest-title.is-draw {
+  color: #eef6ff;
+  text-shadow:
+    0 2px 0 #162336,
+    0 4px 10px rgba(4, 10, 22, 0.92);
+}
+
+/* Laurel-Framed Glowing Stat Plaque (Defeat/Victory Ledger & Career Stats) */
+.royal-stat-plaque {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 12px 10px;
+  border: 1.5px solid rgba(235, 186, 78, 0.72);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(72, 162, 255, 0.22) 0%, transparent 62%),
+    linear-gradient(180deg, #102447 0%, #09162e 58%, #061022 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 208, 0.32),
+    inset 0 -4px 12px rgba(2, 7, 18, 0.65),
+    0 4px 14px rgba(2, 8, 22, 0.55);
+}
+
+.royal-stat-plaque::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 236, 168, 0.85), transparent);
+  pointer-events: none;
+}
+
+.royal-stat-plaque.is-sapphire {
+  border-color: #62ceff;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(62, 186, 255, 0.36) 0%, transparent 64%),
+    linear-gradient(180deg, #113063 0%, #0a1f45 58%, #06132d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(196, 242, 255, 0.52),
+    0 0 18px rgba(42, 160, 255, 0.28),
+    0 4px 14px rgba(2, 8, 22, 0.55);
+}
+
+.royal-stat-plaque.is-sapphire::before {
+  background: linear-gradient(90deg, transparent, rgba(146, 234, 255, 0.98), transparent);
+}
+
+/* Radiant Gold Treasure Card (Gold Plundered / Gem Vault Best Value / Weekly Banner) */
+.royal-card-gold {
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid #f7ca57;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 22% 35%, rgba(255, 204, 72, 0.32) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 240, 174, 0.22) 0%, transparent 50%),
+    linear-gradient(180deg, #2d210f 0%, #181410 56%, #0d1220 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 250, 220, 0.72),
+    inset 0 0 0 1.5px rgba(240, 178, 42, 0.35),
+    0 0 24px rgba(246, 182, 46, 0.28),
+    0 6px 18px rgba(3, 9, 22, 0.65);
+}
+
+.royal-card-gold::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent, #fff7c8 50%, transparent);
+  pointer-events: none;
+}
+
+/* Radiant Electric Sapphire Card (Battle Pass XP / Daily Decrees / Featured Info) */
+.royal-card-sapphire {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #5ac8ff;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 184, 255, 0.36) 0%, transparent 58%),
+    linear-gradient(180deg, #123368 0%, #0b2046 54%, #07142e 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(210, 245, 255, 0.62),
+    inset 0 0 0 1.5px rgba(72, 182, 255, 0.3),
+    0 0 24px rgba(42, 160, 255, 0.32),
+    0 6px 18px rgba(3, 9, 22, 0.65);
+}
+
+.royal-card-sapphire::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent, #b8f2ff 50%, transparent);
+  pointer-events: none;
+}
+
+/* Sleek Breakdown Pill Badge (Match: +75 | Damage: +10 | Reactions: +30) */
+.royal-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid rgba(235, 186, 82, 0.62);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1b2a44 0%, #0d182d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 206, 0.25),
+    0 2px 6px rgba(2, 8, 20, 0.55);
+  color: #f4f8ff;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.royal-chip-pill.is-sapphire {
+  border-color: rgba(110, 210, 255, 0.58);
+  background: linear-gradient(180deg, #122d58 0%, #0a1b39 100%);
+}
+
+/* Radiant Cyan -> Gold Battle Pass XP Track */
+.royal-xp-bar-track {
+  position: relative;
+  height: 12px;
+  width: 100%;
+  overflow: hidden;
+  border: 1.5px solid #5ac8ff;
+  border-radius: 999px;
+  background: #051126;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.78);
+}
+
+.royal-xp-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1eb8ff 0%, #52f0ff 42%, #ffe374 82%, #ffb024 100%);
+  box-shadow: 0 0 12px rgba(96, 224, 255, 0.72);
+  transition: width 320ms ease;
+}
+
+.royal-xp-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 1px 4px auto 4px;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent);
+}
+
+@media (max-width: 640px) {
+  .royal-crest-banner-wrap {
+    margin: -50px auto -10px;
+    width: min(330px, 94%);
   }
 }

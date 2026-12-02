@@ -29,6 +29,8 @@ import type {
 } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
 import { getPlatformClient } from '../platform/platformClient';
+import gemChestArt from '../assets/art/royal-gem-chest.webp';
+import { RoyalTreasureChestGraphic } from './RoyalOrnament';
 
 export interface StoreViewProps {
   profileStore: ProfileStore;
@@ -467,16 +469,22 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
       {activeTab === 'gems' ? (
         <main className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-6">
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
-            <div className="royal-navy-panel flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <Gem className="h-5 w-5 text-[#8ee2ff]" />
-                  <h2 className="royal-title text-base uppercase">Royal Gem Vault &amp; Bundles</h2>
+            <div className="royal-card-sapphire flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="flex items-center gap-3.5">
+                <RoyalTreasureChestGraphic
+                  imageUrl={gemChestArt}
+                  className="h-14 w-16 shrink-0"
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Gem className="h-5 w-5 text-[#78e8ff]" />
+                    <h2 className="royal-title text-base uppercase">Royal Gem Vault &amp; Bundles</h2>
+                  </div>
+                  <p className="mt-1 text-xs text-[#d6e8f8]">
+                    Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium
+                    Battle Pass. Powered by safe sandbox Mock Checkout — zero real charges.
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-[#e3d7b8]">
-                  Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium
-                  Battle Pass. Powered by safe sandbox Mock Checkout — zero real charges.
-                </p>
               </div>
               <span className="royal-seal-green">Sandbox Demo Mode</span>
             </div>
@@ -489,16 +497,14 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                   <div
                     key={bundle.id}
                     data-testid={`gem-bundle-${bundle.id}`}
-                    className={`royal-parchment relative flex flex-col justify-between p-4 transition hover:-translate-y-0.5 ${
-                      isBest ? 'ring-2 ring-[#e5b342]' : ''
-                    }`}
+                    className={`${isBest ? 'royal-card-gold' : 'royal-card-sapphire'} relative flex flex-col justify-between p-4 transition hover:-translate-y-0.5`}
                   >
                     {bundle.badge && (
                       <span
-                        className={`absolute -top-2.5 right-3 rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                        className={`absolute right-2.5 top-2.5 z-10 rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md ${
                           isBest
-                            ? 'border-[#fff2b5] bg-[#d99518] text-[#261403]'
-                            : 'border-[#f5d07a] bg-[#14558a] text-[#fff6d6]'
+                            ? 'border-[#fff2b5] bg-gradient-to-b from-[#ffe276] to-[#d98d12] text-[#261403]'
+                            : 'border-[#82e2ff] bg-gradient-to-b from-[#2590fa] to-[#0f4ca8] text-[#ffffff]'
                         }`}
                       >
                         {bundle.badge}
@@ -506,13 +512,10 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                     )}
 
                     <div className="flex flex-col items-center text-center">
-                      <div className="royal-parchment-inset mt-2 flex h-20 w-20 items-center justify-center rounded-xl">
-                        {gemsIconUrl ? (
-                          <img src={gemsIconUrl} alt={bundle.name} className="h-12 w-12 object-contain" />
-                        ) : (
-                          <Gem className="h-10 w-10 text-[#1572ab]" />
-                        )}
-                      </div>
+                      <RoyalTreasureChestGraphic
+                        imageUrl={gemChestArt}
+                        className="mt-5 h-22 w-24"
+                      />
 
                       <h3 className="mt-3 font-royal text-sm font-black uppercase text-[#ffe694]">
                         {bundle.name}
@@ -812,10 +815,15 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
       {checkoutSession && (
         <div
           data-testid="mock-checkout-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#091c34]/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061124]/82 p-4 backdrop-blur-sm"
         >
-          <div className="royal-parchment w-full max-w-md overflow-hidden">
-            <div className="flex items-center justify-between border-b-2 border-[#e2b55a] bg-[#102d50] px-5 py-4 text-[#fff4d2]">
+          <div className="royal-plaque-shell max-w-md">
+            <span className="royal-plaque-corner is-tl" aria-hidden="true" />
+            <span className="royal-plaque-corner is-tr" aria-hidden="true" />
+            <span className="royal-plaque-corner is-bl" aria-hidden="true" />
+            <span className="royal-plaque-corner is-br" aria-hidden="true" />
+            <div className="royal-plaque-body overflow-hidden">
+            <div className="flex items-center justify-between border-b-2 border-[#e7b546]/70 bg-gradient-to-b from-[#1a3463] to-[#0d1f3f] px-5 py-4 text-[#fff4d2]">
               <div className="flex items-center gap-2">
                 <CreditCard className="h-5 w-5 text-[#ffe187]" />
                 <div>
@@ -975,6 +983,7 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                   </>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>

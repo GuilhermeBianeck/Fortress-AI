@@ -166,9 +166,22 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     await page.waitForTimeout(250);
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-postmatch.png') });
 
-    // 6. Boss Raid Phase 2 Showcase
-    await page.getByTestId('postmatch-menu-btn').click();
+    // 6. Boss Raid Phase 2 Showcase + Quests & Gem Vault visual captures
+    await page.getByTestId('postmatch-quests-btn').click();
+    await expect(page.getByTestId('quests-view')).toBeVisible();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-quests.png') });
+    await page.getByTestId('quests-back-btn').click();
     await expect(page.getByTestId('main-menu')).toBeVisible();
+
+    await page.getByTestId('menu-store-btn').click();
+    await expect(page.getByTestId('store-view')).toBeVisible();
+    await page.getByTestId('store-tab-gems').click();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-gem-vault.png') });
+    await page.getByTestId('store-back-btn').click();
+    await expect(page.getByTestId('main-menu')).toBeVisible();
+
     await page.getByTestId('menu-boss-raid-btn').click();
     await expect(page.getByTestId('battle-scene')).toBeVisible();
     await waitForFrames(page, 18);
@@ -377,6 +390,23 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     expect(landscapeMetrics.clearPlayfieldH).toBeGreaterThan(175);
     expect(landscapeMetrics.fireH).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-mobile-landscape.png') });
+
+    // Mobile Portrait Defeat Screen visual & zero-overflow verification (390x844)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      (
+        window as unknown as { __FORTRESS_DEBUG__?: { forcePlayerDefeat: () => void } }
+      ).__FORTRESS_DEBUG__?.forcePlayerDefeat();
+    });
+    await expect(page.getByTestId('postmatch-modal')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId('postmatch-headline')).toContainText('DEFEAT');
+    await page.waitForTimeout(300);
+    const defeatOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(defeatOverflow).toBeLessThanOrEqual(2);
+    await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-defeat-mobile.png') });
 
     await mobileCtx.close();
   });

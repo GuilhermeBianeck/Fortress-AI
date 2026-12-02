@@ -21,6 +21,8 @@ import { getAudioEngine } from '@audio/index';
 import type { ProfileStore, QuestMetric, QuestWithProgress } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { royalMenu } from '@sprites/royalMenu';
+import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
+import { RoyalTreasureChestGraphic, RoyalXpShieldCrest } from './RoyalOrnament';
 
 export interface QuestsViewProps {
   profileStore: ProfileStore;
@@ -216,11 +218,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
         {/* Reward Chips + Claim CTA */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e0ae46]/30 pt-2.5">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded border border-[#f5c249]/75 bg-[#3d2807] px-2 py-1 font-mono text-xs font-black text-[#ffe692]">
+            <span className="royal-chip-pill font-mono text-xs text-[#ffe692]">
               {goldIconUrl && <img src={goldIconUrl} alt="Gold" className="h-4 w-4" />}
               +{quest.rewardGold.toLocaleString()} Gold
             </span>
-            <span className="inline-flex items-center gap-1 rounded border border-[#49b4ff]/75 bg-[#0c315c] px-2 py-1 font-mono text-xs font-black text-[#9be4ff]">
+            <span className="royal-chip-pill is-sapphire font-mono text-xs text-[#8ce8ff]">
               {bpBadgeUrl ? (
                 <img src={bpBadgeUrl} alt="BP XP" className="h-4 w-4" />
               ) : (
@@ -368,12 +370,20 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Daily Quests */}
           <section className="flex flex-col gap-3">
-            <div className="royal-navy-panel flex items-center justify-between px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-[#9ae2ff]" />
-                <h2 className="royal-title text-sm uppercase">Daily Decrees</h2>
+            <div className="royal-card-sapphire flex items-center justify-between px-4 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <RoyalXpShieldCrest className="h-8 w-8 shrink-0" />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[#8ce8ff]" />
+                    <h2 className="royal-title text-sm uppercase">Daily Decrees</h2>
+                  </div>
+                  <p className="text-[10px] font-semibold text-[#b8ddf7]">
+                    Fast tactical milestones for daily Gold &amp; BP XP
+                  </p>
+                </div>
               </div>
-              <span className="font-mono text-xs font-extrabold text-[#9ae2ff]">
+              <span className="royal-chip-pill is-sapphire font-mono text-xs font-extrabold text-[#8ce8ff]">
                 {dailyQuests.filter((q) => q.completed).length}/{dailyQuests.length} Done
               </span>
             </div>
@@ -382,12 +392,20 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
 
           {/* Weekly Quests */}
           <section className="flex flex-col gap-3">
-            <div className="royal-navy-panel flex items-center justify-between px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <Trophy className="h-4 w-4 text-[#ffe187]" />
-                <h2 className="royal-title text-sm uppercase">Weekly Campaigns</h2>
+            <div className="royal-card-gold flex items-center justify-between px-4 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <RoyalTreasureChestGraphic imageUrl={treasureChestArt} className="h-9 w-11 shrink-0" />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <Trophy className="h-3.5 w-3.5 text-[#ffe187]" />
+                    <h2 className="royal-title text-sm uppercase">Weekly Campaigns</h2>
+                  </div>
+                  <p className="text-[10px] font-semibold text-[#e6d2a4]">
+                    Grand siege bounties &amp; massive season progression
+                  </p>
+                </div>
               </div>
-              <span className="font-mono text-xs font-extrabold text-[#ffe187]">
+              <span className="royal-chip-pill font-mono text-xs font-extrabold text-[#ffe48c]">
                 {weeklyQuests.filter((q) => q.completed).length}/{weeklyQuests.length} Done
               </span>
             </div>

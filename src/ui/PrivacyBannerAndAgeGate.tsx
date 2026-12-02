@@ -233,7 +233,12 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
       aria-label="Age Verification"
       data-testid="age-gate-modal"
     >
-      <form onSubmit={handleConfirm} className="royal-parchment w-full max-w-md overflow-hidden">
+      <div className="royal-plaque-shell max-w-md">
+        <span className="royal-plaque-corner is-tl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-tr" aria-hidden="true" />
+        <span className="royal-plaque-corner is-bl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-br" aria-hidden="true" />
+        <form onSubmit={handleConfirm} className="royal-plaque-body w-full overflow-hidden">
         <div className="flex items-center gap-2.5 border-b-2 border-[#c6933d] bg-gradient-to-b from-[#173f68] to-[#0e2a4a] px-4 py-3 text-[#fff3cd]">
           <Calendar className="h-5 w-5 text-[#ffd977]" />
           <h2 className="font-royal text-base font-black text-[#ffe8a3]">
@@ -314,7 +319,8 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
             </button>
           </div>
         </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 };

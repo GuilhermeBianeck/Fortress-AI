@@ -54,6 +54,7 @@ declare global {
       executeCommand: (cmd: GameCommand) => void;
       forceBossPhase2: () => void;
       forcePlayerWin: () => void;
+      forcePlayerDefeat: () => void;
     };
   }
 }
@@ -383,6 +384,22 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }
           engine.state.stats.damageDealt['player_1'] =
             (engine.state.stats.damageDealt['player_1'] ?? 0) + 1200;
+          engine.state.phase = 'resolving';
+          engine.stepTick();
+          setHudState(structuredClone(engine.state));
+        },
+        forcePlayerDefeat: () => {
+          for (const u of engine.state.units) {
+            if (u.team === playerTeam) {
+              u.hp = 0;
+              u.alive = false;
+              u.koReason = 'damage';
+            }
+          }
+          engine.state.stats.damageDealt['player_1'] =
+            (engine.state.stats.damageDealt['player_1'] ?? 0) + 185;
+          engine.state.stats.elementalReactions['player_1'] =
+            (engine.state.stats.elementalReactions['player_1'] ?? 0) + 1;
           engine.state.phase = 'resolving';
           engine.stepTick();
           setHudState(structuredClone(engine.state));

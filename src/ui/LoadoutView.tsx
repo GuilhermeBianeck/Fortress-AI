@@ -113,9 +113,16 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
             })}
           </div>
 
-          <div className="royal-parchment-inset mt-3 p-3 text-xs text-[#d6e6f8]">
-            <span className="font-royal font-black text-[#ffe48c]">{selectedWeapon.name}:</span>{' '}
-            {selectedWeapon.description}
+          <div className="royal-card-sapphire mt-3 flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-[#dbe9f8]">
+            <div>
+              <span className="font-royal font-black text-[#ffe48c]">{selectedWeapon.name}:</span>{' '}
+              {selectedWeapon.description}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="royal-chip-pill is-sapphire font-mono">DMG {selectedWeapon.baseDamage}</span>
+              <span className="royal-chip-pill is-sapphire font-mono">CRV {selectedWeapon.carveRadius}</span>
+              <span className="royal-chip-pill is-sapphire font-mono">DLY {selectedWeapon.turnDelay}</span>
+            </div>
           </div>
         </section>
 

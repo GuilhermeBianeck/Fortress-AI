@@ -24,6 +24,7 @@ import type {
 import { battleArt } from '@sprites/battleArt';
 import { getPlatformClient } from '../platform/platformClient';
 import { NeutralAgeGateModal } from './PrivacyBannerAndAgeGate';
+import { RoyalLaurelWreath } from './RoyalOrnament';
 
 export type AccountTab = 'account' | 'stats' | 'fairplay' | 'privacy';
 
@@ -624,30 +625,71 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
         {tab === 'stats' && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                ['Rank & MMR', `${career?.rankTier ?? 'Recruit Squire'} (${career?.mmr ?? 1000})`],
-                ['Win Rate', `${career?.winRatePct ?? 0}% (${career?.wins ?? 0}W / ${career?.losses ?? 0}L)`],
-                ['Shot Accuracy', `${career?.accuracyPct ?? 0}% (${career?.shotsHit ?? 0}/${career?.shotsFired ?? 0})`],
-                ['Total Damage', `${(career?.totalDamage ?? 0).toLocaleString()} (Avg ${career?.avgDamagePerMatch ?? 0})`],
-                ['Pitfall KOs', String(career?.pitfallKills ?? 0)],
-                ['High-Angle Hits', String(career?.highAngleHits ?? 0)],
-                ['Elemental Combos', String(career?.elementalReactions ?? 0)],
-                ['Boss Clears / Best Streak', `${career?.bossClears ?? 0} / ${career?.bestStreak ?? 0}`],
-              ].map(([label, val]) => (
-                <div key={label} className="royal-parchment p-3 text-center">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9db8d6]">
+              {(
+                [
+                  [
+                    'Rank & MMR',
+                    `${career?.rankTier ?? 'Recruit Squire'} (${career?.mmr ?? 1000})`,
+                    'is-sapphire',
+                    'text-[#72e6ff]',
+                  ],
+                  [
+                    'Win Rate',
+                    `${career?.winRatePct ?? 0}% (${career?.wins ?? 0}W / ${career?.losses ?? 0}L)`,
+                    '',
+                    'text-[#5cf2a4]',
+                  ],
+                  [
+                    'Shot Accuracy',
+                    `${career?.accuracyPct ?? 0}% (${career?.shotsHit ?? 0}/${career?.shotsFired ?? 0})`,
+                    'is-sapphire',
+                    'text-[#7ee3ff]',
+                  ],
+                  [
+                    'Total Damage',
+                    `${(career?.totalDamage ?? 0).toLocaleString()} (Avg ${career?.avgDamagePerMatch ?? 0})`,
+                    '',
+                    'text-[#ff9b8f]',
+                  ],
+                  ['Pitfall KOs', String(career?.pitfallKills ?? 0), '', 'text-[#e5a8ff]'],
+                  ['High-Angle Hits', String(career?.highAngleHits ?? 0), 'is-sapphire', 'text-[#64e8ff]'],
+                  ['Elemental Combos', String(career?.elementalReactions ?? 0), '', 'text-[#ffd369]'],
+                  [
+                    'Boss Clears / Streak',
+                    `${career?.bossClears ?? 0} / ${career?.bestStreak ?? 0}`,
+                    '',
+                    'text-[#ffe694]',
+                  ],
+                ] as const
+              ).map(([label, val, variantClass, valColor]) => (
+                <div key={label} className={`royal-stat-plaque ${variantClass} !py-3.5 text-center`}>
+                  <RoyalLaurelWreath
+                    side="left"
+                    className={`absolute left-1.5 top-1/2 h-11 w-6 -translate-y-1/2 ${
+                      variantClass ? 'text-[#3ca6f5]/40' : 'text-[#4e6a99]/35'
+                    }`}
+                  />
+                  <RoyalLaurelWreath
+                    side="right"
+                    className={`absolute right-1.5 top-1/2 h-11 w-6 -translate-y-1/2 ${
+                      variantClass ? 'text-[#3ca6f5]/40' : 'text-[#4e6a99]/35'
+                    }`}
+                  />
+                  <div className="relative z-10 text-[10px] font-extrabold uppercase tracking-wider text-[#b7d1ee]">
                     {label}
                   </div>
-                  <div className="mt-1 font-royal text-sm font-black text-[#ffe694]">{val}</div>
+                  <div className={`relative z-10 mt-1 font-royal text-sm font-black ${valColor}`}>
+                    {val}
+                  </div>
                 </div>
               ))}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
               {/* Recent Match History */}
-              <div className="royal-parchment space-y-2 p-4 text-xs">
-                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ffe694]">
-                  <Award className="h-4 w-4 text-[#ffd262]" />
+              <div className="royal-card-sapphire space-y-2.5 p-4 text-xs">
+                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#8ce8ff]">
+                  <Award className="h-4 w-4 text-[#72e6ff]" />
                   Recent Match History ({matches.length})
                 </h3>
                 {matches.length === 0 ? (
@@ -684,7 +726,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
               </div>
 
               {/* Global MMR Leaderboard */}
-              <div className="royal-parchment space-y-2 p-4 text-xs">
+              <div className="royal-card-gold space-y-2.5 p-4 text-xs">
                 <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ffe694]">
                   <Trophy className="h-4 w-4 text-[#ffd262]" />
                   Global Royal Leaderboard

@@ -34,7 +34,12 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
       aria-label="Legal Policies and Trust Center"
       data-testid="legal-center-modal"
     >
-      <div className="royal-parchment flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden">
+      <div className="royal-plaque-shell max-w-3xl">
+        <span className="royal-plaque-corner is-tl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-tr" aria-hidden="true" />
+        <span className="royal-plaque-corner is-bl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-br" aria-hidden="true" />
+        <div className="royal-plaque-body flex max-h-[88dvh] w-full flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#c6933d] bg-gradient-to-b from-[#173f68] to-[#0e2a4a] px-4 py-3 text-[#fff3cd]">
           <div className="flex items-center gap-2.5">
@@ -143,6 +148,7 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
               Close
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -275,7 +275,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </section>
 
             {/* Join Room by Code */}
-            <section className="royal-parchment flex flex-col justify-between gap-4 p-5 lg:col-span-5">
+            <section className="royal-card-sapphire flex flex-col justify-between gap-4 p-5 lg:col-span-5">
               <div>
                 <h2 className="font-royal text-base font-black uppercase text-[#5cf2a4]">
                   Join Existing Room

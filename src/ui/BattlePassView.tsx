@@ -17,6 +17,7 @@ import type { BattlePassRewardItem, BattlePassTrack, ProfileStore } from '@econo
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { royalMenu } from '@sprites/royalMenu';
 import type { RarityTier } from '@shared/types';
+import { RoyalXpShieldCrest } from './RoyalOrnament';
 
 export interface BattlePassViewProps {
   profileStore: ProfileStore;
@@ -226,72 +227,75 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
         </div>
       </header>
 
-      {/* Progress Strip */}
-      <section className="royal-subbar flex shrink-0 flex-wrap items-center justify-between gap-4 px-4 py-3 lg:px-6">
-        <div className="flex min-w-[240px] flex-1 items-center gap-4">
-          <div
-            data-testid="bp-current-tier"
-            className="royal-navy-panel flex h-12 min-w-[88px] flex-col items-center justify-center px-3"
-          >
-            <span className="text-[9px] font-bold uppercase tracking-widest text-[#f3d48c]">
-              Tier
-            </span>
-            <span className="font-mono text-lg font-black leading-none text-[#fff4d2]">
-              {bp.currentTier}
-              <span className="text-xs font-bold text-[#9fc3eb]">/{bp.maxTier}</span>
-            </span>
-          </div>
-
-          <div className="flex-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-royal font-black uppercase text-[#ffe694]">
-                {isMaxTier ? 'Maximum Season Tier Reached!' : `Progress to Tier ${bp.currentTier + 1}`}
-              </span>
-              <span data-testid="bp-xp-label" className="font-mono font-black text-[#72e6ff]">
-                {bp.xp.toLocaleString()} / {bp.nextTierXp.toLocaleString()} XP
-              </span>
-            </div>
-            <div className="mt-1.5 h-3 w-full overflow-hidden rounded-full border-2 border-[#e4b144] bg-[#061226]">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#2ba2e8] via-[#ffd259] to-[#f59e0b] transition-all duration-300"
-                style={{ width: `${Math.max(0, Math.min(100, progressPct))}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {snapshot.claimableBattlePassCount > 0 && (
-            <button
-              type="button"
-              data-testid="claim-all-bp-btn"
-              onClick={handleClaimAll}
-              className="royal-btn-emerald text-xs uppercase"
-            >
-              <Gift className="h-4 w-4" />
-              <span>Claim All ({snapshot.claimableBattlePassCount})</span>
-            </button>
-          )}
-
-          {bp.premiumUnlocked ? (
+      {/* Radiant Sapphire Progress Strip (matching Defeat XP plaque!) */}
+      <section className="relative z-10 shrink-0 px-4 pt-3 lg:px-6">
+        <div className="royal-card-sapphire flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+          <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
+            <RoyalXpShieldCrest className="h-12 w-12 shrink-0" />
             <div
-              data-testid="premium-bp-active-badge"
-              className="royal-navy-panel inline-flex items-center gap-2 px-4 py-2 text-xs font-black uppercase text-[#ffe492]"
+              data-testid="bp-current-tier"
+              className="flex h-12 min-w-[84px] flex-col items-center justify-center rounded-xl border-2 border-[#f2be46] bg-gradient-to-b from-[#2b2416] to-[#121622] px-3 shadow-md"
             >
-              <Crown className="h-4 w-4 text-[#ffd269]" />
-              <span>Premium Pass Active</span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-[#f3d48c]">
+                Tier
+              </span>
+              <span className="font-mono text-lg font-black leading-none text-[#ffe694]">
+                {bp.currentTier}
+                <span className="text-xs font-bold text-[#9fc3eb]">/{bp.maxTier}</span>
+              </span>
             </div>
-          ) : (
-            <button
-              type="button"
-              data-testid="unlock-premium-bp-btn"
-              onClick={handleUnlockPremium}
-              className="royal-btn-gold text-xs uppercase"
-            >
-              <Crown className="h-4 w-4" />
-              <span>Unlock Premium ({bp.premiumPriceGems} Gems)</span>
-            </button>
-          )}
+
+            <div className="flex-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-royal font-black uppercase text-[#ffe694]">
+                  {isMaxTier ? 'Maximum Season Tier Reached!' : `Progress to Tier ${bp.currentTier + 1}`}
+                </span>
+                <span data-testid="bp-xp-label" className="font-mono font-black text-[#78e8ff]">
+                  {bp.xp.toLocaleString()} / {bp.nextTierXp.toLocaleString()} XP
+                </span>
+              </div>
+              <div className="royal-xp-bar-track mt-1.5">
+                <div
+                  className="royal-xp-bar-fill"
+                  style={{ width: `${Math.max(4, Math.min(100, progressPct))}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {snapshot.claimableBattlePassCount > 0 && (
+              <button
+                type="button"
+                data-testid="claim-all-bp-btn"
+                onClick={handleClaimAll}
+                className="royal-btn-emerald text-xs uppercase"
+              >
+                <Gift className="h-4 w-4" />
+                <span>Claim All ({snapshot.claimableBattlePassCount})</span>
+              </button>
+            )}
+
+            {bp.premiumUnlocked ? (
+              <div
+                data-testid="premium-bp-active-badge"
+                className="royal-card-gold inline-flex items-center gap-2 px-4 py-2 text-xs font-black uppercase text-[#ffe492]"
+              >
+                <Crown className="h-4 w-4 text-[#ffd269]" />
+                <span>Premium Pass Active</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                data-testid="unlock-premium-bp-btn"
+                onClick={handleUnlockPremium}
+                className="royal-btn-gold text-xs uppercase"
+              >
+                <Crown className="h-4 w-4" />
+                <span>Unlock Premium ({bp.premiumPriceGems} Gems)</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
 

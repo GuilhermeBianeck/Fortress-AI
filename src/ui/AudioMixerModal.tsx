@@ -40,7 +40,12 @@ export const AudioMixerModal: React.FC<AudioMixerModalProps> = ({ open, onClose 
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#091b30]/75 p-4 backdrop-blur-sm"
       data-testid="audio-mixer-modal"
     >
-      <div className="royal-navy-panel w-full max-w-md p-6">
+      <div className="royal-plaque-shell max-w-md">
+        <span className="royal-plaque-corner is-tl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-tr" aria-hidden="true" />
+        <span className="royal-plaque-corner is-bl" aria-hidden="true" />
+        <span className="royal-plaque-corner is-br" aria-hidden="true" />
+        <div className="royal-plaque-body w-full p-6">
         <div className="mb-4 flex items-center justify-between border-b border-[#e2b55a]/45 pb-3">
           <div className="flex items-center gap-2">
             <Volume2 className="h-5 w-5 text-[#ffe187]" />
@@ -115,6 +120,7 @@ export const AudioMixerModal: React.FC<AudioMixerModalProps> = ({ open, onClose 
           >
             Done
           </button>
+        </div>
         </div>
       </div>
     </div>
