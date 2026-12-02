@@ -30,8 +30,12 @@ tests/screenshots/
 artifacts/
 .playwright-cli/
 .claude/worktrees/
+data/
 server/data/
 server/dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # Environment files (contain secrets)
 .env

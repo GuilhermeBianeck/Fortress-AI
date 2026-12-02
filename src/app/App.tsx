@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { PolicyType } from '@shared/platformTypes';
 import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
 import type { MatchInitOptions } from '@core/index';
 import { getProfileStore } from '@economy/index';
@@ -19,6 +20,10 @@ import { WardrobeView } from '@ui/WardrobeView';
 import { BattlePassView } from '@ui/BattlePassView';
 import { QuestsView } from '@ui/QuestsView';
 import { AudioMixerModal } from '@ui/AudioMixerModal';
+import { AccountAndStatsView, type AccountTab } from '@ui/AccountAndStatsView';
+import { LegalCenterModal } from '@ui/LegalCenterModal';
+import { RoyalCmpBanner } from '@ui/PrivacyBannerAndAgeGate';
+import { getPlatformClient } from '../platform/platformClient';
 import { BattleScene } from './BattleScene';
 import { MultiplayerClient } from './multiplayerClient';
 
@@ -30,10 +35,13 @@ type Screen =
   | 'wardrobe'
   | 'battlepass'
   | 'quests'
+  | 'account'
   | 'battle';
 
 export const App: React.FC = () => {
   const profileStore = useMemo(() => getProfileStore(), []);
+  const platformClient = useMemo(() => getPlatformClient(), []);
+  const platformSnap = useSyncExternalStore(platformClient.subscribe, platformClient.getSnapshot);
   const mpClientRef = useRef<MultiplayerClient | null>(null);
   if (!mpClientRef.current) {
     mpClientRef.current = new MultiplayerClient();
@@ -41,6 +49,8 @@ export const App: React.FC = () => {
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
   const [screen, setScreen] = useState<Screen>('menu');
+  const [accountTab, setAccountTab] = useState<AccountTab>('account');
+  const [legalPolicy, setLegalPolicy] = useState<PolicyType | null>(null);
   const [audioOpen, setAudioOpen] = useState(false);
   const [callsign, setCallsign] = useState<string>(() => {
     try {
@@ -83,6 +93,11 @@ export const App: React.FC = () => {
       // Ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    void platformClient.initialize(callsign);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platformClient]);
 
   useEffect(() => {
     let active = true;
@@ -341,6 +356,11 @@ export const App: React.FC = () => {
           onOpenBattlePass={() => setScreen('battlepass')}
           onOpenQuests={() => setScreen('quests')}
           onOpenAudio={() => setAudioOpen(true)}
+          onOpenAccount={(tab = 'account') => {
+            setAccountTab(tab);
+            setScreen('account');
+          }}
+          onOpenLegal={(policy) => setLegalPolicy(policy)}
         />
       )}
 
@@ -401,6 +421,15 @@ export const App: React.FC = () => {
         />
       )}
 
+      {screen === 'account' && (
+        <AccountAndStatsView
+          initialTab={accountTab}
+          onBack={() => setScreen('menu')}
+          onOpenLegal={(policy) => setLegalPolicy(policy)}
+          onCallsignSynced={handleCallsignChange}
+        />
+      )}
+
       {screen === 'battle' && activeMatchOptions && (
         <BattleScene
           key={matchKey}
@@ -431,6 +460,39 @@ export const App: React.FC = () => {
       )}
 
       <AudioMixerModal open={audioOpen} onClose={() => setAudioOpen(false)} />
+
+      {legalPolicy && (
+        <LegalCenterModal
+          initialPolicy={legalPolicy}
+          onClose={() => setLegalPolicy(null)}
+          onOpenPrivacySettings={() => {
+            setAccountTab('privacy');
+            setScreen('account');
+          }}
+        />
+      )}
+
+      {screen === 'menu' && !platformSnap.consentRecorded && !platformSnap.isChildSafeMode && (
+        <RoyalCmpBanner
+          privacyContext={platformSnap.privacyContext}
+          gpcDetected={platformSnap.gpcDetected}
+          isChildSafeMode={platformSnap.isChildSafeMode}
+          onAcceptAll={() =>
+            void platformClient.saveConsent(
+              { analytics: true, crashDiagnostics: true, doNotSellOrShare: false },
+              ['cookies', 'privacy'],
+            )
+          }
+          onRejectAll={() =>
+            void platformClient.saveConsent(
+              { analytics: false, crashDiagnostics: false, marketingEmails: false, doNotSellOrShare: true },
+              ['cookies'],
+            )
+          }
+          onSaveCustom={(prefs) => void platformClient.saveConsent(prefs, ['cookies'])}
+          onOpenLegal={(policy) => setLegalPolicy(policy)}
+        />
+      )}
     </div>
   );
 };

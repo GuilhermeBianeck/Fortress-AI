@@ -34,19 +34,27 @@ export class MultiplayerClient {
   playerId: string | null = null;
   room: RoomInfo | null = null;
   status: 'disconnected' | 'connecting' | 'connected' = 'disconnected';
-  private lastUrl = 'ws://localhost:8080';
+  private lastUrl = 'ws://localhost:3001';
   private lastName = 'Commander';
   private lastCosmetics?: CosmeticLoadout;
+  private lastTicket?: string;
 
   setCallbacks(cb: MultiplayerCallbacks): void {
     this.callbacks = cb;
   }
 
-  connect(url: string, name: string, cosmetics?: CosmeticLoadout, existingPlayerId?: string): void {
+  connect(
+    url: string,
+    name: string,
+    cosmetics?: CosmeticLoadout,
+    existingPlayerId?: string,
+    ticket?: string,
+  ): void {
     this.disconnect();
     this.lastUrl = url;
     this.lastName = name;
     this.lastCosmetics = cosmetics;
+    this.lastTicket = ticket;
     this.setStatus('connecting');
 
     try {
@@ -57,7 +65,8 @@ export class MultiplayerClient {
         this.setStatus('connected');
         this.send({
           type: 'HELLO',
-          playerId: existingPlayerId ?? this.playerId ?? undefined,
+          ticket,
+          playerId: ticket ? undefined : existingPlayerId ?? this.playerId ?? undefined,
           name,
           cosmetics,
         });
@@ -88,8 +97,14 @@ export class MultiplayerClient {
     }
   }
 
-  reconnect(): void {
-    this.connect(this.lastUrl, this.lastName, this.lastCosmetics, this.playerId ?? undefined);
+  reconnect(ticket?: string): void {
+    this.connect(
+      this.lastUrl,
+      this.lastName,
+      this.lastCosmetics,
+      this.playerId ?? undefined,
+      ticket ?? this.lastTicket,
+    );
   }
 
   disconnect(): void {

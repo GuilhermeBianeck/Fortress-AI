@@ -26,6 +26,7 @@ import { getAudioEngine } from '@audio/index';
 import type { MatchRewardBreakdown, ProfileStore } from '@economy/index';
 import { BattleHUD } from '@ui/BattleHUD';
 import { PostMatchModal } from '@ui/PostMatchModal';
+import { getPlatformClient } from '../platform/platformClient';
 import type { MultiplayerClient } from './multiplayerClient';
 
 export interface BattleSceneProps {
@@ -241,6 +242,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         reactions += engine.state.stats.elementalReactions[id] ?? 0;
         highAngles += engine.state.stats.highAngleHits[id] ?? 0;
       }
+      const matchId = `match_${engine.state.seed}_${Date.now()}`;
       const breakdown = profileStore.settleMatchRewards(
         {
           won: ev.winnerTeam === playerTeam,
@@ -251,10 +253,49 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           bossDefeated: ev.bossDefeated,
         },
         {
-          matchId: `match_${engine.state.seed}_${Date.now()}`,
+          matchId,
           applyQuestProgress: false,
         },
       );
+
+      // Sync career statistics & consent-gated gameplay telemetry for local matches
+      if (!isMultiplayer) {
+        const primaryUnit = engine.state.units.find((u) => myIds.has(u.id));
+        let shotsFired = 0;
+        let shotsHit = 0;
+        for (const id of myIds) {
+          shotsFired += engine.state.stats.shotsFired[id] ?? 0;
+          shotsHit += engine.state.stats.shotsHit[id] ?? 0;
+        }
+        const platform = getPlatformClient();
+        void platform.recordLocalMatch({
+          matchId,
+          mode: engine.state.mode,
+          mapId: engine.state.mapId,
+          seed: engine.state.seed,
+          winnerTeam: ev.winnerTeam,
+          playerTeam,
+          won: ev.winnerTeam === playerTeam,
+          turns: engine.state.turnNumber,
+          damageDealt: dmg,
+          shotsFired,
+          shotsHit,
+          pitfallKills: pitfalls,
+          elementalReactions: reactions,
+          highAngleHits: highAngles,
+          bossDefeated: ev.bossDefeated,
+          weaponId: primaryUnit?.weaponId ?? 'mortar',
+          finalStateHash: engine.getStateHash(),
+          durationSec: Math.max(1, Math.round(engine.state.tick / 60)),
+        });
+        platform.trackEvent('match_completed', 'gameplay', {
+          mode: engine.state.mode,
+          mapId: engine.state.mapId,
+          won: ev.winnerTeam === playerTeam,
+          turns: engine.state.turnNumber,
+        });
+      }
+
       setPostMatchRewards(breakdown);
       setHudState(structuredClone(engine.state));
     });
@@ -289,63 +330,65 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
     setHudState(structuredClone(engine.state));
 
-    // Expose read-only metrics + QA helper hooks on window
-    window.__FORTRESS_DEBUG__ = {
-      getMetrics: () => renderer.getMetrics(),
-      getState: () => structuredClone(engine.state),
-      getStateHash: () => engine.getStateHash(),
-      getActiveUnitScreenPos: () => {
-        const canvas = canvasRef.current;
-        const active = engine.getActiveUnit();
-        if (!canvas || !active) return null;
-        const rect = canvas.getBoundingClientRect();
-        const pos = renderer.camera.worldToScreen(active.x, active.y - 24, rect.width, rect.height);
-        return { x: rect.left + pos.x, y: rect.top + pos.y };
-      },
-      getAimPreview: () => (aimPreviewRef.current ? { ...aimPreviewRef.current } : null),
-      executeCommand: (cmd) => dispatchCommand(cmd),
-      forceBossPhase2: () => {
-        const boss = engine.state.units.find((u) => u.isBoss);
-        if (boss && boss.alive) {
-          if (boss.armorPlates) {
-            for (const p of boss.armorPlates) {
-              p.hp = 0;
-              p.destroyed = true;
+    // Expose QA hooks ONLY in local dev or explicit E2E test builds — NEVER in production bundles!
+    if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true') {
+      window.__FORTRESS_DEBUG__ = {
+        getMetrics: () => renderer.getMetrics(),
+        getState: () => structuredClone(engine.state),
+        getStateHash: () => engine.getStateHash(),
+        getActiveUnitScreenPos: () => {
+          const canvas = canvasRef.current;
+          const active = engine.getActiveUnit();
+          if (!canvas || !active) return null;
+          const rect = canvas.getBoundingClientRect();
+          const pos = renderer.camera.worldToScreen(active.x, active.y - 24, rect.width, rect.height);
+          return { x: rect.left + pos.x, y: rect.top + pos.y };
+        },
+        getAimPreview: () => (aimPreviewRef.current ? { ...aimPreviewRef.current } : null),
+        executeCommand: (cmd) => dispatchCommand(cmd),
+        forceBossPhase2: () => {
+          const boss = engine.state.units.find((u) => u.isBoss);
+          if (boss && boss.alive) {
+            if (boss.armorPlates) {
+              for (const p of boss.armorPlates) {
+                p.hp = 0;
+                p.destroyed = true;
+              }
+            }
+            boss.hp = Math.round(boss.maxHp * 0.45);
+            boss.bossPhase = 2;
+            const player = engine.state.units.find((u) => u.team === 'alpha' && u.alive);
+            boss.telegraph = {
+              kind: 'meteor_barrage',
+              targetX: player?.x ?? 380,
+              targetY: player?.y ?? 460,
+              radius: 82,
+              triggersOnTurn: engine.state.turnNumber + 1,
+            };
+            engine.events.emit('BOSS_PHASE_CHANGED', {
+              bossId: boss.id,
+              phase: 2,
+              hp: boss.hp,
+            });
+            setHudState(structuredClone(engine.state));
+          }
+        },
+        forcePlayerWin: () => {
+          for (const u of engine.state.units) {
+            if (u.team !== playerTeam) {
+              u.hp = 0;
+              u.alive = false;
+              u.koReason = 'damage';
             }
           }
-          boss.hp = Math.round(boss.maxHp * 0.45);
-          boss.bossPhase = 2;
-          const player = engine.state.units.find((u) => u.team === 'alpha' && u.alive);
-          boss.telegraph = {
-            kind: 'meteor_barrage',
-            targetX: player?.x ?? 380,
-            targetY: player?.y ?? 460,
-            radius: 82,
-            triggersOnTurn: engine.state.turnNumber + 1,
-          };
-          engine.events.emit('BOSS_PHASE_CHANGED', {
-            bossId: boss.id,
-            phase: 2,
-            hp: boss.hp,
-          });
+          engine.state.stats.damageDealt['player_1'] =
+            (engine.state.stats.damageDealt['player_1'] ?? 0) + 1200;
+          engine.state.phase = 'resolving';
+          engine.stepTick();
           setHudState(structuredClone(engine.state));
-        }
-      },
-      forcePlayerWin: () => {
-        for (const u of engine.state.units) {
-          if (u.team !== playerTeam) {
-            u.hp = 0;
-            u.alive = false;
-            u.koReason = 'damage';
-          }
-        }
-        engine.state.stats.damageDealt['player_1'] =
-          (engine.state.stats.damageDealt['player_1'] ?? 0) + 1200;
-        engine.state.phase = 'resolving';
-        engine.stepTick();
-        setHudState(structuredClone(engine.state));
-      },
-    };
+        },
+      };
+    }
 
     return () => {
       delete window.__FORTRESS_DEBUG__;

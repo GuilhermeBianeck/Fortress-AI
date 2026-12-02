@@ -1,0 +1,211 @@
+// Shared platform contracts for Authentication, User Profiles, Career Statistics,
+// Anti-Cheat Standing, Legal Policies, GDPR (RGPD), and United States Compliance.
+
+import type { CosmeticLoadout, CurrencyType, MapId, MatchMode, WeaponId } from './types';
+
+export type AccountType = 'guest' | 'registered';
+export type AccountStatus = 'active' | 'suspended' | 'banned' | 'pending_deletion';
+export type AgeTier = 'unknown' | 'child_under_13' | 'teen_13_17' | 'adult';
+export type LegalJurisdiction = 'EU_EEA_UK' | 'US' | 'GLOBAL';
+export type ChatVisibilityMode = 'everyone' | 'emotes_only';
+
+export const POLICY_VERSIONS = {
+  terms: '2026-12-02',
+  privacy: '2026-12-02',
+  cookies: '2026-12-02',
+  refunds: '2026-12-02',
+  fairPlay: '2026-12-02',
+  accessibility: '2026-12-02',
+} as const;
+
+export type PolicyType = keyof typeof POLICY_VERSIONS;
+
+export interface ConsentPreferences {
+  essential: true; // Always required to run account/auth/battle
+  analytics: boolean; // Pipeline B optional behavioral telemetry
+  crashDiagnostics: boolean;
+  marketingEmails: boolean;
+  /** US CCPA/CPRA "Do Not Sell or Share" opt-out state (true = opted out) */
+  doNotSellOrShare: boolean;
+}
+
+export interface PrivacyContext {
+  jurisdiction: LegalJurisdiction;
+  countryCode: string;
+  gpcDetected: boolean;
+  requiresOptInBanner: boolean; // True in EU/EEA/UK
+  coppaAgeThreshold: number; // 13 in US
+  gdprDigitalConsentAge: number; // 13..16 depending on EU member state
+  policyVersions: typeof POLICY_VERSIONS;
+}
+
+export interface AccountProfile {
+  accountId: string;
+  accountType: AccountType;
+  status: AccountStatus;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string;
+  discriminator: string;
+  ageTier: AgeTier;
+  jurisdiction: LegalJurisdiction;
+  countryCode: string;
+  chatMode: ChatVisibilityMode;
+  leaderboardOptOut: boolean;
+  renameCooldownUntil: number | null;
+  createdAt: number;
+  deletionRequestedAt: number | null;
+  purgeAfter: number | null;
+  /** Computed COPPA / EU child-safe restriction flag */
+  isChildSafeMode: boolean;
+  consent: ConsentPreferences;
+  consentRecorded: boolean;
+  acceptedPolicies: Partial<Record<PolicyType, string>>;
+  gold: number;
+  gems: number;
+  ownedCosmeticIds: string[];
+  loadout: CosmeticLoadout;
+}
+
+export interface AuthSessionSummary {
+  sessionId: string;
+  deviceLabel: string;
+  createdAt: number;
+  expiresAt: number;
+  current: boolean;
+}
+
+export interface WeaponMasteryStat {
+  weaponId: WeaponId;
+  matches: number;
+  shotsFired: number;
+  shotsHit: number;
+  damageDealt: number;
+  pitfallKills: number;
+}
+
+export interface CareerStats {
+  matchesPlayed: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRatePct: number;
+  mmr: number;
+  peakMmr: number;
+  rankTier: string;
+  currentStreak: number;
+  bestStreak: number;
+  totalDamage: number;
+  avgDamagePerMatch: number;
+  shotsFired: number;
+  shotsHit: number;
+  accuracyPct: number;
+  highAngleHits: number;
+  pitfallKills: number;
+  elementalReactions: number;
+  bossClears: number;
+  weaponMastery: WeaponMasteryStat[];
+}
+
+export interface MatchHistoryRecord {
+  matchId: string;
+  mode: MatchMode;
+  mapId: MapId;
+  seed: number;
+  winnerTeam: string;
+  playerTeam: string;
+  won: boolean;
+  turns: number;
+  damageDealt: number;
+  pitfallKills: number;
+  elementalReactions: number;
+  highAngleHits: number;
+  finalStateHash: string;
+  durationSec: number;
+  createdAt: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  accountId: string;
+  displayName: string;
+  discriminator: string;
+  mmr: number;
+  rankTier: string;
+  wins: number;
+  matchesPlayed: number;
+  winRatePct: number;
+  skinId: string;
+}
+
+export interface AntiCheatReportSummary {
+  reportId: string;
+  matchId: string;
+  riskScore: number;
+  flags: string[];
+  status: 'flagged' | 'under_review' | 'cleared' | 'sanctioned';
+  appealStatus: 'none' | 'submitted' | 'approved' | 'denied';
+  appealText: string | null;
+  createdAt: number;
+  reviewedAt: number | null;
+}
+
+export interface FairPlayStanding {
+  accountStatus: AccountStatus;
+  standing: 'good' | 'under_review' | 'restricted' | 'banned';
+  rollingRiskScore: number;
+  reports: AntiCheatReportSummary[];
+  canSubmitAppeal: boolean;
+  blockedAccountIds: string[];
+}
+
+export interface ConsentReceiptRecord {
+  id: string;
+  policyType: string;
+  policyVersion: string;
+  accepted: boolean;
+  preferences: ConsentPreferences;
+  gpcDetected: boolean;
+  jurisdiction: LegalJurisdiction;
+  createdAt: number;
+}
+
+export interface ServerLedgerEntry {
+  id: string;
+  idempotencyKey: string;
+  currency: CurrencyType;
+  amount: number;
+  balanceAfter: number;
+  reason: string;
+  itemId: string | null;
+  createdAt: number;
+}
+
+export interface DsarExportBundle {
+  exportedAt: string;
+  schemaVersion: string;
+  regulationNotice: string;
+  account: AccountProfile;
+  careerStats: CareerStats;
+  matchHistory: MatchHistoryRecord[];
+  ledgerTransactions: ServerLedgerEntry[];
+  consentReceipts: ConsentReceiptRecord[];
+  activeSessions: AuthSessionSummary[];
+  fairPlay: FairPlayStanding;
+}
+
+export interface TelemetryEventInput {
+  name: string;
+  category: 'navigation' | 'gameplay' | 'store' | 'performance';
+  timestamp?: number;
+  properties?: Record<string, string | number | boolean>;
+}
+
+export function computeRankTier(mmr: number): string {
+  if (mmr >= 2000) return 'Grand Sovereign';
+  if (mmr >= 1700) return 'Royal Marshal';
+  if (mmr >= 1450) return 'Citadel Commander';
+  if (mmr >= 1250) return 'Iron Captain';
+  if (mmr >= 1050) return 'Artillery Knight';
+  return 'Recruit Squire';
+}

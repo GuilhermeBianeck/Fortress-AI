@@ -28,6 +28,7 @@ import type {
   StoreItem,
 } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
+import { getPlatformClient } from '../platform/platformClient';
 
 export interface StoreViewProps {
   profileStore: ProfileStore;
@@ -148,6 +149,9 @@ function mergePreviewCosmetic(
 
 export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBack }) => {
   const snapshot = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
+  const platform = getPlatformClient();
+  const pSnap = useSyncExternalStore(platform.subscribe, platform.getSnapshot);
+  const [euWaiverAccepted, setEuWaiverAccepted] = useState(false);
 
   const [activeTab, setActiveTab] = useState<StoreTab>('all');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(() => {
@@ -879,12 +883,42 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
               )}
 
               <div className="flex flex-col gap-2">
+                {pSnap.isChildSafeMode && (
+                  <div
+                    data-testid="coppa-checkout-lock"
+                    className="rounded-lg border-2 border-[#b9771d] bg-[#fef3c7] p-3 text-xs font-bold text-[#78350f]"
+                  >
+                    COPPA Parental Consent Required: Real-money Gem purchases are locked in Kid-Safe
+                    Mode (&lt;13) until a parent completes verification.
+                  </div>
+                )}
+
+                {!pSnap.isChildSafeMode && pSnap.privacyContext.jurisdiction === 'EU_EEA_UK' && (
+                  <label className="flex cursor-pointer items-start gap-2 rounded border border-[#c69a4b] bg-[#fff7de] p-2.5 text-[11px] text-[#3a2a14]">
+                    <input
+                      type="checkbox"
+                      checked={euWaiverAccepted}
+                      onChange={(e) => setEuWaiverAccepted(e.target.checked)}
+                      data-testid="eu-withdrawal-waiver-checkbox"
+                      className="mt-0.5 accent-[#14598f]"
+                    />
+                    <span>
+                      I request immediate delivery of digital Gems and acknowledge waiving the EU
+                      14-day right of withdrawal once Gems are credited.
+                    </span>
+                  </label>
+                )}
+
                 {checkoutSession.status === 'pending' ? (
                   <>
                     <button
                       type="button"
                       data-testid="checkout-confirm-btn"
-                      disabled={checkoutBusy}
+                      disabled={
+                        checkoutBusy ||
+                        pSnap.isChildSafeMode ||
+                        (pSnap.privacyContext.jurisdiction === 'EU_EEA_UK' && !euWaiverAccepted)
+                      }
                       onClick={() => void handleCheckoutAction('confirm')}
                       className="royal-btn-emerald w-full text-xs uppercase sm:text-sm"
                     >

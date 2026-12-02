@@ -13,10 +13,12 @@ import {
   Users,
   Volume2,
 } from 'lucide-react';
+import type { PolicyType } from '@shared/platformTypes';
 import type { WeaponId } from '@shared/types';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { getAudioEngine } from '@audio/index';
+import { getPlatformClient } from '../platform/platformClient';
 import { RoyalMenuStage } from '../components/CartoonMenuScene';
 
 export interface MainMenuProps {
@@ -34,6 +36,8 @@ export interface MainMenuProps {
   onOpenBattlePass: () => void;
   onOpenQuests: () => void;
   onOpenAudio: () => void;
+  onOpenAccount: (tab?: 'account' | 'stats' | 'fairplay' | 'privacy') => void;
+  onOpenLegal: (policy: PolicyType) => void;
 }
 
 type SelectedBattleMode = 'skirmish_1v1' | 'skirmish_2v2' | 'boss_raid' | 'lobby';
@@ -51,8 +55,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenBattlePass,
   onOpenQuests,
   onOpenAudio,
+  onOpenAccount,
+  onOpenLegal,
 }) => {
   const snap = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
+  const platform = getPlatformClient();
+  const pSnap = useSyncExternalStore(platform.subscribe, platform.getSnapshot);
   const [selectedMode, setSelectedMode] = useState<SelectedBattleMode>('skirmish_1v1');
   const audio = getAudioEngine();
 
@@ -136,6 +144,23 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
           <button
             type="button"
+            onClick={clickThen(() => onOpenAccount('account'))}
+            data-testid="menu-account-btn"
+            title="Account, Login, Career Stats & Privacy"
+            className="royal-wallet-pill cursor-pointer text-xs transition hover:brightness-115"
+          >
+            <User className="h-4 w-4 text-[#ffe082]" />
+            <span className="hidden max-w-[110px] truncate sm:inline">
+              {pSnap.account?.accountType === 'registered'
+                ? pSnap.account.displayName
+                : pSnap.isChildSafeMode
+                  ? 'Kid-Safe'
+                  : 'Account / Stats'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={clickThen(onOpenAudio)}
             aria-label="Audio mixer and sounds"
             title="Audio Mixer"
@@ -158,7 +183,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <input
                 id="royal-callsign"
                 type="text"
-                value={callsign}
+                value={pSnap.isChildSafeMode ? (pSnap.account?.displayName ?? 'RoyalKnight') : callsign}
+                disabled={pSnap.isChildSafeMode}
                 onChange={(e) => onCallsignChange(e.target.value)}
                 placeholder="Commander"
                 maxLength={18}
@@ -299,6 +325,63 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
       </RoyalMenuStage>
+
+      {/* Subtle Royal Trust & Compliance Footer (GDPR / US Privacy / Policies) */}
+      <footer
+        className="pointer-events-auto fixed bottom-1.5 left-1/2 z-30 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-0.5 rounded-full border border-[#d8ab50]/65 bg-[#0c2440]/88 px-3.5 py-1 text-[10px] font-bold text-[#f3e3ba] shadow-md backdrop-blur-xs"
+        data-testid="menu-legal-footer"
+      >
+        <button
+          type="button"
+          onClick={() => onOpenLegal('terms')}
+          data-testid="footer-terms-btn"
+          className="hover:text-[#ffe492] hover:underline"
+        >
+          Terms
+        </button>
+        <span aria-hidden="true" className="opacity-45">
+          •
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpenLegal('privacy')}
+          data-testid="footer-privacy-btn"
+          className="hover:text-[#ffe492] hover:underline"
+        >
+          Privacy (GDPR/US)
+        </button>
+        <span aria-hidden="true" className="opacity-45">
+          •
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpenAccount('privacy')}
+          data-testid="footer-privacy-choices-btn"
+          className="hover:text-[#ffe492] hover:underline"
+        >
+          Your Privacy Choices
+        </button>
+        <span aria-hidden="true" className="opacity-45">
+          •
+        </span>
+        <button
+          type="button"
+          onClick={() => onOpenLegal('fairPlay')}
+          className="hover:text-[#ffe492] hover:underline"
+        >
+          Fair Play
+        </button>
+        {pSnap.gpcDetected && (
+          <>
+            <span aria-hidden="true" className="opacity-45">
+              •
+            </span>
+            <span className="text-[#7ef2b6]" data-testid="footer-gpc-badge">
+              GPC Honored
+            </span>
+          </>
+        )}
+      </footer>
     </div>
   );
 };

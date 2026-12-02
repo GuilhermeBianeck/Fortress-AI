@@ -1,10 +1,10 @@
-export const MENU_AMBIENCE_URL = `${import.meta.env?.BASE_URL ?? '/'}audio/royal-menu-loop.wav?v=instrumental-2`;
-export const MENU_INTRO_URL = `${import.meta.env?.BASE_URL ?? '/'}audio/royal-menu-intro.wav`;
-export const MENU_AMBIENCE_GAIN = 0.6;
+export const MENU_AMBIENCE_URL = `${import.meta.env?.BASE_URL ?? '/'}audio/royal-menu-loop.mp3?v=royal-v3`;
+export const MENU_INTRO_URL = `${import.meta.env?.BASE_URL ?? '/'}audio/royal-menu-intro.mp3?v=royal-v3`;
+export const MENU_AMBIENCE_GAIN = 0.62;
 const FADE_IN_SECONDS = 0.35;
 const FADE_OUT_SECONDS = 0.08;
 const gestureEvents = ['pointerdown', 'touchend', 'keydown', 'click'] as const;
-const INTRO_TRANSITION_SECONDS = 0.12;
+const INTRO_TRANSITION_SECONDS = 0.35;
 
 type WelcomeState = { started: boolean; gesture: boolean };
 // Same Document across React unmounts and BFCache restores; a real page load gets a new one.
@@ -153,17 +153,22 @@ export function createMenuAmbience(environment = browserEnvironment()): MenuAmbi
 
     function introAndMusic(c: AudioContext, intro: AudioBuffer, music: AudioBuffer): AudioBuffer {
         if (welcomeBuffer) return welcomeBuffer;
-        const combined = c.createBuffer(music.numberOfChannels, intro.length + music.length, music.sampleRate);
         const overlap = Math.min(Math.round(INTRO_TRANSITION_SECONDS * music.sampleRate), intro.length, music.length);
+        const totalLength = intro.length + music.length - overlap;
+        const combined = c.createBuffer(music.numberOfChannels, totalLength, music.sampleRate);
         for (let channel = 0; channel < music.numberOfChannels; channel++) {
-            const data = combined.getChannelData(channel), loop = music.getChannelData(channel);
-            data.set(intro.getChannelData(channel));
-            data.set(loop, intro.length);
-            // The intro WAV already fades out here. Fade in the music tail, then wrap into its head.
+            const data = combined.getChannelData(channel);
+            const introData = intro.getChannelData(channel % intro.numberOfChannels);
+            const loop = music.getChannelData(channel);
+            data.set(introData.subarray(0, intro.length - overlap), 0);
             for (let i = 0; i < overlap; i++) {
-                const t = i / (overlap - 1);
-                data[intro.length - overlap + i] += loop[music.length - overlap + i] * Math.sin(t * t * (3 - 2 * t) * Math.PI / 2);
+                const t = overlap > 1 ? i / (overlap - 1) : 1;
+                const fadeOut = Math.cos(t * Math.PI * 0.5);
+                const fadeIn = Math.sin(t * Math.PI * 0.5);
+                data[intro.length - overlap + i] =
+                    introData[intro.length - overlap + i]! * fadeOut + loop[i]! * fadeIn;
             }
+            data.set(loop.subarray(overlap), intro.length);
         }
         welcomeBuffer = combined;
         return combined;
@@ -180,7 +185,8 @@ export function createMenuAmbience(environment = browserEnvironment()): MenuAmbi
             if (disposed || context !== c || token !== epoch || !wanted()) return;
             const [music, intro] = await Promise.all([load(c, tracks.music), welcome.started ? undefined : load(c, tracks.intro)]);
             if (disposed || context !== c || token !== epoch || !wanted() || c.state !== 'running') return;
-            const introSeconds = !welcome.started && intro ? intro.duration : 0;
+            const overlapSec = intro ? Math.min(INTRO_TRANSITION_SECONDS, intro.duration, music.duration) : 0;
+            const introSeconds = !welcome.started && intro ? Math.max(0, intro.duration - overlapSec) : 0;
             const decoded = introSeconds && intro ? introAndMusic(c, intro, music) : music;
             disconnectVoice();
             const source = c.createBufferSource(), gain = c.createGain();

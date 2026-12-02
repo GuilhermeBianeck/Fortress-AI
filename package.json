@@ -13,7 +13,7 @@
     "assets:generate": "tsx scripts/generate-assets.ts",
     "test": "vitest run",
     "sim:balance": "tsx simulations/balance-runner.ts",
-    "test:e2e": "playwright test",
+    "test:e2e": "VITE_ENABLE_E2E_HOOKS=true vite build && playwright test",
     "lint": "eslint ."
   },
   "dependencies": {

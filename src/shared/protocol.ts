@@ -38,7 +38,7 @@ export interface SerializedSnapshot {
 }
 
 export type ClientMessage =
-  | { type: 'HELLO'; playerId?: string; name: string; cosmetics?: CosmeticLoadout }
+  | { type: 'HELLO'; playerId?: string; ticket?: string; name: string; cosmetics?: CosmeticLoadout }
   | { type: 'CREATE_ROOM'; mode: '1v1' | '2v2'; mapId: MapId; weaponId: WeaponId }
   | { type: 'JOIN_ROOM'; roomCode: string; weaponId?: WeaponId }
   | { type: 'LEAVE_ROOM' }

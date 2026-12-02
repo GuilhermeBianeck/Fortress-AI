@@ -1,0 +1,378 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import { analyzePlayerShotsForAimbot, validateClientMessage } from '../server/antiCheat';
+import { startFortressServer, type RunningFortressServer } from '../server/index';
+
+describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audio QA', () => {
+  let server: RunningFortressServer;
+  let baseUrl: string;
+  let wsUrl: string;
+
+  beforeAll(async () => {
+    server = await startFortressServer({
+      port: 0,
+      dbPath: ':memory:',
+      turnTimerSec: 20,
+      requireWsAuth: false,
+    });
+    baseUrl = `http://127.0.0.1:${server.port}`;
+    wsUrl = `ws://127.0.0.1:${server.port}`;
+  });
+
+  afterAll(async () => {
+    await server.close();
+  });
+
+  it('verifies new mastered Royal Courtyard menu audio replaced the old 1.6s noise WAVs', () => {
+    const audioDir = path.resolve(process.cwd(), 'public/audio');
+    const introPath = path.join(audioDir, 'royal-menu-intro.mp3');
+    const loopPath = path.join(audioDir, 'royal-menu-loop.mp3');
+    expect(fs.existsSync(introPath)).toBe(true);
+    expect(fs.existsSync(loopPath)).toBe(true);
+    expect(fs.statSync(introPath).size).toBeGreaterThan(40_000);
+    expect(fs.statSync(loopPath).size).toBeGreaterThan(500_000);
+    // Old 1.6s noise WAV files must be removed
+    expect(fs.existsSync(path.join(audioDir, 'royal-menu-loop.wav'))).toBe(false);
+    expect(fs.existsSync(path.join(audioDir, 'royal-menu-intro.wav'))).toBe(false);
+  });
+
+  it('enforces full Auth lifecycle: Guest -> Registered upgrade preserving balance, Login, Sessions, and single-use WS ticket', async () => {
+    // 1. Provision Guest
+    const gRes = await fetch(`${baseUrl}/api/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'SirTester' }),
+    });
+    expect(gRes.status).toBe(201);
+    const guest = (await gRes.json()) as { token: string; account: { accountId: string; gold: number; gems: number } };
+    expect(guest.account.gold).toBe(1400);
+    expect(guest.account.gems).toBe(350);
+
+    // 2. Reject registration without ToS/Privacy clickwrap
+    const badReg = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({
+        email: 'king@example.com',
+        password: 'StrongPassword123!',
+        birthYear: 1995,
+        birthMonth: 6,
+        acceptTerms: false,
+        acceptPrivacy: true,
+      }),
+    });
+    expect(badReg.status).toBe(400);
+
+    // 3. Upgrade Guest -> Registered preserving same accountId & balances
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({
+        email: 'king@example.com',
+        password: 'StrongPassword123!',
+        displayName: 'KingArthur',
+        birthYear: 1995,
+        birthMonth: 6,
+        acceptTerms: true,
+        acceptPrivacy: true,
+      }),
+    });
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as { token: string; account: { accountId: string; accountType: string; gold: number; ageTier: string } };
+    expect(reg.account.accountId).toBe(guest.account.accountId);
+    expect(reg.account.accountType).toBe('registered');
+    expect(reg.account.gold).toBe(1400);
+    expect(reg.account.ageTier).toBe('adult');
+
+    // 4. Reject invalid password login, accept valid password
+    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'king@example.com', password: 'WrongPassword!' }),
+    });
+    expect(badLogin.status).toBe(401);
+
+    const okLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'king@example.com', password: 'StrongPassword123!' }),
+    });
+    expect(okLogin.status).toBe(200);
+
+    // 5. Issue single-use WS ticket & verify replay fails
+    const tRes = await fetch(`${baseUrl}/api/auth/ws-ticket`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${reg.token}` },
+    });
+    expect(tRes.status).toBe(200);
+    const { ticket } = (await tRes.json()) as { ticket: string };
+    expect(server.db.consumeWsTicket(ticket)).toBe(reg.account.accountId);
+    expect(server.db.consumeWsTicket(ticket)).toBeNull(); // single-use enforced!
+  });
+
+  it('enforces COPPA (<13) Kid-Safe Mode: no raw DOB stored, safe callsign, no email registration, no checkout, no analytics', async () => {
+    const gRes = await fetch(`${baseUrl}/api/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'US' },
+      body: JSON.stringify({ displayName: 'CustomKidName' }),
+    });
+    const guest = (await gRes.json()) as { token: string; account: { accountId: string } };
+
+    // Submit Neutral Age Gate with age < 13
+    const currentYear = new Date().getUTCFullYear();
+    const ageRes = await fetch(`${baseUrl}/api/privacy/age-gate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({ birthYear: currentYear - 10, birthMonth: 1 }),
+    });
+    expect(ageRes.status).toBe(200);
+    const { account } = (await ageRes.json()) as {
+      account: { ageTier: string; isChildSafeMode: boolean; chatMode: string; displayName: string; leaderboardOptOut: boolean };
+    };
+    expect(account.ageTier).toBe('child_under_13');
+    expect(account.isChildSafeMode).toBe(true);
+    expect(account.chatMode).toBe('emotes_only');
+    expect(account.leaderboardOptOut).toBe(true);
+    expect(account.displayName).not.toBe('CustomKidName'); // Replaced with safe preset!
+
+    // Email registration blocked under COPPA
+    const regKid = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({
+        email: 'kid@example.com',
+        password: 'KidPassword123!',
+        acceptTerms: true,
+        acceptPrivacy: true,
+      }),
+    });
+    expect(regKid.status).toBe(400);
+
+    // Paid checkout blocked under COPPA
+    const buyKid = await fetch(`${baseUrl}/api/economy/checkout-sandbox`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({ bundleId: 'gems_pouch' }),
+    });
+    expect(buyKid.status).toBe(403);
+
+    // Optional telemetry strictly dropped
+    const telKid = await fetch(`${baseUrl}/api/telemetry/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({ events: [{ name: 'screen_view', category: 'navigation' }] }),
+    });
+    const telJson = (await telKid.json()) as { accepted: number; droppedReason?: string };
+    expect(telJson.accepted).toBe(0);
+    expect(telJson.droppedReason).toBe('coppa_child_safe_mode');
+  });
+
+  it('enforces GDPR (RGPD), US Sec-GPC: 1 opt-out, EU withdrawal waiver, DSAR Export, and Art. 17 Erasure', async () => {
+    // 1. Jurisdiction & GPC detection
+    const euCtxRes = await fetch(`${baseUrl}/api/privacy/context`, {
+      headers: { 'x-vercel-ip-country': 'DE' },
+    });
+    const euCtx = (await euCtxRes.json()) as { jurisdiction: string; gdprDigitalConsentAge: number; requiresOptInBanner: boolean };
+    expect(euCtx.jurisdiction).toBe('EU_EEA_UK');
+    expect(euCtx.gdprDigitalConsentAge).toBe(16);
+    expect(euCtx.requiresOptInBanner).toBe(true);
+
+    const gpcCtxRes = await fetch(`${baseUrl}/api/privacy/context`, {
+      headers: { 'x-vercel-ip-country': 'US', 'Sec-GPC': '1' },
+    });
+    const gpcCtx = (await gpcCtxRes.json()) as { jurisdiction: string; gpcDetected: boolean };
+    expect(gpcCtx.jurisdiction).toBe('US');
+    expect(gpcCtx.gpcDetected).toBe(true);
+
+    // 2. Create EU user & verify telemetry blocked before opt-in
+    const gRes = await fetch(`${baseUrl}/api/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'DE' },
+      body: JSON.stringify({ displayName: 'BerlinKing' }),
+    });
+    const { token, account } = (await gRes.json()) as { token: string; account: { accountId: string } };
+
+    const preTel = await fetch(`${baseUrl}/api/telemetry/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ events: [{ name: 'menu_open', category: 'navigation' }] }),
+    });
+    expect(((await preTel.json()) as { accepted: number }).accepted).toBe(0);
+
+    // 3. Opt into analytics -> accepted, UNLESS Sec-GPC: 1 is sent!
+    await fetch(`${baseUrl}/api/privacy/consent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ preferences: { analytics: true, doNotSellOrShare: false } }),
+    });
+    const okTel = await fetch(`${baseUrl}/api/telemetry/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        events: [{ name: 'menu_open', category: 'navigation', properties: { email: 'leak@bad.com', map: 'islands' } }],
+      }),
+    });
+    expect(((await okTel.json()) as { accepted: number }).accepted).toBe(1);
+
+    const gpcTel = await fetch(`${baseUrl}/api/telemetry/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'Sec-GPC': '1' },
+      body: JSON.stringify({ events: [{ name: 'menu_open', category: 'navigation' }] }),
+    });
+    const gpcTelJson = (await gpcTel.json()) as { accepted: number; droppedReason?: string };
+    expect(gpcTelJson.accepted).toBe(0);
+    expect(gpcTelJson.droppedReason).toBe('gpc_opt_out');
+
+    // 4. EU 14-day withdrawal waiver required before checkout
+    const euNoWaiver = await fetch(`${baseUrl}/api/economy/checkout-sandbox`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'x-vercel-ip-country': 'DE',
+      },
+      body: JSON.stringify({ bundleId: 'gems_pouch', euWithdrawalWaived: false }),
+    });
+    expect(euNoWaiver.status).toBe(400);
+
+    const euWithWaiver = await fetch(`${baseUrl}/api/economy/checkout-sandbox`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'x-vercel-ip-country': 'DE',
+      },
+      body: JSON.stringify({ bundleId: 'gems_pouch', euWithdrawalWaived: true }),
+    });
+    expect(euWithWaiver.status).toBe(200);
+
+    // 5. Record local match & verify DSAR Export contains full portable JSON
+    await fetch(`${baseUrl}/api/stats/record-local-match`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        matchId: 'match_gdpr_test_1',
+        mode: 'skirmish_1v1',
+        mapId: 'floating_islands',
+        seed: 777,
+        winnerTeam: 'alpha',
+        playerTeam: 'alpha',
+        won: true,
+        turns: 6,
+        damageDealt: 1050,
+        shotsFired: 5,
+        shotsHit: 4,
+        weaponId: 'mortar',
+        finalStateHash: 'deadbeef',
+      }),
+    });
+
+    const exportRes = await fetch(`${baseUrl}/api/privacy/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(exportRes.status).toBe(200);
+    const bundle = (await exportRes.json()) as {
+      account: { accountId: string };
+      careerStats: { wins: number };
+      matchHistory: unknown[];
+      consentReceipts: unknown[];
+    };
+    expect(bundle.account.accountId).toBe(account.accountId);
+    expect(bundle.careerStats.wins).toBe(1);
+    expect(bundle.matchHistory.length).toBe(1);
+    expect(bundle.consentReceipts.length).toBeGreaterThanOrEqual(1);
+
+    // 6. GDPR Art. 17 Immediate Erasure wipes PII & invalidates session while preserving anonymized match & finance archive
+    const delRes = await fetch(`${baseUrl}/api/privacy/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ confirmPhrase: 'DELETE', immediate: true }),
+    });
+    expect(delRes.status).toBe(200);
+    const postMe = await fetch(`${baseUrl}/api/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(postMe.status).toBe(401);
+  });
+
+  it('hardens anti-cheat: rejects malformed WS commands, prevents live slot hijack, and flags robotic aimbot patterns with Art. 22 appeals', async () => {
+    // 1. Runtime validator rejects NaN / out-of-bounds / invalid commands
+    expect(
+      validateClientMessage({
+        type: 'GAME_COMMAND',
+        turnId: 1,
+        command: { type: 'FIRE', unitId: 'p1', angleDeg: 45, power: 9999 },
+      }),
+    ).toBeNull();
+    expect(
+      validateClientMessage({
+        type: 'GAME_COMMAND',
+        turnId: 1,
+        command: { type: 'FIRE', unitId: 'p1', angleDeg: Number.NaN, power: 50 },
+      }),
+    ).toBeNull();
+    expect(
+      validateClientMessage({
+        type: 'GAME_COMMAND',
+        turnId: 1,
+        command: { type: 'MOVE', unitId: 'p1', direction: 1, steps: -5 },
+      }),
+    ).toBeNull();
+
+    // 2. Statistical ballistic aimbot detector: clean human vs robotic solver
+    const humanShots = [
+      { turnNumber: 1, distancePx: 620, windAbs: 5.5, angleDeg: 45, power: 60, directHit: false, aimToFireMs: 4200, firstShotOnTarget: true },
+      { turnNumber: 3, distancePx: 620, windAbs: 5.5, angleDeg: 47, power: 66, directHit: true, aimToFireMs: 5800, firstShotOnTarget: false },
+      { turnNumber: 5, distancePx: 590, windAbs: 3.1, angleDeg: 48, power: 63, directHit: false, aimToFireMs: 3100, firstShotOnTarget: false },
+      { turnNumber: 7, distancePx: 610, windAbs: 6.2, angleDeg: 52, power: 71, directHit: true, aimToFireMs: 6400, firstShotOnTarget: false },
+    ];
+    expect(analyzePlayerShotsForAimbot(humanShots).shouldReport).toBe(false);
+
+    const botShots = [
+      { turnNumber: 1, distancePx: 750, windAbs: 7.4, angleDeg: 51.3, power: 78.4, directHit: true, aimToFireMs: 210, firstShotOnTarget: true },
+      { turnNumber: 3, distancePx: 790, windAbs: 6.8, angleDeg: 54.1, power: 81.2, directHit: true, aimToFireMs: 215, firstShotOnTarget: true },
+      { turnNumber: 5, distancePx: 710, windAbs: 5.9, angleDeg: 48.7, power: 74.9, directHit: true, aimToFireMs: 205, firstShotOnTarget: true },
+      { turnNumber: 7, distancePx: 820, windAbs: 8.1, angleDeg: 56.2, power: 84.6, directHit: true, aimToFireMs: 212, firstShotOnTarget: false },
+      { turnNumber: 9, distancePx: 690, windAbs: 5.2, angleDeg: 49.4, power: 72.1, directHit: true, aimToFireMs: 208, firstShotOnTarget: false },
+    ];
+    const botAnalysis = analyzePlayerShotsForAimbot(botShots);
+    expect(botAnalysis.shouldReport).toBe(true);
+    expect(botAnalysis.riskScore).toBeGreaterThanOrEqual(0.8);
+
+    // 3. Verify live WS slot hijack protection
+    const openWs = () =>
+      new Promise<WebSocket>((res, rej) => {
+        const ws = new WebSocket(wsUrl);
+        ws.once('open', () => res(ws));
+        ws.once('error', rej);
+      });
+    const nextMsg = (ws: WebSocket) =>
+      new Promise<Record<string, unknown>>((res) => {
+        ws.once('message', (buf) => res(JSON.parse(buf.toString()) as Record<string, unknown>));
+      });
+
+    const victim = await openWs();
+    const attacker = await openWs();
+    try {
+      const vWelcome = nextMsg(victim);
+      victim.send(JSON.stringify({ type: 'HELLO', playerId: 'victim_slot_1', name: 'Victim' }));
+      await vWelcome;
+
+      const vRoom = nextMsg(victim);
+      victim.send(JSON.stringify({ type: 'CREATE_ROOM', mode: '1v1', mapId: 'floating_islands', weaponId: 'mortar' }));
+      await vRoom;
+
+      // Attacker attempts to spoof victim's active playerId
+      const atkResp = nextMsg(attacker);
+      attacker.send(JSON.stringify({ type: 'HELLO', playerId: 'victim_slot_1', name: 'Attacker' }));
+      const errMsg = await atkResp;
+      expect(errMsg.type).toBe('ERROR');
+      expect(String(errMsg.message)).toMatch(/actively connected/i);
+    } finally {
+      victim.close();
+      attacker.close();
+    }
+  });
+});

@@ -1,5 +1,5 @@
 // Fortress AI Server-Authoritative HTTP + WebSocket Entrypoint.
-// Production-compatible with api.fortressbattle.com (PORT=3001, ALLOWED_ORIGINS, /health, WSS upgrade).
+// Production-compatible with api.fortressbattle.com (PORT=3001, ALLOWED_ORIGINS, /health, /api/*, WSS).
 
 import 'dotenv/config';
 import http from 'node:http';
@@ -7,21 +7,41 @@ import express from 'express';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
 import { DEFAULT_WS_PORT } from '@shared/constants';
+import { createPlatformApiRouter } from './api';
+import { PlatformDatabase } from './db';
 import { RoomManager } from './roomManager';
+
+export interface FortressServerOptions {
+  port?: number;
+  turnTimerSec?: number;
+  dbPath?: string;
+  requireWsAuth?: boolean;
+}
 
 export interface RunningFortressServer {
   port: number;
   httpServer: http.Server;
   wss: WebSocketServer;
   rooms: RoomManager;
+  db: PlatformDatabase;
   close: () => Promise<void>;
 }
 
 export function startFortressServer(
-  port = Number(process.env.PORT ?? DEFAULT_WS_PORT),
+  portOrOptions: number | FortressServerOptions = Number(process.env.PORT ?? DEFAULT_WS_PORT),
   turnTimerSec?: number,
 ): Promise<RunningFortressServer> {
+  const opts: FortressServerOptions =
+    typeof portOrOptions === 'number'
+      ? { port: portOrOptions, turnTimerSec }
+      : portOrOptions;
+
+  const port = opts.port ?? Number(process.env.PORT ?? DEFAULT_WS_PORT);
+
   return new Promise((resolve, reject) => {
+    const db = new PlatformDatabase(opts.dbPath);
+    db.startRetentionScheduler();
+
     const app = express();
     const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
       .split(',')
@@ -36,18 +56,46 @@ export function startFortressServer(
     );
 
     app.get('/health', (_req, res) => {
-      res.status(200).json({ status: 'ok', service: 'fortress-ai', version: '2.0.0' });
+      res.status(200).json({
+        status: 'ok',
+        service: 'fortress-ai',
+        version: '2.1.0',
+        features: ['auth', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
+      });
     });
 
+    app.use('/api', createPlatformApiRouter(db));
+
     const httpServer = http.createServer(app);
-    const wss = new WebSocketServer({ server: httpServer });
-    const rooms = new RoomManager(turnTimerSec);
+    const wss = new WebSocketServer({
+      server: httpServer,
+      maxPayload: 16 * 1024, // 16 KB DoS protection cap
+      verifyClient: (info, done) => {
+        if (allowedOrigins.length === 0) {
+          done(true);
+          return;
+        }
+        const origin = info.origin || String(info.req.headers.origin ?? '');
+        if (!origin || allowedOrigins.includes(origin)) {
+          done(true);
+        } else {
+          done(false, 403, 'Origin not allowed');
+        }
+      },
+    });
+
+    const rooms = new RoomManager({
+      turnTimerLimitSec: opts.turnTimerSec,
+      db,
+      requireAuthTicket: opts.requireWsAuth ?? process.env.REQUIRE_WS_AUTH === 'true',
+    });
 
     wss.on('connection', (socket) => {
       rooms.handleConnection(socket);
     });
 
     httpServer.on('error', (err) => {
+      db.close();
       reject(err);
     });
 
@@ -60,6 +108,7 @@ export function startFortressServer(
         httpServer,
         wss,
         rooms,
+        db,
         close: () =>
           new Promise<void>((resClose) => {
             rooms.stopLoop();
@@ -67,7 +116,10 @@ export function startFortressServer(
               client.terminate();
             }
             wss.close(() => {
-              httpServer.close(() => resClose());
+              httpServer.close(() => {
+                db.close();
+                resClose();
+              });
             });
           }),
       });
@@ -84,7 +136,7 @@ if (isDirectRun) {
   startFortressServer()
     .then((srv) => {
       console.log(
-        `[Fortress AI Server] Authoritative HTTP + WebSocket listening on http://0.0.0.0:${srv.port}`,
+        `[Fortress AI Server] Authoritative HTTP + API + WebSocket listening on http://0.0.0.0:${srv.port}`,
       );
     })
     .catch((err) => {

@@ -1,0 +1,5 @@
+Contact: mailto:security@fortressbattle.com
+Preferred-Languages: en, pt
+Canonical: https://www.fortressbattle.com/.well-known/security.txt
+Policy: https://www.fortressbattle.com/#legal-fair-play
+Expires: 2027-12-01T00:00:00.000Z

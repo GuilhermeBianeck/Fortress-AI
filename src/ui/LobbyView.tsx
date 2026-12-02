@@ -1,11 +1,24 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, MessageSquare, Play, RefreshCw, Send, Users, Wifi, WifiOff } from 'lucide-react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  ArrowLeft,
+  Ban,
+  Flag,
+  MessageSquare,
+  Play,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Users,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import type { RoomInfo } from '@shared/protocol';
 import type { CosmeticLoadout, EmoteId, MapId, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
 import { getAssetUrl } from '@render/assetLoader';
 import { royalMenu } from '@sprites/royalMenu';
 import type { MultiplayerClient } from '../app/multiplayerClient';
+import { getPlatformClient } from '../platform/platformClient';
 
 export interface LobbyChatEntry {
   playerId: string;
@@ -54,22 +67,38 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   chatLog,
   errorMsg,
 }) => {
+  const platform = getPlatformClient();
+  const pSnap = useSyncExternalStore(platform.subscribe, platform.getSnapshot);
   const [wsUrl, setWsUrl] = useState(resolveDefaultWsUrl);
   const [playerName, setPlayerName] = useState(
-    () => defaultCallsign?.trim() || `King_${Math.floor(100 + Math.random() * 899)}`,
+    () =>
+      pSnap.account?.displayName ||
+      defaultCallsign?.trim() ||
+      `King_${Math.floor(100 + Math.random() * 899)}`,
   );
   const [joinCode, setJoinCode] = useState('');
   const [mode, setMode] = useState<'1v1' | '2v2'>('1v1');
   const [mapId, setMapId] = useState<MapId>('floating_islands');
   const [weaponId, setWeaponId] = useState<WeaponId>(defaultWeaponId);
   const [chatInput, setChatInput] = useState('');
+  const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
+  const [modNotice, setModNotice] = useState<string | null>(null);
 
   const maps = getAllMaps();
   const weapons = getAllWeapons();
+  const chatDisabled = pSnap.isChildSafeMode || pSnap.account?.chatMode === 'emotes_only';
+
+  const connectWithAuthTicket = useCallback(
+    async (targetUrl: string, targetName: string) => {
+      const ticket = await platform.issueWsTicket().catch(() => null);
+      client.connect(targetUrl, targetName, cosmetics, undefined, ticket ?? undefined);
+    },
+    [client, cosmetics, platform],
+  );
 
   useEffect(() => {
     if (status === 'disconnected') {
-      client.connect(wsUrl, playerName, cosmetics);
+      void connectWithAuthTicket(wsUrl, playerName);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -127,7 +156,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           {status !== 'connected' && (
             <button
               type="button"
-              onClick={() => client.connect(wsUrl, playerName, cosmetics)}
+              onClick={() => void connectWithAuthTicket(wsUrl, playerName)}
               className="royal-btn-sapphire !min-h-[34px] text-xs"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -173,7 +202,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={() => client.connect(wsUrl, playerName, cosmetics)}
+                      onClick={() => void connectWithAuthTicket(wsUrl, playerName)}
                       className="royal-btn-brass !min-h-[38px] px-3 text-xs"
                     >
                       Go
@@ -363,15 +392,50 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                                 {weapons.find((w) => w.id === p.weaponId)?.name}
                               </div>
                             </div>
-                            <span
-                              className={`rounded border px-2 py-0.5 text-[10px] font-black ${
-                                p.ready
-                                  ? 'border-[#158056] bg-[#d5f5e5] text-[#0c5c3d]'
-                                  : 'border-[#c4a76d] bg-[#f4e7c6] text-[#6d593a]'
-                              }`}
-                            >
-                              {p.ready ? 'READY' : 'WAITING'}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {p.playerId !== playerId && (
+                                <>
+                                  <button
+                                    type="button"
+                                    title="Block / Mute Player"
+                                    aria-label={`Mute ${p.name}`}
+                                    onClick={async () => {
+                                      await platform.blockPlayer(p.playerId);
+                                      setBlockedIds((prev) => new Set(prev).add(p.playerId));
+                                      setModNotice(`Muted ${p.name}.`);
+                                    }}
+                                    className="rounded border border-[#c4a76d] bg-[#f4e7c6] p-1 text-[#5e4624] hover:bg-[#e8d29c]"
+                                  >
+                                    <Ban className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Report Player for Abuse / Cheating"
+                                    aria-label={`Report ${p.name}`}
+                                    onClick={async () => {
+                                      await platform.reportAbuse(
+                                        p.playerId,
+                                        'in_lobby_report',
+                                        `Reported in room ${room.roomCode}`,
+                                      );
+                                      setModNotice(`Fair Play report filed for ${p.name}.`);
+                                    }}
+                                    className="rounded border border-[#c4a76d] bg-[#f4e7c6] p-1 text-[#8f2418] hover:bg-[#f7d8d4]"
+                                  >
+                                    <Flag className="h-3 w-3" />
+                                  </button>
+                                </>
+                              )}
+                              <span
+                                className={`rounded border px-2 py-0.5 text-[10px] font-black ${
+                                  p.ready
+                                    ? 'border-[#158056] bg-[#d5f5e5] text-[#0c5c3d]'
+                                    : 'border-[#c4a76d] bg-[#f4e7c6] text-[#6d593a]'
+                                }`}
+                              >
+                                {p.ready ? 'READY' : 'WAITING'}
+                              </span>
+                            </div>
                           </div>
                         ))}
                     </div>
@@ -433,24 +497,37 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <span>War Room Chat &amp; Quick-Emotes</span>
               </div>
 
-              <div className="flex-1 space-y-1.5 overflow-y-auto rounded-lg border border-[#c69a4b]/60 bg-[#0a1d35] p-3 text-xs">
+              {modNotice && (
+                <div className="mb-2 rounded border border-[#7be2b0]/50 bg-[#0b4b33] px-2.5 py-1 text-[11px] font-bold text-[#d8ffeb]">
+                  {modNotice}
+                </div>
+              )}
+
+              <div
+                role="log"
+                aria-live="polite"
+                aria-label="War Room Chat Log"
+                className="flex-1 space-y-1.5 overflow-y-auto rounded-lg border border-[#c69a4b]/60 bg-[#0a1d35] p-3 text-xs"
+              >
                 {chatLog.length === 0 && (
                   <div className="text-[#9fb6cc]">Salute your rival or flash a royal sticker!</div>
                 )}
-                {chatLog.map((entry, idx) => (
-                  <div key={`${entry.timestamp}-${idx}`} className="flex items-center gap-2">
-                    <span className="font-extrabold text-[#ffe187]">{entry.name}:</span>
-                    {entry.emoteId ? (
-                      <img
-                        src={getAssetUrl(`emote_${entry.emoteId}`) ?? ''}
-                        alt={entry.emoteId}
-                        className="h-7 w-7"
-                      />
-                    ) : (
-                      <span className="text-[#f4ebd3]">{entry.text}</span>
-                    )}
-                  </div>
-                ))}
+                {chatLog
+                  .filter((entry) => !blockedIds.has(entry.playerId))
+                  .map((entry, idx) => (
+                    <div key={`${entry.timestamp}-${idx}`} className="flex items-center gap-2">
+                      <span className="font-extrabold text-[#ffe187]">{entry.name}:</span>
+                      {entry.emoteId ? (
+                        <img
+                          src={getAssetUrl(`emote_${entry.emoteId}`) ?? ''}
+                          alt={entry.emoteId}
+                          className="h-7 w-7"
+                        />
+                      ) : (
+                        <span className="text-[#f4ebd3]">{entry.text}</span>
+                      )}
+                    </div>
+                  ))}
               </div>
 
               <div className="mt-2 flex items-center justify-between gap-1">
@@ -467,18 +544,33 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 ))}
               </div>
 
-              <form onSubmit={handleSendChat} className="mt-2 flex gap-2">
-                <input
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Type message..."
-                  data-testid="lobby-chat-input"
-                  className="royal-input flex-1 px-3 py-1.5 text-xs font-semibold"
-                />
-                <button type="submit" className="royal-btn-gold !min-h-[36px] px-3">
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
+              {chatDisabled ? (
+                <div
+                  className="mt-2 flex items-center gap-2 rounded border border-[#7be2b0]/55 bg-[#0a3c29] px-3 py-2 text-[11px] font-bold text-[#d8ffec]"
+                  data-testid="lobby-kid-safe-chat-notice"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>
+                    {pSnap.isChildSafeMode
+                      ? 'COPPA Kid-Safe Mode: Quick-Emotes Only (free-text chat disabled).'
+                      : 'Emotes-Only Chat enabled in your Account preferences.'}
+                  </span>
+                </div>
+              ) : (
+                <form onSubmit={handleSendChat} className="mt-2 flex gap-2">
+                  <input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Type message..."
+                    aria-label="Send chat message"
+                    data-testid="lobby-chat-input"
+                    className="royal-input flex-1 px-3 py-1.5 text-xs font-semibold"
+                  />
+                  <button type="submit" aria-label="Send" className="royal-btn-gold !min-h-[36px] px-3">
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
+              )}
             </section>
           </>
         )}

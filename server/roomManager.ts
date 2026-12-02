@@ -1,6 +1,8 @@
-// Server-authoritative WebSocket Room Manager sharing src/core/ directly.
-// Supports 1v1 & 2v2 rooms, turn timer authority, canonical stateHash broadcast,
-// reconnect & hash-mismatch RLE snapshot resync, chat & quick-emotes.
+// Hardened Server-Authoritative WebSocket Room Manager sharing src/core/ directly.
+// Features: Single-use WS ticket auth, anti-hijack live-slot guard, strict message validation,
+// per-socket token-bucket rate limiting, COPPA chat lock + profanity filter, turn timer authority,
+// canonical stateHash broadcast, reconnect RLE snapshots, post-match career stats/MMR persistence,
+// and server-side statistical ballistic anti-cheat anomaly scoring.
 
 import type WebSocket from 'ws';
 import { DEFAULT_TURN_TIMER_SEC } from '@shared/constants';
@@ -8,15 +10,27 @@ import type { ClientMessage, RoomInfo, RoomPlayerInfo, ServerMessage } from '@sh
 import {
   DEFAULT_COSMETIC_LOADOUT,
   type CosmeticLoadout,
+  type GameCommand,
   type MapId,
   type TeamId,
   type WeaponId,
 } from '@shared/types';
 import { GameEngine } from '@core/engine';
+import {
+  analyzePlayerShotsForAimbot,
+  TokenBucketLimiter,
+  validateClientMessage,
+  type RecordedShotTelemetry,
+} from './antiCheat';
+import { PlatformDatabase, sanitizeChatText, sanitizeDisplayName } from './db';
 
 interface ConnectedClient {
   socket: WebSocket;
+  socketId: string;
   playerId: string;
+  authenticatedAccountId: string | null;
+  isChildSafeMode: boolean;
+  chatMode: 'everyone' | 'emotes_only';
   name: string;
   cosmetics: CosmeticLoadout;
   roomCode: string | null;
@@ -27,19 +41,42 @@ interface ManagedRoom {
   engine: GameEngine | null;
   seed: number;
   turnTimerSec: number;
+  startedAtMs: number;
+  turnStartedAtMs: number;
   clients: Map<string, WebSocket>; // playerId -> active socket
+  commandLog: GameCommand[];
+  shotTelemetry: Map<string, RecordedShotTelemetry[]>;
+  pendingShotByUnit: Map<string, RecordedShotTelemetry>;
+  settled: boolean;
+}
+
+export interface RoomManagerOptions {
+  turnTimerLimitSec?: number;
+  db?: PlatformDatabase | null;
+  requireAuthTicket?: boolean;
 }
 
 export class RoomManager {
   private clientsBySocket = new Map<WebSocket, ConnectedClient>();
   private rooms = new Map<string, ManagedRoom>();
+  private limiter = new TokenBucketLimiter();
   private nextPlayerNum = 1;
   private nextRoomSeq = 1000;
   private tickInterval: ReturnType<typeof setInterval> | null = null;
   private turnTimerLimitSec: number;
+  private db: PlatformDatabase | null;
+  private requireAuthTicket: boolean;
 
-  constructor(turnTimerLimitSec = DEFAULT_TURN_TIMER_SEC) {
-    this.turnTimerLimitSec = turnTimerLimitSec;
+  constructor(turnTimerOrOptions: number | RoomManagerOptions = DEFAULT_TURN_TIMER_SEC) {
+    if (typeof turnTimerOrOptions === 'number') {
+      this.turnTimerLimitSec = turnTimerOrOptions;
+      this.db = null;
+      this.requireAuthTicket = false;
+    } else {
+      this.turnTimerLimitSec = turnTimerOrOptions.turnTimerLimitSec ?? DEFAULT_TURN_TIMER_SEC;
+      this.db = turnTimerOrOptions.db ?? null;
+      this.requireAuthTicket = Boolean(turnTimerOrOptions.requireAuthTicket);
+    }
   }
 
   startLoop(): void {
@@ -59,23 +96,42 @@ export class RoomManager {
   }
 
   handleConnection(socket: WebSocket): void {
-    const playerId = `p_${this.nextPlayerNum++}`;
+    const seq = this.nextPlayerNum++;
+    const playerId = `p_${seq}`;
     const client: ConnectedClient = {
       socket,
+      socketId: `sock_${seq}`,
       playerId,
-      name: `Commander ${this.nextPlayerNum - 1}`,
+      authenticatedAccountId: null,
+      isChildSafeMode: false,
+      chatMode: 'everyone',
+      name: `Commander ${seq}`,
       cosmetics: { ...DEFAULT_COSMETIC_LOADOUT },
       roomCode: null,
     };
     this.clientsBySocket.set(socket, client);
 
     socket.on('message', (raw) => {
+      if (!this.limiter.consume(`ws_any:${client.socketId}`, 45, 25)) {
+        this.send(socket, { type: 'ERROR', message: 'Rate limit exceeded. Slow down requests.' });
+        return;
+      }
+      let parsed: unknown;
       try {
-        const msg = JSON.parse(raw.toString()) as ClientMessage;
-        this.handleMessage(client, msg);
+        parsed = JSON.parse(raw.toString());
       } catch {
         this.send(socket, { type: 'ERROR', message: 'Invalid JSON payload' });
+        return;
       }
+      const validated = validateClientMessage(parsed);
+      if (!validated) {
+        this.send(socket, {
+          type: 'ERROR',
+          message: 'Rejected malformed or out-of-bounds protocol payload',
+        });
+        return;
+      }
+      this.handleMessage(client, validated);
     });
 
     socket.on('close', () => {
@@ -101,13 +157,65 @@ export class RoomManager {
   private handleMessage(client: ConnectedClient, msg: ClientMessage): void {
     switch (msg.type) {
       case 'HELLO': {
-        if (msg.playerId && msg.playerId.trim().length > 0) {
-          client.playerId = msg.playerId.trim();
+        // 1. Authenticated single-use WS ticket verification (eliminates playerId spoofing!)
+        if (msg.ticket) {
+          if (!this.db) {
+            this.send(client.socket, { type: 'ERROR', message: 'Auth store unavailable' });
+            return;
+          }
+          const accountId = this.db.consumeWsTicket(msg.ticket);
+          if (!accountId) {
+            this.send(client.socket, {
+              type: 'ERROR',
+              message: 'Invalid or expired WebSocket authentication ticket.',
+            });
+            return;
+          }
+          const acc = this.db.getAccountProfile(accountId);
+          if (!acc || acc.status === 'banned') {
+            this.send(client.socket, {
+              type: 'ERROR',
+              message: 'Account is suspended or unavailable.',
+            });
+            return;
+          }
+          client.authenticatedAccountId = acc.accountId;
+          client.playerId = acc.accountId;
+          client.name = acc.displayName;
+          client.isChildSafeMode = acc.isChildSafeMode;
+          client.chatMode = acc.chatMode;
+          client.cosmetics = { ...DEFAULT_COSMETIC_LOADOUT, ...acc.loadout };
+        } else {
+          if (this.requireAuthTicket) {
+            this.send(client.socket, {
+              type: 'ERROR',
+              message: 'Authenticated WebSocket ticket required.',
+            });
+            return;
+          }
+          // Even in unauthenticated/dev test mode: NEVER allow hijacking an already-connected live playerId!
+          if (msg.playerId && msg.playerId.trim().length > 0) {
+            const requestedId = msg.playerId.trim();
+            const liveOwnerExists = Array.from(this.rooms.values()).some((room) =>
+              room.info.players.some(
+                (p) => p.playerId === requestedId && p.connected && room.clients.get(requestedId) !== client.socket,
+              ),
+            );
+            if (liveOwnerExists) {
+              this.send(client.socket, {
+                type: 'ERROR',
+                message: 'Cannot claim an actively connected player slot.',
+              });
+              return;
+            }
+            client.playerId = requestedId;
+          }
+          client.name = sanitizeDisplayName(msg.name) || client.name;
+          if (msg.cosmetics) {
+            client.cosmetics = { ...DEFAULT_COSMETIC_LOADOUT, ...msg.cosmetics };
+          }
         }
-        client.name = msg.name.trim().slice(0, 24) || client.name;
-        if (msg.cosmetics) {
-          client.cosmetics = { ...DEFAULT_COSMETIC_LOADOUT, ...msg.cosmetics };
-        }
+
         this.send(client.socket, { type: 'WELCOME', playerId: client.playerId });
 
         // Reconnect check: if this playerId belongs to an active room, re-attach & send snapshot!
@@ -133,6 +241,10 @@ export class RoomManager {
       }
 
       case 'CREATE_ROOM': {
+        if (!this.limiter.consume(`room:${client.socketId}`, 4, 0.25)) {
+          this.send(client.socket, { type: 'ERROR', message: 'Room creation rate limited.' });
+          return;
+        }
         this.leaveCurrentRoom(client);
         const roomCode = this.generateRoomCode();
         const player: RoomPlayerInfo = {
@@ -156,7 +268,13 @@ export class RoomManager {
           engine: null,
           seed: 0,
           turnTimerSec: this.turnTimerLimitSec,
+          startedAtMs: 0,
+          turnStartedAtMs: 0,
           clients: new Map([[client.playerId, client.socket]]),
+          commandLog: [],
+          shotTelemetry: new Map(),
+          pendingShotByUnit: new Map(),
+          settled: false,
         };
         this.rooms.set(roomCode, room);
         client.roomCode = roomCode;
@@ -172,7 +290,6 @@ export class RoomManager {
           return;
         }
 
-        // Reconnect to existing slot if playerId matches
         const existing = room.info.players.find((p) => p.playerId === client.playerId);
         if (existing) {
           existing.connected = true;
@@ -289,6 +406,10 @@ export class RoomManager {
       }
 
       case 'GAME_COMMAND': {
+        if (!this.limiter.consume(`cmd:${client.socketId}`, 20, 14)) {
+          this.send(client.socket, { type: 'COMMAND_REJECTED', reason: 'Command rate limited' });
+          return;
+        }
         const room = this.requireRoom(client);
         if (!room || !room.engine) {
           this.send(client.socket, { type: 'COMMAND_REJECTED', reason: 'No active match' });
@@ -302,14 +423,44 @@ export class RoomManager {
           });
           return;
         }
+
+        // Capture anti-cheat shot telemetry before execution
+        if (msg.command.type === 'FIRE') {
+          const shooter = room.engine.getUnit(client.playerId);
+          if (shooter) {
+            const enemies = room.engine.state.units.filter((u) => u.alive && u.team !== shooter.team);
+            const nearestDist =
+              enemies.length > 0
+                ? Math.min(...enemies.map((e) => Math.hypot(e.x - shooter.x, e.y - shooter.y)))
+                : 0;
+            const prevShots = room.shotTelemetry.get(client.playerId) ?? [];
+            room.pendingShotByUnit.set(client.playerId, {
+              turnNumber: room.engine.state.turnNumber,
+              distancePx: Math.round(nearestDist),
+              windAbs: Math.abs(room.engine.state.wind),
+              angleDeg: msg.command.angleDeg,
+              power: msg.command.power,
+              directHit: false,
+              aimToFireMs: Math.max(0, Date.now() - room.turnStartedAtMs),
+              firstShotOnTarget: prevShots.length === 0,
+            });
+          }
+        }
+
         const res = room.engine.executeCommand(msg.command);
         if (!res.accepted) {
+          room.pendingShotByUnit.delete(client.playerId);
           this.send(client.socket, {
             type: 'COMMAND_REJECTED',
             reason: res.reason ?? 'Command rejected',
           });
           return;
         }
+
+        if (room.commandLog.length < 400) {
+          room.commandLog.push(msg.command);
+        }
+
         if (msg.command.type === 'FIRE' || msg.command.type === 'SKIP_TURN') {
           room.turnTimerSec = this.turnTimerLimitSec;
         }
@@ -324,6 +475,9 @@ export class RoomManager {
       }
 
       case 'REQUEST_SNAPSHOT': {
+        if (!this.limiter.consume(`snap:${client.socketId}`, 2, 0.25)) {
+          return;
+        }
         const room = this.requireRoom(client);
         if (!room || !room.engine) return;
         this.send(client.socket, {
@@ -334,9 +488,20 @@ export class RoomManager {
       }
 
       case 'CHAT': {
+        if (client.isChildSafeMode || client.chatMode === 'emotes_only') {
+          this.send(client.socket, {
+            type: 'ERROR',
+            message: 'Free-text chat is disabled in Kid-Safe / Emotes-Only mode.',
+          });
+          return;
+        }
+        if (!this.limiter.consume(`chat:${client.socketId}`, 4, 0.5)) {
+          this.send(client.socket, { type: 'ERROR', message: 'Chat rate limit reached.' });
+          return;
+        }
         const room = this.requireRoom(client);
         if (!room) return;
-        const text = msg.text.trim().slice(0, 160);
+        const text = sanitizeChatText(msg.text);
         if (!text) return;
         this.broadcastRoom(room, {
           type: 'CHAT_BROADCAST',
@@ -349,6 +514,7 @@ export class RoomManager {
       }
 
       case 'EMOTE': {
+        if (!this.limiter.consume(`emote:${client.socketId}`, 5, 1)) return;
         const room = this.requireRoom(client);
         if (!room) return;
         this.broadcastRoom(room, {
@@ -367,6 +533,12 @@ export class RoomManager {
     room.seed = (Date.now() ^ (this.nextRoomSeq * 2654435761)) >>> 0;
     room.info.started = true;
     room.turnTimerSec = this.turnTimerLimitSec;
+    room.startedAtMs = Date.now();
+    room.turnStartedAtMs = Date.now();
+    room.commandLog = [];
+    room.shotTelemetry.clear();
+    room.pendingShotByUnit.clear();
+    room.settled = false;
 
     room.engine = new GameEngine({
       seed: room.seed,
@@ -383,6 +555,30 @@ export class RoomManager {
       })),
     });
 
+    // Track direct hits for post-match anti-cheat anomaly scoring
+    room.engine.events.on('UNIT_DAMAGED', (ev) => {
+      if (!ev.attackerId) return;
+      const pending = room.pendingShotByUnit.get(ev.attackerId);
+      if (pending && ev.unitId !== ev.attackerId && ev.amount > 0) {
+        pending.directHit = true;
+      }
+    });
+
+    room.engine.events.on('TURN_STARTED', () => {
+      // Flush completed shots into telemetry log
+      for (const [uid, shot] of room.pendingShotByUnit) {
+        const arr = room.shotTelemetry.get(uid) ?? [];
+        arr.push(shot);
+        room.shotTelemetry.set(uid, arr);
+      }
+      room.pendingShotByUnit.clear();
+      room.turnStartedAtMs = Date.now();
+    });
+
+    room.engine.events.on('MATCH_ENDED', () => {
+      this.settleFinishedPvpRoom(room);
+    });
+
     const snapshot = room.engine.serializeSnapshot();
     this.broadcastRoom(room, {
       type: 'MATCH_STARTED',
@@ -391,6 +587,80 @@ export class RoomManager {
       room: room.info,
       snapshot,
     });
+  }
+
+  private settleFinishedPvpRoom(room: ManagedRoom): void {
+    if (room.settled || !room.engine || !this.db) return;
+    room.settled = true;
+
+    for (const [uid, shot] of room.pendingShotByUnit) {
+      const arr = room.shotTelemetry.get(uid) ?? [];
+      arr.push(shot);
+      room.shotTelemetry.set(uid, arr);
+    }
+    room.pendingShotByUnit.clear();
+
+    const state = room.engine.state;
+    const durationSec = Math.max(1, Math.round((Date.now() - room.startedAtMs) / 1000));
+    const finalStateHash = room.engine.getStateHash();
+    const commandsJson = JSON.stringify(room.commandLog.slice(0, 300));
+    const matchIdBase = `pvp_${room.info.roomCode}_${room.seed}`;
+
+    for (const p of room.info.players) {
+      // Persist only for registered/guest DB accounts
+      const profile = this.db.getAccountProfile(p.playerId);
+      if (!profile) continue;
+
+      const won = state.winnerTeam === p.team;
+      const draw = state.winnerTeam === 'draw';
+      const mmrDelta = draw ? 0 : won ? 24 : -18;
+
+      this.db.recordMatchOutcome({
+        matchId: `${matchIdBase}:${p.playerId}`,
+        accountId: p.playerId,
+        mode: 'multiplayer_pvp',
+        mapId: room.info.mapId,
+        seed: room.seed,
+        winnerTeam: state.winnerTeam ?? 'draw',
+        playerTeam: p.team,
+        won,
+        draw,
+        turns: state.turnNumber,
+        damageDealt: state.stats.damageDealt[p.playerId] ?? 0,
+        shotsFired: state.stats.shotsFired[p.playerId] ?? 0,
+        shotsHit: state.stats.shotsHit[p.playerId] ?? 0,
+        pitfallKills: state.stats.pitfallKills[p.playerId] ?? 0,
+        elementalReactions: state.stats.elementalReactions[p.playerId] ?? 0,
+        highAngleHits: state.stats.highAngleHits[p.playerId] ?? 0,
+        bossDefeated: false,
+        weaponId: p.weaponId,
+        finalStateHash,
+        durationSec,
+        commandsJson,
+        mmrDelta,
+      });
+
+      const goldEarned = won ? 180 : 85;
+      this.db.creditOrDebitCurrency({
+        accountId: p.playerId,
+        currency: 'gold',
+        amount: goldEarned,
+        idempotencyKey: `pvp_reward:${matchIdBase}:${p.playerId}`,
+        reason: `Authoritative PvP match (${won ? 'Victory' : 'Completed'})`,
+      });
+
+      // Run post-match statistical aimbot/solver detector (GDPR Art. 22 human-review queue!)
+      const shots = room.shotTelemetry.get(p.playerId) ?? [];
+      const analysis = analyzePlayerShotsForAimbot(shots);
+      if (analysis.shouldReport) {
+        this.db.recordAntiCheatReport({
+          accountId: p.playerId,
+          matchId: matchIdBase,
+          riskScore: analysis.riskScore,
+          flags: analysis.flags,
+        });
+      }
+    }
   }
 
   private serverTick(): void {
@@ -465,7 +735,6 @@ export class RoomManager {
     }
 
     if (room.info.started) {
-      // Preserve player slot for seamless reconnect snapshot resync!
       const p = room.info.players.find((pl) => pl.playerId === client.playerId);
       if (p) p.connected = false;
       this.broadcastRoom(room, { type: 'ROOM_STATE', room: room.info });
