@@ -241,15 +241,15 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
           </h2>
         </div>
 
-        <div className="space-y-3.5 p-4 text-[#2b2217]">
-          <p className="text-xs leading-relaxed text-[#4b381e]">
+        <div className="space-y-3.5 p-4 text-[#eaf2fc]">
+          <p className="text-xs leading-relaxed text-[#bfd4ee]">
             To apply the right privacy protections for your region (COPPA &amp; GDPR), please select
             your birth month and year. Your birth date is evaluated immediately and is never stored
             or shared.
           </p>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <label className="space-y-1 text-xs font-bold">
+            <label className="space-y-1 text-xs font-bold text-[#ffe594]">
               <span>Birth Month</span>
               <select
                 value={month}
@@ -266,7 +266,7 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
               </select>
             </label>
 
-            <label className="space-y-1 text-xs font-bold">
+            <label className="space-y-1 text-xs font-bold text-[#ffe594]">
               <span>Birth Year</span>
               <select
                 value={year}
@@ -285,7 +285,7 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
           </div>
 
           {error && (
-            <div className="rounded border border-[#c93c2b] bg-[#fee2e2] px-3 py-2 text-xs font-bold text-[#991b1b]">
+            <div className="rounded-lg border border-[#ff7366] bg-[#4b1214] px-3 py-2 text-xs font-bold text-[#ffe1de]">
               {error}
             </div>
           )}
@@ -300,7 +300,7 @@ export const NeutralAgeGateModal: React.FC<NeutralAgeGateModalProps> = ({ onSubm
                 Later
               </button>
             ) : (
-              <span className="flex items-center gap-1 text-[11px] font-bold text-[#0e6b48]">
+              <span className="flex items-center gap-1 text-[11px] font-bold text-[#5cf2a4]">
                 <ShieldCheck className="h-3.5 w-3.5" /> Data Minimized
               </span>
             )}

@@ -167,7 +167,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       </header>
 
       {errorMsg && (
-        <div className="relative z-10 mx-5 mt-3 rounded-lg border-2 border-[#b92b21] bg-[#fde6e3] px-4 py-2 text-xs font-extrabold text-[#7d1710]">
+        <div className="relative z-10 mx-5 mt-3 rounded-xl border-2 border-[#ff7366] bg-[#4b1214]/95 px-4 py-2 text-xs font-extrabold text-[#ffe1de]">
           {errorMsg}
         </div>
       )}
@@ -177,13 +177,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <>
             {/* Create Authoritative Room */}
             <section className="royal-parchment flex flex-col gap-4 p-5 lg:col-span-7">
-              <h2 className="font-royal text-base font-black uppercase text-[#123152]">
+              <h2 className="font-royal text-base font-black uppercase text-[#ffe694]">
                 Host a Royal Match Room
               </h2>
 
               <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <label className="space-y-1">
-                  <span className="font-extrabold text-[#5a3f1d]">Commander Callsign</span>
+                  <span className="font-extrabold text-[#bfd4ee]">Commander Callsign</span>
                   <input
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
@@ -192,7 +192,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-extrabold text-[#5a3f1d]">Battle Server (WebSocket)</span>
+                  <span className="font-extrabold text-[#bfd4ee]">Battle Server (WebSocket)</span>
                   <div className="flex gap-1.5">
                     <input
                       value={wsUrl}
@@ -213,7 +213,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
               <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
                 <div>
-                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Mode</div>
+                  <div className="mb-1 font-extrabold text-[#bfd4ee]">Mode</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(['1v1', '2v2'] as const).map((m) => (
                       <button
@@ -233,7 +233,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </div>
 
                 <div>
-                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Battlefield</div>
+                  <div className="mb-1 font-extrabold text-[#bfd4ee]">Battlefield</div>
                   <select
                     value={mapId}
                     onChange={(e) => setMapId(e.target.value as MapId)}
@@ -248,7 +248,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </div>
 
                 <div>
-                  <div className="mb-1 font-extrabold text-[#5a3f1d]">Starting Weapon</div>
+                  <div className="mb-1 font-extrabold text-[#bfd4ee]">Starting Weapon</div>
                   <select
                     value={weaponId}
                     onChange={(e) => setWeaponId(e.target.value as WeaponId)}
@@ -277,10 +277,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             {/* Join Room by Code */}
             <section className="royal-parchment flex flex-col justify-between gap-4 p-5 lg:col-span-5">
               <div>
-                <h2 className="font-royal text-base font-black uppercase text-[#0f5c41]">
+                <h2 className="font-royal text-base font-black uppercase text-[#5cf2a4]">
                   Join Existing Room
                 </h2>
-                <p className="mt-1 text-xs text-[#554736]">
+                <p className="mt-1 text-xs text-[#bfd4ee]">
                   Enter a 6-character royal invite code shared by the host to join or reconnect mid-battle.
                 </p>
                 <input
@@ -289,7 +289,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   placeholder="E.G. K7M2P9"
                   maxLength={6}
                   data-testid="lobby-join-code-input"
-                  className="royal-input mt-4 w-full px-4 py-3 text-center font-mono text-2xl font-black uppercase tracking-[0.25em] text-[#8d2c14]"
+                  className="royal-input mt-4 w-full px-4 py-3 text-center font-mono text-2xl font-black uppercase tracking-[0.25em] text-[#0e2a4c]"
                 />
                 <button
                   type="button"
@@ -301,7 +301,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   Join Room
                 </button>
               </div>
-              <div className="royal-parchment-inset p-3 text-[11px] font-medium text-[#544028]">
+              <div className="royal-parchment-inset p-3 text-[11px] font-medium text-[#b6cfe9]">
                 Server-authoritative 60 Hz physics engine validates turn ownership, enforces turn timers,
                 and resyncs reconnecting commanders via compressed RLE terrain snapshots.
               </div>
@@ -311,18 +311,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <>
             {/* Active Room Roster */}
             <section className="royal-parchment flex flex-col gap-4 p-5 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#c8a156] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4b144]/40 pb-3">
                 <div>
-                  <div className="text-[11px] font-extrabold uppercase text-[#6f5023]">Room Code</div>
+                  <div className="text-[11px] font-extrabold uppercase text-[#9db8d6]">Room Code</div>
                   <div
-                    className="font-mono text-3xl font-black tracking-[0.2em] text-[#8f2614]"
+                    className="font-mono text-3xl font-black tracking-[0.2em] text-[#ffe58f]"
                     data-testid="lobby-room-code"
                   >
                     {room.roomCode}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded border border-[#c69a4b] bg-[#102d50] px-3 py-1 text-xs font-extrabold text-[#ffe492]">
+                  <span className="rounded-md border border-[#e4b144] bg-[#08152b] px-3 py-1 text-xs font-extrabold text-[#ffe492]">
                     {room.mode.toUpperCase()}
                   </span>
                   {isHost ? (
@@ -338,7 +338,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       ))}
                     </select>
                   ) : (
-                    <span className="rounded border border-[#c69a4b] bg-[#f4e4bc] px-3 py-1 text-xs font-extrabold text-[#382714]">
+                    <span className="rounded-md border border-[#e4b144]/60 bg-[#0a1b36] px-3 py-1 text-xs font-extrabold text-[#f2f7ff]">
                       {maps.find((m) => m.id === room.mapId)?.name}
                     </span>
                   )}
@@ -349,16 +349,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 {(['alpha', 'bravo'] as const).map((team) => (
                   <div
                     key={team}
-                    className={`rounded-lg border-2 p-3 ${
+                    className={`rounded-xl border-2 p-3 ${
                       team === 'alpha'
-                        ? 'border-[#1d6fa5] bg-[#e6f3fc]'
-                        : 'border-[#b93b2c] bg-[#fcebe8]'
+                        ? 'border-[#49b4ff] bg-[#0c2649]/90'
+                        : 'border-[#f56c5d] bg-[#36141d]/90'
                     }`}
                   >
                     <div className="mb-2 flex items-center justify-between">
                       <span
                         className={`font-royal text-xs font-black uppercase ${
-                          team === 'alpha' ? 'text-[#0e4d78]' : 'text-[#8c2317]'
+                          team === 'alpha' ? 'text-[#8adfff]' : 'text-[#ffa399]'
                         }`}
                       >
                         {team === 'alpha' ? 'Ember Kingdom (Alpha)' : 'Ivory Kingdom (Bravo)'}
@@ -379,16 +379,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                         .map((p) => (
                           <div
                             key={p.playerId}
-                            className="flex items-center justify-between rounded-md border border-[#cbb075] bg-[#fffaf0] px-2.5 py-2 text-xs"
+                            className="flex items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#08152b]/95 px-2.5 py-2 text-xs"
                           >
                             <div>
-                              <div className="font-extrabold text-[#1e2c36]">
+                              <div className="font-extrabold text-[#f7faff]">
                                 {p.name}{' '}
                                 {p.playerId === room.hostId && (
-                                  <span className="text-[10px] font-black text-[#a6660e]">(HOST)</span>
+                                  <span className="text-[10px] font-black text-[#ffe078]">(HOST)</span>
                                 )}
                               </div>
-                              <div className="text-[10px] font-semibold text-[#665640]">
+                              <div className="text-[10px] font-semibold text-[#9bb6d4]">
                                 {weapons.find((w) => w.id === p.weaponId)?.name}
                               </div>
                             </div>
@@ -404,7 +404,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                                       setBlockedIds((prev) => new Set(prev).add(p.playerId));
                                       setModNotice(`Muted ${p.name}.`);
                                     }}
-                                    className="rounded border border-[#c4a76d] bg-[#f4e7c6] p-1 text-[#5e4624] hover:bg-[#e8d29c]"
+                                    className="rounded border border-[#e0ae46]/55 bg-[#122647] p-1 text-[#ffe28c] hover:brightness-125"
                                   >
                                     <Ban className="h-3 w-3" />
                                   </button>
@@ -420,7 +420,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                                       );
                                       setModNotice(`Fair Play report filed for ${p.name}.`);
                                     }}
-                                    className="rounded border border-[#c4a76d] bg-[#f4e7c6] p-1 text-[#8f2418] hover:bg-[#f7d8d4]"
+                                    className="rounded border border-[#ff7366]/65 bg-[#4b1214] p-1 text-[#ffb3ab] hover:brightness-125"
                                   >
                                     <Flag className="h-3 w-3" />
                                   </button>
@@ -429,8 +429,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                               <span
                                 className={`rounded border px-2 py-0.5 text-[10px] font-black ${
                                   p.ready
-                                    ? 'border-[#158056] bg-[#d5f5e5] text-[#0c5c3d]'
-                                    : 'border-[#c4a76d] bg-[#f4e7c6] text-[#6d593a]'
+                                    ? 'border-[#4ee89d] bg-[#0a3e2b] text-[#b8ffda]'
+                                    : 'border-[#e0ae46]/50 bg-[#142542] text-[#bfd4ee]'
                                 }`}
                               >
                                 {p.ready ? 'READY' : 'WAITING'}
@@ -444,7 +444,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               </div>
 
               {/* Weapon picker + Ready / Start controls */}
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#c8a156] pt-3">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#e4b144]/40 pt-3">
                 <select
                   value={myPlayer?.weaponId ?? weaponId}
                   onChange={(e) => {

@@ -45,20 +45,20 @@ export interface PostMatchModalProps {
 
 const RARITY_STYLES: Record<RarityTier, { border: string; badge: string }> = {
   common: {
-    border: 'border-[#b9a06a]',
-    badge: 'bg-[#ede0bf] text-[#55442b] border-[#b79a5e]',
+    border: 'border-[#c99e4d]',
+    badge: 'bg-[#1c2d4a] text-[#e5d2a4] border-[#c49b4a]',
   },
   rare: {
-    border: 'border-[#1d75b0]',
-    badge: 'bg-[#d9eefc] text-[#0c4a76] border-[#1d75b0]',
+    border: 'border-[#49b4ff]',
+    badge: 'bg-[#0e396b] text-[#9be4ff] border-[#49b4ff]',
   },
   epic: {
-    border: 'border-[#8a3db3]',
-    badge: 'bg-[#f1e1fa] text-[#5e1f82] border-[#8a3db3]',
+    border: 'border-[#c06eff]',
+    badge: 'bg-[#3c1963] text-[#ecc4ff] border-[#c06eff]',
   },
   legendary: {
-    border: 'border-[#c88612]',
-    badge: 'bg-[#fff0c2] text-[#7c4a03] border-[#c88612]',
+    border: 'border-[#ffcf56]',
+    badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
   },
 };
 
@@ -262,59 +262,59 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
           )}
         </header>
 
-        {/* Scrollable Parchment Body */}
+        {/* Scrollable Royal Navy Body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {actionNotice && (
             <div
               data-testid="postmatch-action-notice"
-              className="flex items-center gap-2 rounded-lg border-2 border-[#168255] bg-[#daf6e7] px-3 py-2 text-xs font-extrabold text-[#0c5436]"
+              className="flex items-center gap-2 rounded-xl border-2 border-[#4ee89d] bg-[#0a3c29] px-3 py-2 text-xs font-extrabold text-[#d4ffea]"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0f6d46]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5cf2a4]" />
               <span>{actionNotice}</span>
             </div>
           )}
 
           {/* After-Action Battle Ledger */}
           <section>
-            <h2 className="mb-2 font-royal text-xs font-black uppercase tracking-wider text-[#5a3b14]">
+            <h2 className="mb-2 font-royal text-xs font-black uppercase tracking-wider text-[#ffe694]">
               After-Action War Ledger
             </h2>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               <div className="royal-parchment-inset p-3 text-center">
-                <p className="text-[10px] font-extrabold uppercase text-[#6e522c]">Turns</p>
-                <p className="mt-1 font-mono text-xl font-black text-[#152d48]">{turns}</p>
+                <p className="text-[10px] font-extrabold uppercase text-[#9cb6d4]">Turns</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#f8fbff]">{turns}</p>
               </div>
               <div className="royal-parchment-inset p-3 text-center">
-                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#6e522c]">
-                  <Swords className="h-3 w-3 text-[#b62c1e]" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#9cb6d4]">
+                  <Swords className="h-3 w-3 text-[#ff7d6b]" />
                   Damage
                 </p>
-                <p className="mt-1 font-mono text-xl font-black text-[#9c2317]">
+                <p className="mt-1 font-mono text-xl font-black text-[#ff9385]">
                   {Math.round(damageDealt).toLocaleString()}
                 </p>
               </div>
               <div className="royal-parchment-inset p-3 text-center">
-                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#6e522c]">
-                  <Zap className="h-3 w-3 text-[#7c30a8]" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#9cb6d4]">
+                  <Zap className="h-3 w-3 text-[#da8fff]" />
                   Pitfall KOs
                 </p>
-                <p className="mt-1 font-mono text-xl font-black text-[#67238f]">{pitfallKills}</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#e4abff]">{pitfallKills}</p>
               </div>
               <div className="royal-parchment-inset p-3 text-center">
-                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#6e522c]">
-                  <Flame className="h-3 w-3 text-[#c45512]" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#9cb6d4]">
+                  <Flame className="h-3 w-3 text-[#ffad52]" />
                   Reactions
                 </p>
-                <p className="mt-1 font-mono text-xl font-black text-[#a6450d]">
+                <p className="mt-1 font-mono text-xl font-black text-[#ffc075]">
                   {elementalReactions}
                 </p>
               </div>
               <div className="royal-parchment-inset col-span-2 p-3 text-center sm:col-span-1">
-                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#6e522c]">
-                  <Crosshair className="h-3 w-3 text-[#0f649e]" />
+                <p className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#9cb6d4]">
+                  <Crosshair className="h-3 w-3 text-[#6de0ff]" />
                   65°+ Hits
                 </p>
-                <p className="mt-1 font-mono text-xl font-black text-[#0f588a]">{highAngleHits}</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#7ee3ff]">{highAngleHits}</p>
               </div>
             </div>
           </section>
@@ -432,9 +432,9 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
 
           {/* Completed Quests Ready to Claim */}
           {displayQuests.length > 0 && (
-            <section className="rounded-lg border-2 border-[#1b8559] bg-[#e5f7ee] p-3.5">
+            <section className="rounded-xl border-2 border-[#4ee89d]/75 bg-[#093224]/90 p-3.5">
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#0c5939]">
+                <h2 className="flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#7ef7bc]">
                   <ClipboardList className="h-4 w-4" />
                   Completed Quests Ready to Claim ({displayQuests.length})
                 </h2>
@@ -444,7 +444,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                     playUiSoundSafe('click');
                     onOpenQuests();
                   }}
-                  className="text-[11px] font-extrabold uppercase text-[#0e5c8e] hover:underline"
+                  className="text-[11px] font-extrabold uppercase text-[#7ee3ff] hover:underline"
                 >
                   Open All Quests →
                 </button>
@@ -456,11 +456,11 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                   return (
                     <div
                       key={quest.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#a8d6be] bg-[#fffdf5] px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#4ee89d]/40 bg-[#07182c] px-3 py-2"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-black text-[#1d2e38]">{quest.title}</p>
-                        <p className="font-mono text-[10px] font-bold text-[#8c5a0d]">
+                        <p className="truncate text-xs font-black text-[#f6faff]">{quest.title}</p>
+                        <p className="font-mono text-[10px] font-bold text-[#ffe078]">
                           +{quest.rewardGold} Gold • +{quest.rewardXp} BP XP
                         </p>
                       </div>
@@ -497,7 +497,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
           {/* Newly Unlocked Cosmetics */}
           {unlockedItems.length > 0 && (
             <section className="royal-parchment-inset p-3.5">
-              <h2 className="mb-2 flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#5c2578]">
+              <h2 className="mb-2 flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#e4abff]">
                 <Sparkles className="h-4 w-4" />
                 Newly Unlocked Royal Regalia ({unlockedItems.length})
               </h2>
@@ -509,10 +509,10 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center justify-between gap-3 rounded-lg border-2 bg-[#fffaf0] p-2.5 ${rarity.border}`}
+                      className={`flex items-center justify-between gap-3 rounded-lg border-2 bg-[#0c1f3d] p-2.5 ${rarity.border}`}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#d4b679] bg-[#f4e6c2]">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#e0ae46]/55 bg-[#08152b]">
                           {imgUrl ? (
                             <img src={imgUrl} alt={item.name} className="h-9 w-9 object-contain" />
                           ) : (
@@ -528,7 +528,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                           >
                             {item.rarity}
                           </span>
-                          <p className="truncate text-xs font-black text-[#1d2d38]">{item.name}</p>
+                          <p className="truncate text-xs font-black text-[#fff4d4]">{item.name}</p>
                         </div>
                       </div>
                       <button

@@ -51,23 +51,23 @@ const PREVIEW_WEAPONS: ReadonlyArray<{ id: WeaponId; label: string }> = [
 
 const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: string }> = {
   common: {
-    border: 'border-[#c4a25d]',
-    badge: 'bg-[#efe1be] text-[#554122] border-[#b7954f]',
+    border: 'border-[#c99e4d]',
+    badge: 'bg-[#1c2d4a] text-[#e5d2a4] border-[#c49b4a]',
     label: 'Common',
   },
   rare: {
-    border: 'border-[#1d75b0]',
-    badge: 'bg-[#d9effc] text-[#0d4d7a] border-[#1d75b0]',
+    border: 'border-[#49b4ff]',
+    badge: 'bg-[#0e396b] text-[#9be4ff] border-[#49b4ff]',
     label: 'Rare',
   },
   epic: {
-    border: 'border-[#8a3db3]',
-    badge: 'bg-[#f2e2fa] text-[#5d1e80] border-[#8a3db3]',
+    border: 'border-[#c06eff]',
+    badge: 'bg-[#3c1963] text-[#ecc4ff] border-[#c06eff]',
     label: 'Epic',
   },
   legendary: {
-    border: 'border-[#c88612]',
-    badge: 'bg-[#ffefc0] text-[#784603] border-[#c88612]',
+    border: 'border-[#ffcf56]',
+    badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
     label: 'Legendary',
   },
 };
@@ -241,13 +241,13 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
         {/* Left: Live Royal King Stage */}
         <aside className="royal-parchment flex w-full shrink-0 flex-col gap-3 p-3.5 lg:w-[370px] lg:overflow-y-auto xl:w-[420px]">
           <div className="flex items-center justify-between">
-            <h2 className="font-royal text-xs font-black uppercase text-[#14304f]">
+            <h2 className="font-royal text-xs font-black uppercase text-[#ffe694]">
               Active Royal King Stage
             </h2>
             {equipNotice && (
               <span
                 data-testid="wardrobe-equip-notice"
-                className="rounded border border-[#198256] bg-[#dcf7e8] px-2 py-0.5 text-[10px] font-extrabold text-[#0c5436]"
+                className="rounded border border-[#4ee89d] bg-[#0a3c29] px-2 py-0.5 text-[10px] font-extrabold text-[#c4ffe0]"
               >
                 {equipNotice}
               </span>
@@ -264,7 +264,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
           />
 
           <div className="flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[10px] font-extrabold uppercase text-[#684d27]">
+            <span className="mr-1 text-[10px] font-extrabold uppercase text-[#b6cfe9]">
               Test Weapon:
             </span>
             {PREVIEW_WEAPONS.map((w) => (
@@ -287,33 +287,33 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
           </div>
 
           <div className="royal-parchment-inset p-3">
-            <p className="font-royal text-[10px] font-black uppercase tracking-wider text-[#6a4c22]">
+            <p className="font-royal text-[10px] font-black uppercase tracking-wider text-[#ffe48c]">
               Equipped Royal Loadout
             </p>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">King Skin</dt>
-                <dd className="truncate font-black text-[#122e4c]">{activeSkinName}</dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">King Skin</dt>
+                <dd className="truncate font-black text-[#f6faff]">{activeSkinName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">Weapon Finish</dt>
-                <dd className="truncate font-black text-[#122e4c]">{activeWeaponSkinName}</dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Weapon Finish</dt>
+                <dd className="truncate font-black text-[#f6faff]">{activeWeaponSkinName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">Trail</dt>
-                <dd className="truncate font-black text-[#0f5d8f]">{activeTrailName}</dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Trail</dt>
+                <dd className="truncate font-black text-[#74e2ff]">{activeTrailName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">Explosion</dt>
-                <dd className="truncate font-black text-[#9e470c]">{activeExplosionName}</dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Explosion</dt>
+                <dd className="truncate font-black text-[#ffb166]">{activeExplosionName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">Kill Banner</dt>
-                <dd className="truncate font-black text-[#65248a]">{activeBannerName}</dd>
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Kill Banner</dt>
+                <dd className="truncate font-black text-[#df9cff]">{activeBannerName}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold uppercase text-[#755a34]">Emotes</dt>
-                <dd className="truncate font-black text-[#0c6642]">
+                <dt className="text-[10px] font-bold uppercase text-[#93afc9]">Emotes</dt>
+                <dd className="truncate font-black text-[#5cf2a4]">
                   {snapshot.loadout.emoteIds.length} Equipped
                 </dd>
               </div>
@@ -323,7 +323,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
 
         {/* Right: 6 Slot Tabs + Owned & Locked Items */}
         <section className="royal-parchment flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b-2 border-[#c8a156] bg-[#f1dfaf] p-2.5">
+          <div className="royal-subbar flex shrink-0 flex-wrap items-center gap-1.5 p-2.5">
             {SLOT_TABS.map((slot) => {
               const isActive = activeSlot === slot.id;
               const counts = slotCounts[slot.id];
@@ -344,7 +344,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                 >
                   {renderSlotIcon(slot.id)}
                   <span>{slot.shortLabel}</span>
-                  <span className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
                     {counts.owned}/{counts.total}
                   </span>
                 </button>
@@ -353,13 +353,13 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <h3 className="mb-2.5 font-royal text-xs font-black uppercase text-[#5c3d15]">
+            <h3 className="mb-2.5 font-royal text-xs font-black uppercase text-[#ffe694]">
               Owned {SLOT_TABS.find((s) => s.id === activeSlot)?.label} ({slotItems.owned.length})
             </h3>
 
             {slotItems.owned.length === 0 ? (
               <div className="royal-parchment-inset flex flex-col items-center justify-center py-10 text-center">
-                <p className="text-sm font-extrabold text-[#473725]">
+                <p className="text-sm font-extrabold text-[#d4e5f7]">
                   No regalia owned in this slot yet.
                 </p>
                 <button
@@ -381,8 +381,10 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                     <div
                       key={item.id}
                       data-testid={`wardrobe-item-${item.id}`}
-                      className={`flex flex-col justify-between rounded-lg border-2 bg-[#fffbf0] p-3 transition ${
-                        isEquipped ? 'border-[#158056] ring-2 ring-[#158056]/40' : rarity.border
+                      className={`flex flex-col justify-between rounded-xl border-2 bg-[#0b1c38]/95 p-3 transition ${
+                        isEquipped
+                          ? 'border-[#4ee89d] shadow-[0_0_16px_rgba(64,235,148,0.32)]'
+                          : rarity.border
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -394,7 +396,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                         {isEquipped && (
                           <span
                             data-testid={`wardrobe-equipped-badge-${item.id}`}
-                            className="inline-flex items-center gap-0.5 rounded-full border border-[#158056] bg-[#dcf7e8] px-2 py-0.5 text-[10px] font-black uppercase text-[#0c5436]"
+                            className="inline-flex items-center gap-0.5 rounded-full border border-[#4ee89d] bg-[#0a3e2b] px-2 py-0.5 text-[10px] font-black uppercase text-[#b8ffda]"
                           >
                             <Check className="h-3 w-3" />
                             Equipped
@@ -407,17 +409,17 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                           <img src={imgUrl} alt={item.name} className="h-16 w-16 object-contain" />
                         ) : (
                           <div
-                            className="h-12 w-12 rounded-full border-2 border-[#7b5824]"
+                            className="h-12 w-12 rounded-full border-2 border-[#e3b046]"
                             style={{ backgroundColor: item.previewColor }}
                           />
                         )}
                       </div>
 
                       <div>
-                        <h4 className="truncate font-royal text-sm font-black text-[#122e4c]">
+                        <h4 className="truncate font-royal text-sm font-black text-[#fff4d4]">
                           {item.name}
                         </h4>
-                        <p className="mt-0.5 line-clamp-2 min-h-[2rem] text-[11px] text-[#534231]">
+                        <p className="mt-0.5 line-clamp-2 min-h-[2rem] text-[11px] text-[#bfd4ee]">
                           {item.description}
                         </p>
                       </div>
@@ -448,9 +450,9 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
             )}
 
             {slotItems.locked.length > 0 && (
-              <div className="mt-6 border-t-2 border-[#d1b06e] pt-4">
+              <div className="mt-6 border-t border-[#e3b046]/35 pt-4">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <h3 className="flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#6d5228]">
+                  <h3 className="flex items-center gap-1.5 font-royal text-xs font-black uppercase text-[#ffe494]">
                     <Lock className="h-3.5 w-3.5" />
                     Available in Royal Store &amp; Battle Pass ({slotItems.locked.length})
                   </h3>
@@ -460,7 +462,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                       playUiSoundSafe('click');
                       onOpenStore();
                     }}
-                    className="text-[11px] font-extrabold uppercase text-[#0e578c] hover:underline"
+                    className="text-[11px] font-extrabold uppercase text-[#74e2ff] hover:underline"
                   >
                     Go to Store →
                   </button>
@@ -473,18 +475,18 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                     return (
                       <div
                         key={item.id}
-                        className="royal-parchment-inset flex items-center gap-2.5 p-2.5 opacity-85 transition hover:opacity-100"
+                        className="royal-parchment-inset flex items-center gap-2.5 p-2.5 opacity-90 transition hover:opacity-100"
                       >
-                        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#c69f55] bg-[#fffaf0]">
+                        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#e0ae46]/55 bg-[#0e2242]">
                           {imgUrl ? (
-                            <img src={imgUrl} alt={item.name} className="h-9 w-9 object-contain opacity-75" />
+                            <img src={imgUrl} alt={item.name} className="h-9 w-9 object-contain opacity-80" />
                           ) : (
                             <div
-                              className="h-7 w-7 rounded-full opacity-75"
+                              className="h-7 w-7 rounded-full opacity-80"
                               style={{ backgroundColor: item.previewColor }}
                             />
                           )}
-                          <Lock className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#102d50] p-0.5 text-[#ffe187]" />
+                          <Lock className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#09152b] p-0.5 text-[#ffe187]" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <span
@@ -492,14 +494,14 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                           >
                             {rarity.label}
                           </span>
-                          <p className="truncate text-xs font-black text-[#1d2e38]">{item.name}</p>
+                          <p className="truncate text-xs font-black text-[#f4f8ff]">{item.name}</p>
                           <button
                             type="button"
                             onClick={() => {
                               playUiSoundSafe('click');
                               onOpenStore();
                             }}
-                            className="mt-0.5 text-[10px] font-extrabold uppercase text-[#0e578c] hover:underline"
+                            className="mt-0.5 text-[10px] font-extrabold uppercase text-[#74e2ff] hover:underline"
                           >
                             Unlock in Store
                           </button>

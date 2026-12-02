@@ -619,7 +619,7 @@ export const RigPreviewCanvas: React.FC<RigPreviewCanvasProps> = ({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="relative overflow-hidden rounded-lg border-2 border-[#bf862b] bg-[#7ec3ec] shadow-inner">
+      <div className="relative overflow-hidden rounded-xl border-2 border-[#e6b348] bg-[#0a1d3a] shadow-inner">
         <canvas
           ref={canvasRef}
           data-testid="rig-preview-canvas"

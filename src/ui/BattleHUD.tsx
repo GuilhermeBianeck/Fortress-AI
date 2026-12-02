@@ -172,21 +172,21 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
           </div>
         </div>
 
-        {/* Top-Center: Cream Parchment War-Scroll (Turn + Wind + Timer) */}
+        {/* Top-Center: Sculpted Royal Navy & Forged Gold Turn / Wind / Timer Crest */}
         <div className="royal-war-scroll" data-testid="hud-wind-timer">
           <div className="text-left">
             <div
               className={`font-royal text-xs font-black leading-tight sm:text-sm ${
                 state.suddenDeath
-                  ? 'text-[#9d1d14]'
+                  ? 'text-[#ff7d6b]'
                   : canControl
-                    ? 'text-[#8c2313]'
-                    : 'text-[#1c4b66]'
+                    ? 'text-[#ffe68f]'
+                    : 'text-[#8ad8ff]'
               }`}
             >
               {phaseHeadline}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#0b5c96]">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#85dfff]">
               <Wind className="h-3.5 w-3.5 shrink-0" />
               <span>
                 WIND {windDir} {windMag}
@@ -194,15 +194,15 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           </div>
 
-          <div className="h-7 w-px bg-[#b88635]/55" />
+          <div className="h-7 w-px bg-[#e6b348]/45" />
 
           <div className="text-center">
-            <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#7a5024]">
+            <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#b6cfe9]">
               TIME
             </div>
             <div
               className={`font-mono text-lg font-black leading-none sm:text-xl ${
-                timerUrgent ? 'animate-pulse text-[#b91c1c]' : 'text-[#4e260f]'
+                timerUrgent ? 'animate-pulse text-[#ff6b5e]' : 'text-[#fff7dc]'
               }`}
             >
               {timerSec}s
@@ -333,8 +333,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   }}
                   className={`flex flex-col items-center rounded-lg border-2 p-1.5 text-[10px] font-extrabold transition ${
                     w.id === displayUnit.weaponId
-                      ? 'border-[#135c91] bg-[#d6ecfa] text-[#0c2d4c]'
-                      : 'border-[#c59a4a] bg-[#fff9e8] text-[#352616] hover:bg-[#f7e7bf]'
+                      ? 'border-[#7ce3ff] bg-gradient-to-b from-[#2387f0] to-[#0f4ba8] text-white shadow-[0_0_12px_rgba(40,152,255,0.6)]'
+                      : 'border-[#e0ae46]/55 bg-[#0a1b36] text-[#eef5ff] hover:border-[#ffe28a] hover:bg-[#13294d]'
                   }`}
                 >
                   <img

@@ -282,16 +282,16 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
         {statusMsg && (
           <div
-            className="flex items-center gap-2 rounded-lg border-2 border-[#1b8a5a] bg-[#e6faef] px-3.5 py-2.5 text-xs font-bold text-[#0c5335]"
+            className="flex items-center gap-2 rounded-xl border-2 border-[#4ee89d] bg-[#0a3c29]/95 px-3.5 py-2.5 text-xs font-bold text-[#d4ffea]"
             data-testid="account-status-banner"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5cf2a4]" />
             {statusMsg}
           </div>
         )}
         {errorMsg && (
           <div
-            className="rounded-lg border-2 border-[#c83226] bg-[#fee2e2] px-3.5 py-2.5 text-xs font-bold text-[#991b1b]"
+            className="rounded-xl border-2 border-[#ff7366] bg-[#4b1214]/95 px-3.5 py-2.5 text-xs font-bold text-[#ffe1de]"
             data-testid="account-error-banner"
           >
             {errorMsg}
@@ -306,8 +306,8 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             {/* Left: Login / Register / Account Upgrade */}
             <div className="royal-parchment space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 font-royal text-base font-black text-[#143a61]">
-                  <KeyRound className="h-4 w-4 text-[#b1761d]" />
+                <h2 className="flex items-center gap-2 font-royal text-base font-black text-[#ffe694]">
+                  <KeyRound className="h-4 w-4 text-[#ffd262]" />
                   {acc?.accountType === 'registered' ? 'Registered Royal Account' : 'Save Progress & Sign In'}
                 </h2>
                 {acc?.accountType !== 'registered' && (
@@ -316,10 +316,10 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       type="button"
                       onClick={() => setAuthMode('register')}
                       data-testid="auth-switch-register"
-                      className={`rounded px-2.5 py-1 text-[11px] font-extrabold ${
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-extrabold ${
                         authMode === 'register'
-                          ? 'bg-[#143d66] text-[#fff3ce]'
-                          : 'bg-[#ead8ad] text-[#3a2a16]'
+                          ? 'border-[#7ce3ff] bg-[#1562d1] text-white'
+                          : 'border-[#e0ae46]/50 bg-[#0b1c38] text-[#bfd4ee]'
                       }`}
                     >
                       Register
@@ -328,10 +328,10 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       type="button"
                       onClick={() => setAuthMode('login')}
                       data-testid="auth-switch-login"
-                      className={`rounded px-2.5 py-1 text-[11px] font-extrabold ${
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-extrabold ${
                         authMode === 'login'
-                          ? 'bg-[#143d66] text-[#fff3ce]'
-                          : 'bg-[#ead8ad] text-[#3a2a16]'
+                          ? 'border-[#7ce3ff] bg-[#1562d1] text-white'
+                          : 'border-[#e0ae46]/50 bg-[#0b1c38] text-[#bfd4ee]'
                       }`}
                     >
                       Sign In
@@ -342,16 +342,17 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
               {acc?.accountType === 'registered' ? (
                 <div className="space-y-3 text-xs">
-                  <div className="royal-parchment-inset space-y-1 p-3">
+                  <div className="royal-parchment-inset space-y-1 p-3 text-[#dbe9f8]">
                     <div>
-                      <strong>Email:</strong> {acc.email}
+                      <strong className="text-[#ffe494]">Email:</strong> {acc.email}
                     </div>
                     <div>
-                      <strong>Account ID:</strong> <span className="font-mono">{acc.accountId}</span>
+                      <strong className="text-[#ffe494]">Account ID:</strong>{' '}
+                      <span className="font-mono text-[#8de2ff]">{acc.accountId}</span>
                     </div>
                     <div>
-                      <strong>Age Tier:</strong> {acc.ageTier} • <strong>Region:</strong>{' '}
-                      {acc.jurisdiction} ({acc.countryCode})
+                      <strong className="text-[#ffe494]">Age Tier:</strong> {acc.ageTier} •{' '}
+                      <strong className="text-[#ffe494]">Region:</strong> {acc.jurisdiction} ({acc.countryCode})
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -378,8 +379,8 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 </div>
               ) : acc?.isChildSafeMode ? (
                 <div className="royal-parchment-inset space-y-2 p-3 text-xs">
-                  <p className="font-extrabold text-[#12553c]">COPPA Kid-Safe Guest Mode Active</p>
-                  <p className="text-[#4a3922]">
+                  <p className="font-extrabold text-[#5cf2a4]">COPPA Kid-Safe Guest Mode Active</p>
+                  <p className="text-[#bfd4ee]">
                     Email registration and public personal info collection are automatically disabled
                     for players under 13 without Verifiable Parental Consent.
                   </p>
@@ -387,7 +388,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
               ) : (
                 <form onSubmit={handleAuthSubmit} className="space-y-2.5 text-xs">
                   {authMode === 'register' && (
-                    <label className="block space-y-1 font-bold">
+                    <label className="block space-y-1 font-bold text-[#c7dcf2]">
                       <span>Commander Callsign</span>
                       <input
                         type="text"
@@ -400,7 +401,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       />
                     </label>
                   )}
-                  <label className="block space-y-1 font-bold">
+                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
                     <span>Email Address</span>
                     <input
                       type="email"
@@ -412,7 +413,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       required
                     />
                   </label>
-                  <label className="block space-y-1 font-bold">
+                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
                     <span>Password (8+ characters)</span>
                     <input
                       type="password"
@@ -427,7 +428,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
                   {authMode === 'register' && !snap.ageGateCompleted && (
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="space-y-1 font-bold">
+                      <label className="space-y-1 font-bold text-[#c7dcf2]">
                         <span>Birth Month</span>
                         <select
                           value={birthMonth}
@@ -444,7 +445,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                           ))}
                         </select>
                       </label>
-                      <label className="space-y-1 font-bold">
+                      <label className="space-y-1 font-bold text-[#c7dcf2]">
                         <span>Birth Year</span>
                         <select
                           value={birthYear}
@@ -465,21 +466,21 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                   )}
 
                   {authMode === 'register' && (
-                    <div className="space-y-1.5 pt-1 text-[11px]">
+                    <div className="space-y-1.5 pt-1 text-[11px] text-[#dbe9f8]">
                       <label className="flex cursor-pointer items-start gap-2">
                         <input
                           type="checkbox"
                           checked={acceptTerms}
                           onChange={(e) => setAcceptTerms(e.target.checked)}
                           data-testid="auth-accept-terms"
-                          className="mt-0.5 accent-[#155a92]"
+                          className="mt-0.5 accent-[#2897ff]"
                         />
                         <span>
                           I agree to the{' '}
                           <button
                             type="button"
                             onClick={() => onOpenLegal('terms')}
-                            className="font-extrabold text-[#12568c] underline"
+                            className="font-extrabold text-[#ffe48c] underline hover:text-white"
                           >
                             Terms of Service &amp; EULA
                           </button>
@@ -491,14 +492,14 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                           checked={acceptPrivacy}
                           onChange={(e) => setAcceptPrivacy(e.target.checked)}
                           data-testid="auth-accept-privacy"
-                          className="mt-0.5 accent-[#155a92]"
+                          className="mt-0.5 accent-[#2897ff]"
                         />
                         <span>
                           I have read the{' '}
                           <button
                             type="button"
                             onClick={() => onOpenLegal('privacy')}
-                            className="font-extrabold text-[#12568c] underline"
+                            className="font-extrabold text-[#ffe48c] underline hover:text-white"
                           >
                             Privacy Policy (GDPR &amp; US Privacy)
                           </button>
@@ -526,7 +527,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             {/* Right: Profile Settings & Active Sessions */}
             <div className="space-y-4">
               <div className="royal-parchment space-y-3 p-4 text-xs">
-                <h2 className="font-royal text-base font-black text-[#143a61]">
+                <h2 className="font-royal text-base font-black text-[#ffe694]">
                   Commander Profile &amp; Preferences
                 </h2>
                 <div className="flex gap-2">
@@ -550,7 +551,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                   </button>
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-between rounded border border-[#caa055] bg-[#f8ecd0] px-3 py-2">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#091832] px-3 py-2 text-[#eef5ff]">
                   <span className="font-bold">Emotes-Only Chat (Hide Free-Text)</span>
                   <input
                     type="checkbox"
@@ -561,11 +562,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                         chatMode: e.target.checked ? 'emotes_only' : 'everyone',
                       })
                     }
-                    className="accent-[#155a92]"
+                    className="accent-[#2897ff]"
                   />
                 </label>
 
-                <label className="flex cursor-pointer items-center justify-between rounded border border-[#caa055] bg-[#f8ecd0] px-3 py-2">
+                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#091832] px-3 py-2 text-[#eef5ff]">
                   <span className="font-bold">Hide Me from Public Leaderboards</span>
                   <input
                     type="checkbox"
@@ -574,38 +575,38 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                     onChange={(e) =>
                       void client.updateProfile({ leaderboardOptOut: e.target.checked })
                     }
-                    className="accent-[#155a92]"
+                    className="accent-[#2897ff]"
                   />
                 </label>
               </div>
 
               <div className="royal-parchment space-y-2 p-4 text-xs">
-                <h3 className="font-royal text-sm font-black text-[#143a61]">
+                <h3 className="font-royal text-sm font-black text-[#ffe694]">
                   Active Sessions ({snap.sessions.length})
                 </h3>
                 {snap.sessions.length === 0 ? (
-                  <p className="text-[#5e4a2d]">Session list available once connected to server.</p>
+                  <p className="text-[#9cb6d4]">Session list available once connected to server.</p>
                 ) : (
                   <div className="space-y-1.5">
                     {snap.sessions.map((s) => (
                       <div
                         key={s.sessionId}
-                        className="flex items-center justify-between rounded border border-[#cfa75a] bg-[#fff9e8] px-2.5 py-1.5"
+                        className="flex items-center justify-between rounded-lg border border-[#e0ae46]/40 bg-[#08162d] px-2.5 py-1.5"
                       >
                         <div>
-                          <div className="font-bold">
+                          <div className="font-bold text-[#f4f8ff]">
                             {s.deviceLabel}{' '}
                             {s.current && (
-                              <span className="rounded bg-[#0d6a49] px-1.5 py-0.5 text-[10px] text-white">
+                              <span className="rounded bg-[#0d7a51] px-1.5 py-0.5 text-[10px] text-white">
                                 Current
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-[#6a5333]">
+                          <div className="text-[10px] text-[#9cb6d4]">
                             Started {new Date(s.createdAt).toLocaleDateString()}
                           </div>
                         </div>
-                        <span className="font-mono text-[10px] text-[#6b5434]">
+                        <span className="font-mono text-[10px] text-[#9cb6d4]">
                           {s.sessionId.slice(0, 10)}
                         </span>
                       </div>
@@ -634,10 +635,10 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 ['Boss Clears / Best Streak', `${career?.bossClears ?? 0} / ${career?.bestStreak ?? 0}`],
               ].map(([label, val]) => (
                 <div key={label} className="royal-parchment p-3 text-center">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#6e5229]">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9db8d6]">
                     {label}
                   </div>
-                  <div className="mt-1 font-royal text-sm font-black text-[#12395f]">{val}</div>
+                  <div className="mt-1 font-royal text-sm font-black text-[#ffe694]">{val}</div>
                 </div>
               ))}
             </div>
@@ -645,12 +646,12 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             <div className="grid gap-4 md:grid-cols-2">
               {/* Recent Match History */}
               <div className="royal-parchment space-y-2 p-4 text-xs">
-                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#143a61]">
-                  <Award className="h-4 w-4 text-[#b3741c]" />
+                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ffe694]">
+                  <Award className="h-4 w-4 text-[#ffd262]" />
                   Recent Match History ({matches.length})
                 </h3>
                 {matches.length === 0 ? (
-                  <p className="text-[#5e4a2d]">
+                  <p className="text-[#9cb6d4]">
                     Complete a skirmish, Boss Raid, or PvP match to record career statistics and
                     deterministic replays.
                   </p>
@@ -659,21 +660,21 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                     {matches.map((m) => (
                       <div
                         key={m.matchId}
-                        className="flex items-center justify-between rounded border border-[#cda354] bg-[#fff9e8] px-2.5 py-2"
+                        className="flex items-center justify-between rounded-lg border border-[#e0ae46]/40 bg-[#08162d] px-2.5 py-2"
                       >
                         <div>
-                          <div className="font-extrabold">
-                            <span className={m.won ? 'text-[#0d6d46]' : 'text-[#a3221a]'}>
+                          <div className="font-extrabold text-[#f4f8ff]">
+                            <span className={m.won ? 'text-[#5cf2a4]' : 'text-[#ff7d6b]'}>
                               {m.won ? 'VICTORY' : 'DEFEAT'}
                             </span>{' '}
                             • {m.mode.replace('_', ' ')} ({m.mapId.replace(/_/g, ' ')})
                           </div>
-                          <div className="text-[10px] text-[#665031]">
+                          <div className="text-[10px] text-[#9cb6d4]">
                             {m.damageDealt} DMG • {m.turns} turns • Hash{' '}
-                            <span className="font-mono">{m.finalStateHash.slice(0, 8)}</span>
+                            <span className="font-mono text-[#7ce3ff]">{m.finalStateHash.slice(0, 8)}</span>
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-[#755a34]">
+                        <span className="text-[10px] font-bold text-[#9cb6d4]">
                           {new Date(m.createdAt).toLocaleDateString()}
                         </span>
                       </div>
@@ -684,34 +685,34 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
               {/* Global MMR Leaderboard */}
               <div className="royal-parchment space-y-2 p-4 text-xs">
-                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#143a61]">
-                  <Trophy className="h-4 w-4 text-[#c2831a]" />
+                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ffe694]">
+                  <Trophy className="h-4 w-4 text-[#ffd262]" />
                   Global Royal Leaderboard
                 </h3>
                 {leaderboard.length === 0 ? (
-                  <p className="text-[#5e4a2d]">No ranked commanders recorded yet.</p>
+                  <p className="text-[#9cb6d4]">No ranked commanders recorded yet.</p>
                 ) : (
                   <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                     {leaderboard.map((row) => (
                       <div
                         key={row.accountId}
-                        className="flex items-center justify-between rounded border border-[#cda354] bg-[#fff9e8] px-2.5 py-1.5"
+                        className="flex items-center justify-between rounded-lg border border-[#e0ae46]/40 bg-[#08162d] px-2.5 py-1.5"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#153e68] font-mono text-[11px] font-black text-[#ffe390]">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#e6b348] bg-[#16315e] font-mono text-[11px] font-black text-[#ffe390]">
                             {row.rank}
                           </span>
                           <div>
-                            <div className="font-extrabold">
+                            <div className="font-extrabold text-[#f7faff]">
                               {row.displayName}
-                              <span className="text-[10px] text-[#7a603b]">#{row.discriminator}</span>
+                              <span className="text-[10px] text-[#9cb6d4]">#{row.discriminator}</span>
                             </div>
-                            <div className="text-[10px] text-[#654f31]">{row.rankTier}</div>
+                            <div className="text-[10px] text-[#9cb6d4]">{row.rankTier}</div>
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-mono font-black text-[#123d69]">{row.mmr} MMR</div>
-                          <div className="text-[10px] text-[#654f31]">{row.winRatePct}% WR</div>
+                          <div className="font-mono font-black text-[#ffe27a]">{row.mmr} MMR</div>
+                          <div className="text-[10px] text-[#7ce3ff]">{row.winRatePct}% WR</div>
                         </div>
                       </div>
                     ))}
@@ -728,25 +729,25 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
         {tab === 'fairplay' && (
           <div className="grid gap-4 md:grid-cols-2">
             <div className="royal-parchment space-y-3 p-4 text-xs">
-              <h2 className="font-royal text-base font-black text-[#143a61]">
+              <h2 className="font-royal text-base font-black text-[#ffe694]">
                 Fair Play &amp; Anti-Cheat Standing
               </h2>
               <div className="royal-parchment-inset space-y-1.5 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold">Account Standing:</span>
-                  <span className="rounded bg-[#0d6a49] px-2 py-0.5 font-extrabold uppercase text-white">
+                  <span className="font-bold text-[#bfd4ee]">Account Standing:</span>
+                  <span className="rounded bg-[#0d7a51] px-2 py-0.5 font-extrabold uppercase text-white">
                     {fairPlay?.standing ?? 'good'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold">Rolling Anomaly Risk Score:</span>
-                  <span className="font-mono font-black">{fairPlay?.rollingRiskScore ?? 0}</span>
+                  <span className="font-bold text-[#bfd4ee]">Rolling Anomaly Risk Score:</span>
+                  <span className="font-mono font-black text-[#ffe594]">{fairPlay?.rollingRiskScore ?? 0}</span>
                 </div>
               </div>
-              <p className="leading-relaxed text-[#4b381e]">
+              <p className="leading-relaxed text-[#c6dcf2]">
                 Fortress AI runs server-authoritative 60 Hz physics, single-use WebSocket auth
                 tickets, rate limiting, and post-match statistical aimbot checks without invasive
-                kernel drivers. Under <strong>GDPR Article 22</strong>, permanent bans always require
+                kernel drivers. Under <strong className="text-[#ffe494]">GDPR Article 22</strong>, permanent bans always require
                 human review and may be appealed directly below.
               </p>
               <button
@@ -759,11 +760,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             </div>
 
             <div className="royal-parchment space-y-3 p-4 text-xs">
-              <h3 className="font-royal text-sm font-black text-[#143a61]">
+              <h3 className="font-royal text-sm font-black text-[#ffe694]">
                 Automated Flags &amp; Human Review Appeals
               </h3>
               {!fairPlay || fairPlay.reports.length === 0 ? (
-                <p className="text-[#0e6b48] font-bold">
+                <p className="font-bold text-[#5cf2a4]">
                   Clean record — zero anti-cheat flags on your account.
                 </p>
               ) : (
@@ -802,38 +803,38 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
         {tab === 'privacy' && (
           <div className="grid gap-4 md:grid-cols-2">
             <div className="royal-parchment space-y-3 p-4 text-xs">
-              <h2 className="font-royal text-base font-black text-[#143a61]">
+              <h2 className="font-royal text-base font-black text-[#ffe694]">
                 Your Privacy Choices (RGPD &amp; US States)
               </h2>
 
-              <div className="royal-parchment-inset space-y-1 p-3">
+              <div className="royal-parchment-inset space-y-1 p-3 text-[#dbe9f8]">
                 <div>
-                  <strong>Detected Regime:</strong> {snap.privacyContext.jurisdiction} (
+                  <strong className="text-[#ffe494]">Detected Regime:</strong> {snap.privacyContext.jurisdiction} (
                   {snap.privacyContext.countryCode})
                 </div>
                 <div>
-                  <strong>Global Privacy Control (GPC):</strong>{' '}
+                  <strong className="text-[#ffe494]">Global Privacy Control (GPC):</strong>{' '}
                   {snap.gpcDetected ? 'Detected & Honored (Opted Out)' : 'Not Sent by Browser'}
                 </div>
                 <div className="flex items-center justify-between pt-1">
                   <span>
-                    <strong>Age Bracket:</strong> {acc?.ageTier ?? 'Not Verified'}
+                    <strong className="text-[#ffe494]">Age Bracket:</strong> {acc?.ageTier ?? 'Not Verified'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAgeGate(true)}
                     data-testid="privacy-open-age-gate-btn"
-                    className="rounded border border-[#b48330] bg-[#fff8e0] px-2 py-0.5 text-[11px] font-extrabold text-[#153e68] hover:bg-[#f2dfb0]"
+                    className="royal-btn-brass !min-h-[28px] px-2.5 py-0.5 text-[11px]"
                   >
                     Verify Age
                   </button>
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded border border-[#caa055] bg-[#f8ecd0] px-3 py-2">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#091832] px-3 py-2 text-[#eef5ff]">
                 <span>
-                  <strong className="block">Optional Product Analytics</strong>
-                  <span className="text-[10px] text-[#5d4729]">
+                  <strong className="block text-[#ffe594]">Optional Product Analytics</strong>
+                  <span className="text-[10px] text-[#9cb6d4]">
                     Pseudonymous UX &amp; balance telemetry (Zero PII).
                   </span>
                 </span>
@@ -848,14 +849,14 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                     })
                   }
                   data-testid="privacy-toggle-analytics"
-                  className="accent-[#155a92]"
+                  className="accent-[#2897ff]"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded border border-[#caa055] bg-[#f8ecd0] px-3 py-2">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#091832] px-3 py-2 text-[#eef5ff]">
                 <span>
-                  <strong className="block">Do Not Sell or Share My Personal Info (US CCPA)</strong>
-                  <span className="text-[10px] text-[#5d4729]">
+                  <strong className="block text-[#ffe594]">Do Not Sell or Share My Personal Info (US CCPA)</strong>
+                  <span className="text-[10px] text-[#9cb6d4]">
                     Fortress AI never sells data; keep enabled to block cross-context sharing.
                   </span>
                 </span>
@@ -870,14 +871,14 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                     })
                   }
                   data-testid="privacy-toggle-dns"
-                  className="accent-[#155a92]"
+                  className="accent-[#2897ff]"
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between rounded border border-[#caa055] bg-[#f8ecd0] px-3 py-2">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#e0ae46]/45 bg-[#091832] px-3 py-2 text-[#eef5ff]">
                 <span>
-                  <strong className="block">Crash Diagnostics</strong>
-                  <span className="text-[10px] text-[#5d4729]">
+                  <strong className="block text-[#ffe594]">Crash Diagnostics</strong>
+                  <span className="text-[10px] text-[#9cb6d4]">
                     Anonymous error traces to stabilize mobile &amp; desktop play.
                   </span>
                 </span>
@@ -886,7 +887,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                   checked={snap.consent.crashDiagnostics}
                   disabled={snap.isChildSafeMode}
                   onChange={(e) => void client.saveConsent({ crashDiagnostics: e.target.checked })}
-                  className="accent-[#155a92]"
+                  className="accent-[#2897ff]"
                 />
               </label>
             </div>
@@ -894,11 +895,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             {/* DSAR: Export & Erasure */}
             <div className="space-y-4">
               <div className="royal-parchment space-y-2.5 p-4 text-xs">
-                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#143a61]">
-                  <Download className="h-4 w-4 text-[#14659e]" />
+                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ffe694]">
+                  <Download className="h-4 w-4 text-[#72e6ff]" />
                   Download My Data (GDPR Art. 15/20 &amp; CCPA)
                 </h3>
-                <p className="text-[#4e3a20]">
+                <p className="text-[#c6dcf2]">
                   Export a portable JSON archive of your profile, career stats, match history,
                   currency ledger, sessions, and consent receipts.
                 </p>
@@ -913,7 +914,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 </button>
                 {exportPreview && (
                   <pre
-                    className="max-h-36 overflow-auto rounded border border-[#c79d4e] bg-[#0a1d36] p-2 font-mono text-[10px] text-[#dff2ff]"
+                    className="max-h-36 overflow-auto rounded-lg border border-[#e0ae46]/60 bg-[#061224] p-2 font-mono text-[10px] text-[#dff2ff]"
                     data-testid="dsar-export-preview"
                   >
                     {exportPreview.slice(0, 1200)}
@@ -921,15 +922,15 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 )}
               </div>
 
-              <div className="royal-parchment space-y-2.5 border-[#c74838] p-4 text-xs">
-                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#8f1d14]">
+              <div className="royal-parchment space-y-2.5 !border-[#ff7366]/80 p-4 text-xs">
+                <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#ff9185]">
                   <Trash2 className="h-4 w-4" />
                   Delete My Account (GDPR Art. 17 &amp; CCPA)
                 </h3>
-                <p className="text-[#4e3a20]">
+                <p className="text-[#c6dcf2]">
                   Erases your personal info (email, sessions, analytics) after a 14-day grace
                   period. Historical matches become anonymized (&ldquo;Deleted Commander&rdquo;).
-                  Type <strong>DELETE</strong> to confirm.
+                  Type <strong className="text-[#ffe494]">DELETE</strong> to confirm.
                 </p>
                 <div className="flex gap-2">
                   <input

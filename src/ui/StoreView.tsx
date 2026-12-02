@@ -66,23 +66,23 @@ const CATEGORY_LABELS: Record<CosmeticCategory, string> = {
 
 const RARITY_STYLES: Record<RarityTier, { border: string; badge: string; label: string }> = {
   common: {
-    border: 'border-[#c4a25d]',
-    badge: 'bg-[#efe1be] text-[#554122] border-[#b7954f]',
+    border: 'border-[#c99e4d]',
+    badge: 'bg-[#1c2d4a] text-[#e5d2a4] border-[#c49b4a]',
     label: 'Common',
   },
   rare: {
-    border: 'border-[#1d75b0]',
-    badge: 'bg-[#d9effc] text-[#0d4d7a] border-[#1d75b0]',
+    border: 'border-[#49b4ff]',
+    badge: 'bg-[#0e396b] text-[#9be4ff] border-[#49b4ff]',
     label: 'Rare',
   },
   epic: {
-    border: 'border-[#8a3db3]',
-    badge: 'bg-[#f2e2fa] text-[#5d1e80] border-[#8a3db3]',
+    border: 'border-[#c06eff]',
+    badge: 'bg-[#3c1963] text-[#ecc4ff] border-[#c06eff]',
     label: 'Epic',
   },
   legendary: {
-    border: 'border-[#c88612]',
-    badge: 'bg-[#ffefc0] text-[#784603] border-[#c88612]',
+    border: 'border-[#ffcf56]',
+    badge: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
     label: 'Legendary',
   },
 };
@@ -392,8 +392,8 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
         </div>
       </header>
 
-      {/* Royal Parchment Category Bar */}
-      <nav className="relative z-10 flex shrink-0 items-center gap-1.5 overflow-x-auto border-b-2 border-[#c69a4b] bg-[#f4e4bc]/95 px-4 py-2 lg:px-6">
+      {/* Royal Navy Category Bar */}
+      <nav className="royal-subbar flex shrink-0 items-center gap-1.5 overflow-x-auto px-4 py-2 lg:px-6">
         {STORE_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           const isGems = tab.id === 'gems';
@@ -423,12 +423,12 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
       {feedback && (
         <div
           data-testid="store-feedback-banner"
-          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-lg border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
+          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
             feedback.kind === 'success'
-              ? 'border-[#158056] bg-[#dcf7e8] text-[#0c5436]'
+              ? 'border-[#4ee89d] bg-[#0a3c29]/95 text-[#d6ffea]'
               : feedback.kind === 'error'
-                ? 'border-[#b92b21] bg-[#fde4e1] text-[#801911]'
-                : 'border-[#176ea6] bg-[#dff1fc] text-[#0e4b73]'
+                ? 'border-[#ff7366] bg-[#4b1214]/95 text-[#ffe1de]'
+                : 'border-[#5ec8ff] bg-[#0b2e57]/95 text-[#dcf3ff]'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -514,24 +514,24 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                         )}
                       </div>
 
-                      <h3 className="mt-3 font-royal text-sm font-black uppercase text-[#14304f]">
+                      <h3 className="mt-3 font-royal text-sm font-black uppercase text-[#ffe694]">
                         {bundle.name}
                       </h3>
 
                       <div className="mt-2 flex items-baseline gap-1">
-                        <span className="font-mono text-2xl font-black text-[#0f5c91]">
+                        <span className="font-mono text-2xl font-black text-[#72e6ff]">
                           {totalGems.toLocaleString()}
                         </span>
-                        <span className="text-xs font-extrabold uppercase text-[#3b6a8a]">Gems</span>
+                        <span className="text-xs font-extrabold uppercase text-[#a8daf2]">Gems</span>
                       </div>
 
                       <div className="mt-1 h-5 text-[11px] font-bold">
                         {bundle.bonusGems > 0 ? (
-                          <span className="rounded border border-[#198256] bg-[#dcf7e8] px-2 py-0.5 text-[#0d5939]">
+                          <span className="rounded border border-[#4ee89d]/70 bg-[#0b4730] px-2 py-0.5 text-[#a8ffd4]">
                             {bundle.gems.toLocaleString()} + {bundle.bonusGems.toLocaleString()} Bonus
                           </span>
                         ) : (
-                          <span className="text-[#69563c]">Standard Starter Pouch</span>
+                          <span className="text-[#9cb6d4]">Standard Starter Pouch</span>
                         )}
                       </div>
                     </div>
@@ -575,7 +575,9 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                     data-testid={`store-item-card-${item.id}`}
                     onClick={() => setSelectedItemId(item.id)}
                     className={`royal-parchment group relative flex cursor-pointer flex-col justify-between p-3 transition ${
-                      isSelected ? 'ring-3 ring-[#125d94]' : `${rarity.border} hover:-translate-y-0.5`
+                      isSelected
+                        ? '!border-[#7ce3ff] ring-2 ring-[#49b4ff]/80 shadow-[0_0_20px_rgba(40,152,255,0.45)]'
+                        : `${rarity.border} hover:-translate-y-0.5`
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -586,13 +588,13 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                       </span>
                       <div className="flex items-center gap-1">
                         {item.featured && (
-                          <span className="inline-flex items-center gap-0.5 rounded border border-[#c88612] bg-[#fff0c2] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#7a4703]">
+                          <span className="inline-flex items-center gap-0.5 rounded border border-[#ffcf56] bg-[#5c3906] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#ffe899]">
                             <Star className="h-2.5 w-2.5" />
                             Hot
                           </span>
                         )}
                         {isSelected && (
-                          <span className="inline-flex items-center gap-0.5 rounded border border-[#14659c] bg-[#d6eefc] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#0e4770]">
+                          <span className="inline-flex items-center gap-0.5 rounded border border-[#72e0ff] bg-[#104682] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#d8f6ff]">
                             <Eye className="h-2.5 w-2.5" />
                             Live
                           </span>
@@ -605,32 +607,32 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                         <img
                           src={imgUrl}
                           alt={item.name}
-                          className="h-16 w-16 object-contain transition-transform group-hover:scale-105"
+                          className="h-16 w-16 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)] transition-transform group-hover:scale-105"
                         />
                       ) : (
                         <div
-                          className="h-12 w-12 rounded-full border-2 border-[#7b5824]"
+                          className="h-12 w-12 rounded-full border-2 border-[#e3b046]"
                           style={{ backgroundColor: item.previewColor }}
                         />
                       )}
                     </div>
 
                     <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#6e522c]">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9db8d6]">
                         {CATEGORY_LABELS[item.category]}
                       </p>
-                      <h3 className="truncate font-royal text-sm font-black text-[#172c40]">
+                      <h3 className="truncate font-royal text-sm font-black text-[#fff4d4]">
                         {item.name}
                       </h3>
-                      <p className="mt-0.5 line-clamp-2 min-h-[2rem] text-[11px] leading-snug text-[#534231]">
+                      <p className="mt-0.5 line-clamp-2 min-h-[2rem] text-[11px] leading-snug text-[#bfd4ee]">
                         {item.description}
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#d1b06e] pt-2.5">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e3b046]/30 pt-2.5">
                       <div className="flex items-center gap-1">
                         {item.price === 0 ? (
-                          <span className="text-xs font-black uppercase text-[#0f6d46]">Starter</span>
+                          <span className="text-xs font-black uppercase text-[#5cf2a4]">Starter</span>
                         ) : (
                           <>
                             {item.currency === 'gold' ? (
@@ -638,11 +640,11 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                             ) : gemsIconUrl ? (
                               <img src={gemsIconUrl} alt="Gems" className="h-4 w-4" />
                             ) : (
-                              <Gem className="h-3.5 w-3.5 text-[#146ea6]" />
+                              <Gem className="h-3.5 w-3.5 text-[#72e6ff]" />
                             )}
                             <span
                               className={`font-mono text-xs font-black ${
-                                item.currency === 'gold' ? 'text-[#8c5206]' : 'text-[#0e578c]'
+                                item.currency === 'gold' ? 'text-[#ffe078]' : 'text-[#7ce6ff]'
                               }`}
                             >
                               {item.price.toLocaleString()}
@@ -697,7 +699,7 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
           {/* Right Sticky Royal Preview Sidebar */}
           <aside className="royal-parchment flex w-full shrink-0 flex-col gap-3 p-3.5 lg:w-[360px] lg:overflow-y-auto xl:w-[400px]">
             <div className="flex items-center justify-between">
-              <span className="font-royal text-xs font-black uppercase text-[#14304f]">
+              <span className="font-royal text-xs font-black uppercase text-[#ffe694]">
                 Live Royal King Preview
               </span>
               {selectedItem && (
@@ -733,11 +735,11 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                       >
                         {RARITY_STYLES[selectedItem.rarity].label}
                       </span>
-                      <span className="rounded border border-[#c69f55] bg-[#fff9e8] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#5c4322]">
+                      <span className="rounded border border-[#e0ae46]/55 bg-[#122647] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#ffe494]">
                         {CATEGORY_LABELS[selectedItem.category]}
                       </span>
                     </div>
-                    <h2 className="mt-1.5 truncate font-royal text-base font-black text-[#122e4c]">
+                    <h2 className="mt-1.5 truncate font-royal text-base font-black text-[#fff4d4]">
                       {selectedItem.name}
                     </h2>
                   </div>
@@ -746,14 +748,14 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                     <img
                       src={resolveAssetUrl(selectedItem.assetId, assets)!}
                       alt={selectedItem.name}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-[#c69a4b] bg-[#fffaf0] p-1 object-contain"
+                      className="h-12 w-12 shrink-0 rounded-lg border border-[#e0ae46]/65 bg-[#0a1b36] p-1 object-contain"
                     />
                   )}
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#473827]">{selectedItem.description}</p>
+                <p className="text-xs leading-relaxed text-[#c3d8f0]">{selectedItem.description}</p>
 
-                <div className="flex items-center justify-between rounded-lg border border-[#198256] bg-[#dcf7e8] px-2.5 py-1.5 text-[11px] font-bold text-[#0c5436]">
+                <div className="flex items-center justify-between rounded-lg border border-[#4ee89d]/65 bg-[#0a3c29] px-2.5 py-1.5 text-[11px] font-bold text-[#c7ffe2]">
                   <span className="inline-flex items-center gap-1.5">
                     <ShieldCheck className="h-3.5 w-3.5" />
                     Purely Visual Regalia
@@ -835,41 +837,41 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
 
             <div className="space-y-4 p-5">
               <div className="royal-parchment-inset flex items-center gap-3.5 p-3.5">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-[#c69a4b] bg-[#fffaf0]">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-[#e0ae46]/75 bg-[#0c1f3d]">
                   {gemsIconUrl ? (
                     <img src={gemsIconUrl} alt="Gems" className="h-9 w-9 object-contain" />
                   ) : (
-                    <Gem className="h-8 w-8 text-[#146ea6]" />
+                    <Gem className="h-8 w-8 text-[#72e6ff]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-royal text-sm font-black text-[#122e4c]">
+                  <p className="font-royal text-sm font-black text-[#fff4d4]">
                     {checkoutSession.bundle.name}
                   </p>
-                  <p className="text-xs font-extrabold text-[#0f5c91]">
+                  <p className="text-xs font-extrabold text-[#7ce6ff]">
                     {checkoutSession.totalGems.toLocaleString()} Total Gems
                     {checkoutSession.bundle.bonusGems > 0 && (
-                      <span className="ml-1 text-[#0f6d46]">
+                      <span className="ml-1 text-[#63f2a8]">
                         ({checkoutSession.bundle.gems} + {checkoutSession.bundle.bonusGems} bonus)
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-[#6d593a]">
+                  <p className="mt-0.5 font-mono text-[10px] text-[#9ab4d2]">
                     Session: {checkoutSession.sessionId}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono text-lg font-black text-[#8f4c09]">
+                  <p className="font-mono text-lg font-black text-[#ffe07a]">
                     ${checkoutSession.amountUsd.toFixed(2)}
                   </p>
-                  <p className="text-[10px] font-bold uppercase text-[#6d593a]">Mock USD</p>
+                  <p className="text-[10px] font-bold uppercase text-[#9ab4d2]">Mock USD</p>
                 </div>
               </div>
 
               {checkoutModalResult?.status === 'failed' && (
                 <div
                   data-testid="checkout-error-banner"
-                  className="flex items-start gap-2.5 rounded-lg border-2 border-[#b92b21] bg-[#fde4e1] p-3 text-xs text-[#7d1710]"
+                  className="flex items-start gap-2.5 rounded-lg border-2 border-[#ff7366] bg-[#4b1214] p-3 text-xs text-[#ffe1de]"
                 >
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div className="flex-1">
@@ -886,7 +888,7 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                 {pSnap.isChildSafeMode && (
                   <div
                     data-testid="coppa-checkout-lock"
-                    className="rounded-lg border-2 border-[#b9771d] bg-[#fef3c7] p-3 text-xs font-bold text-[#78350f]"
+                    className="rounded-lg border-2 border-[#f2be48] bg-[#4a2e08] p-3 text-xs font-bold text-[#ffefc2]"
                   >
                     COPPA Parental Consent Required: Real-money Gem purchases are locked in Kid-Safe
                     Mode (&lt;13) until a parent completes verification.
@@ -894,13 +896,13 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                 )}
 
                 {!pSnap.isChildSafeMode && pSnap.privacyContext.jurisdiction === 'EU_EEA_UK' && (
-                  <label className="flex cursor-pointer items-start gap-2 rounded border border-[#c69a4b] bg-[#fff7de] p-2.5 text-[11px] text-[#3a2a14]">
+                  <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-[#e0ae46]/65 bg-[#0a1b37] p-2.5 text-[11px] text-[#dbe9f8]">
                     <input
                       type="checkbox"
                       checked={euWaiverAccepted}
                       onChange={(e) => setEuWaiverAccepted(e.target.checked)}
                       data-testid="eu-withdrawal-waiver-checkbox"
-                      className="mt-0.5 accent-[#14598f]"
+                      className="mt-0.5 accent-[#2897ff]"
                     />
                     <span>
                       I request immediate delivery of digital Gems and acknowledge waiving the EU

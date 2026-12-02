@@ -7,16 +7,16 @@
       "path": "runtime/courtyard.webp",
       "source": "masters/courtyard.png",
       "width": 1600,
-      "height": 1002,
+      "height": 894,
       "pivot": {
         "x": 800,
-        "y": 1002
+        "y": 894
       },
       "bounds": {
         "x": 0,
         "y": 0,
         "width": 1600,
-        "height": 1002
+        "height": 894
       },
       "alpha": {
         "clear": 0,
@@ -42,7 +42,7 @@
         "width": 1585,
         "height": 992
       },
-      "bytes": 309620
+      "bytes": 132432
     },
     {
       "name": "panel",

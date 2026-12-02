@@ -53,17 +53,17 @@ function playUiSoundSafe(kind: 'click' | 'quest_claim'): void {
 function renderMetricIcon(metric: QuestMetric): React.ReactNode {
   switch (metric) {
     case 'matches_won':
-      return <Trophy className="h-4 w-4 text-[#a3630a]" />;
+      return <Trophy className="h-4 w-4 text-[#ffd866]" />;
     case 'high_angle_shots':
-      return <Crosshair className="h-4 w-4 text-[#0e5e96]" />;
+      return <Crosshair className="h-4 w-4 text-[#6de0ff]" />;
     case 'damage_dealt':
-      return <Swords className="h-4 w-4 text-[#a8261a]" />;
+      return <Swords className="h-4 w-4 text-[#ff7d6b]" />;
     case 'elemental_reactions':
-      return <Flame className="h-4 w-4 text-[#b84c0e]" />;
+      return <Flame className="h-4 w-4 text-[#ffad52]" />;
     case 'pitfall_kills':
-      return <Zap className="h-4 w-4 text-[#6d2594]" />;
+      return <Zap className="h-4 w-4 text-[#da8fff]" />;
     case 'boss_defeats':
-      return <Skull className="h-4 w-4 text-[#0e6e48]" />;
+      return <Skull className="h-4 w-4 text-[#63f2a8]" />;
   }
 }
 
@@ -147,7 +147,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
         key={quest.id}
         data-testid={`quest-card-${quest.id}`}
         className={`royal-parchment flex flex-col justify-between gap-3 p-3.5 transition ${
-          isClaimable ? 'ring-2 ring-[#158056]' : quest.claimed ? 'opacity-80' : ''
+          isClaimable
+            ? '!border-[#5cf2a4] shadow-[0_0_18px_rgba(64,238,152,0.34)]'
+            : quest.claimed
+              ? 'opacity-80'
+              : ''
         }`}
       >
         <div className="flex items-start gap-2.5">
@@ -159,49 +163,49 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
               <span
                 className={`rounded border px-1.5 py-0.5 text-[9px] font-black uppercase ${
                   isDaily
-                    ? 'border-[#1d75b0] bg-[#d9effc] text-[#0d4d7a]'
-                    : 'border-[#8a3db3] bg-[#f2e2fa] text-[#5d1e80]'
+                    ? 'border-[#49b4ff] bg-[#0e396b] text-[#9be4ff]'
+                    : 'border-[#c06eff] bg-[#3c1963] text-[#ecc4ff]'
                 }`}
               >
                 {quest.cadence}
               </span>
               {quest.claimed ? (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-black uppercase text-[#0d6944]">
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-black uppercase text-[#5cf2a4]">
                   <CheckCircle2 className="h-3 w-3" />
                   Claimed
                 </span>
               ) : quest.completed ? (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-black uppercase text-[#a35808]">
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-black uppercase text-[#ffe27a]">
                   <Sparkles className="h-3 w-3" />
                   Ready to Claim!
                 </span>
               ) : null}
             </div>
-            <h3 className="mt-1 font-royal text-sm font-black text-[#122e4c]">{quest.title}</h3>
-            <p className="mt-0.5 text-xs leading-snug text-[#534231]">{quest.description}</p>
+            <h3 className="mt-1 font-royal text-sm font-black text-[#fff4d4]">{quest.title}</h3>
+            <p className="mt-0.5 text-xs leading-snug text-[#bfd4ee]">{quest.description}</p>
           </div>
         </div>
 
         {/* Progress Bar */}
         <div>
           <div className="flex items-center justify-between text-[11px]">
-            <span className="font-extrabold uppercase text-[#6e522c]">Progress</span>
+            <span className="font-extrabold uppercase text-[#9db8d6]">Progress</span>
             <span
               data-testid={`quest-progress-${quest.id}`}
               className={`font-mono font-black ${
-                quest.completed ? 'text-[#0c6642]' : 'text-[#283842]'
+                quest.completed ? 'text-[#5cf2a4]' : 'text-[#eaf2fc]'
               }`}
             >
               {quest.current.toLocaleString()} / {quest.target.toLocaleString()} ({pct}%)
             </span>
           </div>
-          <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full border border-[#b98c3e] bg-[#102d50]">
+          <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full border border-[#e0ae46]/65 bg-[#061224]">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 quest.completed
-                  ? 'bg-gradient-to-r from-[#1fa86a] to-[#7ef3b5]'
+                  ? 'bg-gradient-to-r from-[#14c76e] to-[#7ef7bc]'
                   : isDaily
-                    ? 'bg-gradient-to-r from-[#2388c7] to-[#7ed3fc]'
+                    ? 'bg-gradient-to-r from-[#2388e6] to-[#7ee0ff]'
                     : 'bg-gradient-to-r from-[#b84be0] to-[#ffd259]'
               }`}
               style={{ width: `${pct}%` }}
@@ -210,13 +214,13 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
         </div>
 
         {/* Reward Chips + Claim CTA */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d1b06e] pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e0ae46]/30 pt-2.5">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded border border-[#c88612] bg-[#ffefc0] px-2 py-1 font-mono text-xs font-black text-[#784603]">
+            <span className="inline-flex items-center gap-1 rounded border border-[#f5c249]/75 bg-[#3d2807] px-2 py-1 font-mono text-xs font-black text-[#ffe692]">
               {goldIconUrl && <img src={goldIconUrl} alt="Gold" className="h-4 w-4" />}
               +{quest.rewardGold.toLocaleString()} Gold
             </span>
-            <span className="inline-flex items-center gap-1 rounded border border-[#1d75b0] bg-[#d9effc] px-2 py-1 font-mono text-xs font-black text-[#0d4d7a]">
+            <span className="inline-flex items-center gap-1 rounded border border-[#49b4ff]/75 bg-[#0c315c] px-2 py-1 font-mono text-xs font-black text-[#9be4ff]">
               {bpBadgeUrl ? (
                 <img src={bpBadgeUrl} alt="BP XP" className="h-4 w-4" />
               ) : (
@@ -241,7 +245,7 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
           >
             {quest.claimed ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#0c6642]" />
+                <Check className="h-3.5 w-3.5 text-[#5cf2a4]" />
                 <span>Claimed</span>
               </>
             ) : isClaimable ? (
@@ -335,10 +339,10 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
       {feedback && (
         <div
           data-testid="quests-feedback-banner"
-          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-lg border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
+          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
             feedback.kind === 'success'
-              ? 'border-[#158056] bg-[#dcf7e8] text-[#0c5436]'
-              : 'border-[#b92b21] bg-[#fde4e1] text-[#801911]'
+              ? 'border-[#4ee89d] bg-[#0a3c29]/95 text-[#d6ffea]'
+              : 'border-[#ff7366] bg-[#4b1214]/95 text-[#ffe1de]'
           }`}
         >
           <div className="flex items-center gap-2">

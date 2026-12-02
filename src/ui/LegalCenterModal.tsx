@@ -61,7 +61,7 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
 
         {/* Policy Tab Bar */}
         <div
-          className="flex flex-wrap gap-1.5 border-b border-[#cca050]/60 bg-[#efe0b8] px-4 py-2.5"
+          className="royal-subbar flex flex-wrap gap-1.5 px-4 py-2.5"
           role="tablist"
         >
           {POLICY_TABS.map((key) => {
@@ -75,11 +75,11 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
                 aria-selected={selected}
                 onClick={() => setActiveTab(key)}
                 data-testid={`legal-tab-${key}`}
-                className={`rounded-md border px-3 py-1.5 text-xs font-extrabold transition ${
+                className={
                   selected
-                    ? 'border-[#124e7f] bg-[#143d66] text-[#fff3ce] shadow-xs'
-                    : 'border-[#c49744] bg-[#fff9e8] text-[#3c2a14] hover:bg-[#f6e4b5]'
-                }`}
+                    ? 'royal-btn-sapphire !min-h-[34px] px-3 text-xs'
+                    : 'royal-btn-parchment !min-h-[34px] px-3 text-xs font-extrabold'
+                }
               >
                 {item.shortTitle}
               </button>
@@ -88,27 +88,27 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
         </div>
 
         {/* Scrollable Document Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[#2b2217]">
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-[#e7f0fb]">
           <div className="royal-parchment-inset p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 font-royal text-base font-black text-[#153c63]">
-                <FileText className="h-4 w-4 text-[#a36b1a]" />
+              <h3 className="flex items-center gap-2 font-royal text-base font-black text-[#ffe694]">
+                <FileText className="h-4 w-4 text-[#ffd262]" />
                 {doc.title}
               </h3>
-              <span className="rounded border border-[#b78530] bg-[#fff7de] px-2 py-0.5 font-mono text-[11px] font-bold text-[#6e4612]">
+              <span className="rounded border border-[#e3b046]/70 bg-[#13294d] px-2 py-0.5 font-mono text-[11px] font-bold text-[#ffe696]">
                 Version {doc.version}
               </span>
             </div>
-            <p className="mt-1.5 text-xs font-semibold leading-relaxed text-[#4f3b22]">
+            <p className="mt-1.5 text-xs font-semibold leading-relaxed text-[#c6dcf2]">
               {doc.summary}
             </p>
           </div>
 
           {doc.sections.map((sec) => (
             <section key={sec.heading} className="space-y-1.5">
-              <h4 className="font-royal text-sm font-black text-[#173f66]">{sec.heading}</h4>
+              <h4 className="font-royal text-sm font-black text-[#ffe592]">{sec.heading}</h4>
               {sec.body.map((para, idx) => (
-                <p key={idx} className="text-xs leading-relaxed text-[#35281a] sm:text-[13px]">
+                <p key={idx} className="text-xs leading-relaxed text-[#d7e6f7] sm:text-[13px]">
                   {para}
                 </p>
               ))}
@@ -117,9 +117,9 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#cca050]/60 bg-[#efe0b8] px-4 py-3">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#4a371f]">
-            <ShieldCheck className="h-4 w-4 text-[#0e6b48]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e4b144]/45 bg-[#09162e] px-4 py-3">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#bfd4ee]">
+            <ShieldCheck className="h-4 w-4 text-[#5cf2a4]" />
             Privacy Contact: privacy@fortressbattle.com
           </span>
           <div className="flex items-center gap-2">

@@ -30,10 +30,10 @@ interface FeedbackState {
 }
 
 const RARITY_BADGE: Record<RarityTier, string> = {
-  common: 'bg-[#efe1be] text-[#554122] border-[#b7954f]',
-  rare: 'bg-[#d9effc] text-[#0d4d7a] border-[#1d75b0]',
-  epic: 'bg-[#f2e2fa] text-[#5d1e80] border-[#8a3db3]',
-  legendary: 'bg-[#ffefc0] text-[#784603] border-[#c88612]',
+  common: 'bg-[#1c2d4a] text-[#e5d2a4] border-[#c49b4a]',
+  rare: 'bg-[#0e396b] text-[#9be4ff] border-[#49b4ff]',
+  epic: 'bg-[#3c1963] text-[#ecc4ff] border-[#c06eff]',
+  legendary: 'bg-[#5c3906] text-[#ffe899] border-[#ffcf56]',
 };
 
 function resolveAssetUrl(assetId: string, assets: LoadedAssets | null): string | null {
@@ -227,7 +227,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
       </header>
 
       {/* Progress Strip */}
-      <section className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-4 border-b-2 border-[#c8a156] bg-[#f4e4bc]/95 px-4 py-3 lg:px-6">
+      <section className="royal-subbar flex shrink-0 flex-wrap items-center justify-between gap-4 px-4 py-3 lg:px-6">
         <div className="flex min-w-[240px] flex-1 items-center gap-4">
           <div
             data-testid="bp-current-tier"
@@ -238,20 +238,20 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
             </span>
             <span className="font-mono text-lg font-black leading-none text-[#fff4d2]">
               {bp.currentTier}
-              <span className="text-xs font-bold text-[#c7d5e4]">/{bp.maxTier}</span>
+              <span className="text-xs font-bold text-[#9fc3eb]">/{bp.maxTier}</span>
             </span>
           </div>
 
           <div className="flex-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-royal font-black uppercase text-[#14304f]">
+              <span className="font-royal font-black uppercase text-[#ffe694]">
                 {isMaxTier ? 'Maximum Season Tier Reached!' : `Progress to Tier ${bp.currentTier + 1}`}
               </span>
-              <span data-testid="bp-xp-label" className="font-mono font-black text-[#0f5c91]">
+              <span data-testid="bp-xp-label" className="font-mono font-black text-[#72e6ff]">
                 {bp.xp.toLocaleString()} / {bp.nextTierXp.toLocaleString()} XP
               </span>
             </div>
-            <div className="mt-1.5 h-3 w-full overflow-hidden rounded-full border-2 border-[#c4963f] bg-[#102d50]">
+            <div className="mt-1.5 h-3 w-full overflow-hidden rounded-full border-2 border-[#e4b144] bg-[#061226]">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#2ba2e8] via-[#ffd259] to-[#f59e0b] transition-all duration-300"
                 style={{ width: `${Math.max(0, Math.min(100, progressPct))}%` }}
@@ -298,10 +298,10 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
       {feedback && (
         <div
           data-testid="bp-feedback-banner"
-          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-lg border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
+          className={`relative z-10 mx-4 mt-2.5 flex shrink-0 items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold lg:mx-6 ${
             feedback.kind === 'success'
-              ? 'border-[#158056] bg-[#dcf7e8] text-[#0c5436]'
-              : 'border-[#b92b21] bg-[#fde4e1] text-[#801911]'
+              ? 'border-[#4ee89d] bg-[#0a3c29]/95 text-[#d6ffea]'
+              : 'border-[#ff7366] bg-[#4b1214]/95 text-[#ffe1de]'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -348,15 +348,17 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                 key={tierDef.tier}
                 data-testid={`bp-tier-card-${tierDef.tier}`}
                 className={`royal-parchment flex flex-col overflow-hidden ${
-                  isCurrentTier ? 'ring-3 ring-[#125d94]' : ''
+                  isCurrentTier
+                    ? '!border-[#7ce3ff] ring-2 ring-[#49b4ff]/80 shadow-[0_0_20px_rgba(40,152,255,0.45)]'
+                    : ''
                 }`}
               >
                 {/* Tier Header */}
                 <div
-                  className={`flex items-center justify-between border-b-2 border-[#c8a156] px-3 py-1.5 ${
+                  className={`flex items-center justify-between border-b border-[#e4b144]/55 px-3 py-1.5 ${
                     tierReached
-                      ? 'bg-[#102d50] text-[#ffe59e]'
-                      : 'bg-[#e6d2a0] text-[#5e4621]'
+                      ? 'bg-gradient-to-r from-[#193b70] to-[#10264c] text-[#ffe594]'
+                      : 'bg-[#09152b] text-[#8fa9c9]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
@@ -364,7 +366,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                       Tier {tierDef.tier}
                     </span>
                     {tierReached ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#7ef3b5]" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#5cf2a4]" />
                     ) : (
                       <Lock className="h-3 w-3 opacity-70" />
                     )}
@@ -375,9 +377,9 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                 </div>
 
                 {/* FREE TRACK */}
-                <div className="flex flex-1 flex-col justify-between border-b border-[#d1b06e] bg-[#fffbf0] p-2.5">
+                <div className="flex flex-1 flex-col justify-between border-b border-[#e4b144]/35 bg-[#0c1d3b] p-2.5">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="rounded border border-[#bfa062] bg-[#f4e4bc] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#5c3f18]">
+                    <span className="rounded border border-[#56a8e8]/60 bg-[#0e3260] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#9fe2ff]">
                       Free Track
                     </span>
                     {freeCosmeticItem && (
@@ -395,7 +397,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                     <div className="royal-parchment-inset flex h-12 w-12 shrink-0 items-center justify-center">
                       {renderRewardPreview(tierDef.freeReward)}
                     </div>
-                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#1e2e3a]">
+                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#f4f8ff]">
                       {tierDef.freeReward.label}
                     </p>
                   </div>
@@ -416,7 +418,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                     >
                       {freeClaimed ? (
                         <>
-                          <Check className="h-3 w-3 text-[#0c6642]" />
+                          <Check className="h-3 w-3 text-[#5cf2a4]" />
                           <span>Claimed</span>
                         </>
                       ) : freeClaimable ? (
@@ -449,11 +451,13 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                 {/* PREMIUM TRACK */}
                 <div
                   className={`flex flex-1 flex-col justify-between p-2.5 ${
-                    bp.premiumUnlocked ? 'bg-[#fdf0cc]' : 'bg-[#efe0b6]'
+                    bp.premiumUnlocked
+                      ? 'bg-gradient-to-b from-[#2f230e] to-[#1a1409]'
+                      : 'bg-gradient-to-b from-[#201a11] to-[#121118]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="inline-flex items-center gap-1 rounded border border-[#c88612] bg-[#ffefc0] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#7a4703]">
+                    <span className="inline-flex items-center gap-1 rounded border border-[#f5c249] bg-[#593807] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#ffe899]">
                       <Crown className="h-2.5 w-2.5" />
                       Royal Premium
                     </span>
@@ -469,13 +473,13 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                   </div>
 
                   <div className="my-2 flex items-center gap-2.5">
-                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-[#d49d35] bg-[#fffaf0]">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-[#e8b444] bg-[#0c192e]">
                       {renderRewardPreview(tierDef.premiumReward)}
                       {!bp.premiumUnlocked && (
-                        <Lock className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#102d50] p-0.5 text-[#ffe187]" />
+                        <Lock className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#09152b] p-0.5 text-[#ffe187]" />
                       )}
                     </div>
-                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#472b09]">
+                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#ffe9ad]">
                       {tierDef.premiumReward.label}
                     </p>
                   </div>
@@ -496,7 +500,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                     >
                       {premiumClaimed ? (
                         <>
-                          <Check className="h-3 w-3 text-[#7a4703]" />
+                          <Check className="h-3 w-3 text-[#ffe078]" />
                           <span>Claimed</span>
                         </>
                       ) : premiumClaimable ? (

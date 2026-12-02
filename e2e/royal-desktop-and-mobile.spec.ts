@@ -50,7 +50,11 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     // 1. Royal Castle Courtyard Main Menu
     await expect(page.getByTestId('main-menu')).toBeVisible();
     await expect(page.getByTestId('menu-battle-primary-btn')).toBeVisible();
-    await page.waitForTimeout(700);
+    const desktopCmp = page.getByTestId('cmp-reject-btn');
+    if (await desktopCmp.isVisible().catch(() => false)) {
+      await desktopCmp.click();
+    }
+    await page.waitForTimeout(500);
     await page.screenshot({ path: resolve(SHOTS_DIR, 'royal-menu.png') });
 
     // 2. Royal Store + Live King Test Fire + Sandbox Mock Checkout
@@ -255,7 +259,11 @@ test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('main-menu')).toBeVisible();
     await expect(page.getByTestId('menu-battle-primary-btn')).toBeVisible();
-    await page.waitForTimeout(700);
+    const mobileCmp = page.getByTestId('cmp-reject-btn');
+    if (await mobileCmp.isVisible().catch(() => false)) {
+      await mobileCmp.tap();
+    }
+    await page.waitForTimeout(500);
 
     // Assert zero horizontal overflow on mobile menu
     const menuOverflow = await page.evaluate(
