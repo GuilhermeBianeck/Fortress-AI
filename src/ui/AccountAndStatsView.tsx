@@ -37,6 +37,7 @@ export interface AccountAndStatsViewProps {
   onClearEmailTokens?: () => void;
   onBack: () => void;
   onOpenLegal: (policy: PolicyType) => void;
+  onOpenAdminAnalytics?: () => void;
   onCallsignSynced?: (name: string) => void;
 }
 
@@ -47,6 +48,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   onClearEmailTokens,
   onBack,
   onOpenLegal,
+  onOpenAdminAnalytics,
   onCallsignSynced,
 }) => {
   const client = getPlatformClient();
@@ -358,6 +360,17 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {acc?.isAdmin && onOpenAdminAnalytics && (
+            <button
+              type="button"
+              onClick={onOpenAdminAnalytics}
+              data-testid="account-admin-analytics-btn"
+              className="royal-btn-emerald !min-h-[36px] text-xs"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              Admin Analytics
+            </button>
+          )}
           {snap.gpcDetected && (
             <span className="royal-seal-green" data-testid="account-gpc-badge">
               <Shield className="h-3.5 w-3.5" /> GPC Honored

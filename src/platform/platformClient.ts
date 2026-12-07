@@ -755,16 +755,19 @@ class PlatformClientStore {
   }
 
   async fetchAdminAnalytics(
-    adminKey: string,
+    adminKey?: string,
     days = 30,
   ): Promise<{ ok: true; data: AdminAnalyticsSummary } | { ok: false; status: number; error: string }> {
+    const trimmedKey = (adminKey ?? '').trim();
     const res = await this.apiFetch<AdminAnalyticsSummary>(
       `/api/admin/analytics?days=${encodeURIComponent(String(days))}`,
-      {
-        headers: {
-          'X-Admin-Key': adminKey,
-        },
-      },
+      trimmedKey
+        ? {
+            headers: {
+              'X-Admin-Key': trimmedKey,
+            },
+          }
+        : undefined,
     );
     if (!res.ok) return { ok: false, status: res.status, error: res.error };
     return { ok: true, data: res.data };

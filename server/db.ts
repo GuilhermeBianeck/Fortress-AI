@@ -171,6 +171,22 @@ export interface RecordMatchStatsInput {
   mmrDelta?: number;
 }
 
+export function getAdminEmailAllowlist(): Set<string> {
+  const raw = (process.env.ADMIN_EMAILS ?? '').trim();
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return getAdminEmailAllowlist().has(email.trim().toLowerCase());
+}
+
 export class PlatformDatabase {
   readonly db: NodeDatabaseSync;
   readonly dbPath: string;
@@ -1062,12 +1078,23 @@ export class PlatformDatabase {
       doNotSellOrShare: isChildSafeMode ? true : Boolean(consentRaw.doNotSellOrShare ?? true),
     };
 
+    const accountType = row.account_type as AccountType;
+    const status = row.status as AccountStatus;
+    const email = (row.email_normalized as string | null) ?? null;
+    const emailVerified = Boolean(row.email_verified);
+    const isAdmin =
+      accountType === 'registered' &&
+      status === 'active' &&
+      emailVerified &&
+      isAdminEmail(email);
+
     return {
       accountId: String(row.id),
-      accountType: row.account_type as AccountType,
-      status: row.status as AccountStatus,
-      email: (row.email_normalized as string | null) ?? null,
-      emailVerified: Boolean(row.email_verified),
+      accountType,
+      status,
+      email,
+      emailVerified,
+      isAdmin,
       displayName: String(row.display_name),
       discriminator: String(row.discriminator),
       ageTier,

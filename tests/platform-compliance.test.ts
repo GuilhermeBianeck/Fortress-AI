@@ -760,6 +760,76 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
       expect(summary.funnels.store.find((s) => s.id === 'checkout_started')?.count).toBeGreaterThanOrEqual(1);
       expect(summary.topScreens.some((s) => s.screen === 'store')).toBe(true);
       expect(summary.dailyActivity.length).toBe(14);
+
+      // 6. ADMIN_EMAILS session auth: verified admin email gets isAdmin=true and 200 without X-Admin-Key
+      const prevAdminEmails = process.env.ADMIN_EMAILS;
+      try {
+        process.env.ADMIN_EMAILS = 'boss@fortressbattle.com';
+
+        // Non-admin registered user gets 403
+        const nonAdminReg = await fetch(`${baseUrl}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'regular@fortressbattle.com',
+            password: 'RegularPassword123!',
+            displayName: 'RegularKnight',
+            birthYear: 1995,
+            birthMonth: 4,
+            acceptTerms: true,
+            acceptPrivacy: true,
+          }),
+        });
+        const regular = (await nonAdminReg.json()) as { token: string; account: { isAdmin?: boolean } };
+        expect(regular.account.isAdmin).toBe(false);
+        const regularAnalytics = await fetch(`${baseUrl}/api/admin/analytics`, {
+          headers: { Authorization: `Bearer ${regular.token}` },
+        });
+        expect(regularAnalytics.status).toBe(403);
+
+        // Admin email before verification is NOT yet admin
+        server.email.clearSentHistory();
+        const adminReg = await fetch(`${baseUrl}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'boss@fortressbattle.com',
+            password: 'AdminPassword123!',
+            displayName: 'RoyalAdmin',
+            birthYear: 1990,
+            birthMonth: 1,
+            acceptTerms: true,
+            acceptPrivacy: true,
+          }),
+        });
+        const adminData = (await adminReg.json()) as { token: string; account: { isAdmin?: boolean } };
+        expect(adminData.account.isAdmin).toBe(false);
+
+        const adminVerifyTok = server.email
+          .getSentHistory()
+          .find((m) => m.category === 'verify_email' && m.to === 'boss@fortressbattle.com')?.meta
+          ?.token;
+        expect(adminVerifyTok).toBeTruthy();
+
+        const verifyRes = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminData.token}` },
+          body: JSON.stringify({ token: adminVerifyTok }),
+        });
+        const verified = (await verifyRes.json()) as { account: { isAdmin?: boolean } };
+        expect(verified.account.isAdmin).toBe(true);
+
+        // Verified admin session accesses /api/admin/analytics with ZERO X-Admin-Key!
+        const adminSessionRes = await fetch(`${baseUrl}/api/admin/analytics?days=7`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(adminSessionRes.status).toBe(200);
+        const adminSummary = (await adminSessionRes.json()) as { windowDays: number };
+        expect(adminSummary.windowDays).toBe(7);
+      } finally {
+        if (prevAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
+        else process.env.ADMIN_EMAILS = prevAdminEmails;
+      }
     } finally {
       if (prevKey === undefined) delete process.env.ADMIN_ANALYTICS_KEY;
       else process.env.ADMIN_ANALYTICS_KEY = prevKey;

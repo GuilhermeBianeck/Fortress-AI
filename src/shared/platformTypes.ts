@@ -93,6 +93,7 @@ export interface AccountProfile {
   status: AccountStatus;
   email: string | null;
   emailVerified: boolean;
+  isAdmin?: boolean;
   displayName: string;
   discriminator: string;
   ageTier: AgeTier;

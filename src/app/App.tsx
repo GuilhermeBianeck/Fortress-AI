@@ -559,6 +559,12 @@ export const App: React.FC = () => {
           onClearEmailTokens={handleClearEmailTokens}
           onBack={() => setScreen('menu')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
+          onOpenAdminAnalytics={() => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, document.title, '/admin/analytics');
+            }
+            setScreen('admin_analytics');
+          }}
           onCallsignSynced={handleCallsignChange}
         />
       )}

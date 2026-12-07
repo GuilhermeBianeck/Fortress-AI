@@ -1033,25 +1033,52 @@ export function createPlatformApiRouter(
       res.status(429).json({ error: 'Too many admin requests. Please wait a moment.' });
       return;
     }
-    const configuredKey = (process.env.ADMIN_ANALYTICS_KEY ?? '').trim();
-    if (!configuredKey) {
-      res.status(503).json({ error: 'ADMIN_ANALYTICS_KEY is not configured on this server.' });
-      return;
-    }
-    const headerKey = String(req.headers['x-admin-key'] ?? '').trim();
-    const bearer = String(req.headers.authorization ?? '').startsWith('Bearer ')
-      ? String(req.headers.authorization).slice(7).trim()
-      : '';
-    const provided = headerKey || bearer;
 
-    const expectedBuf = Buffer.from(configuredKey, 'utf8');
-    const providedBuf = Buffer.from(provided, 'utf8');
-    if (
-      !provided ||
-      expectedBuf.length !== providedBuf.length ||
-      !crypto.timingSafeEqual(expectedBuf, providedBuf)
-    ) {
-      res.status(401).json({ error: 'Invalid admin analytics key.' });
+    const configuredKey = (process.env.ADMIN_ANALYTICS_KEY ?? '').trim();
+    const configuredAdmins = (process.env.ADMIN_EMAILS ?? '').trim();
+
+    // 1. Check authenticated admin account session first
+    const sessionToken = extractSessionToken(req);
+    const sessionAuth = sessionToken ? db.resolveSession(sessionToken) : null;
+    const sessionAccount = sessionAuth ? db.getAccountProfile(sessionAuth.accountId) : null;
+    const authorizedBySession = Boolean(sessionAccount?.isAdmin);
+
+    // 2. Fallback: check break-glass X-Admin-Key / Bearer ADMIN_ANALYTICS_KEY
+    let authorizedByKey = false;
+    if (!authorizedBySession && configuredKey) {
+      const headerKey = String(req.headers['x-admin-key'] ?? '').trim();
+      const bearer = String(req.headers.authorization ?? '').startsWith('Bearer ')
+        ? String(req.headers.authorization).slice(7).trim()
+        : '';
+      const provided = headerKey || bearer;
+      if (provided) {
+        const expectedBuf = Buffer.from(configuredKey, 'utf8');
+        const providedBuf = Buffer.from(provided, 'utf8');
+        if (
+          expectedBuf.length === providedBuf.length &&
+          crypto.timingSafeEqual(expectedBuf, providedBuf)
+        ) {
+          authorizedByKey = true;
+        }
+      }
+    }
+
+    if (!authorizedBySession && !authorizedByKey) {
+      if (!configuredKey && !configuredAdmins) {
+        res.status(503).json({
+          error: 'Neither ADMIN_EMAILS nor ADMIN_ANALYTICS_KEY is configured on this server.',
+        });
+        return;
+      }
+      if (sessionAccount && sessionAccount.accountType === 'registered' && !req.headers['x-admin-key']) {
+        res.status(403).json({
+          error: 'Your signed-in account does not have admin privileges.',
+        });
+        return;
+      }
+      res.status(401).json({
+        error: 'Sign in with an authorized admin account or enter a valid Admin Analytics Key.',
+      });
       return;
     }
 

@@ -2,7 +2,7 @@
 // Protected by server-side ADMIN_ANALYTICS_KEY (stored only in sessionStorage for current tab).
 // Visualizes Onboarding, Gameplay, and Store conversion funnels + highlights the biggest drop-offs.
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   Download,
   KeyRound,
   Lock,
+  LogIn,
   RefreshCw,
   ShieldCheck,
   TrendingDown,
@@ -109,6 +110,9 @@ const FunnelCard: React.FC<{
 
 export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }) => {
   const client = getPlatformClient();
+  const snap = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const isSessionAdmin = Boolean(snap.account?.isAdmin);
+
   const [adminKey, setAdminKey] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     try {
@@ -117,6 +121,9 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }
       return '';
     }
   });
+  const [authTab, setAuthTab] = useState<'account' | 'key'>('account');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const [keyInput, setKeyInput] = useState(adminKey);
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [data, setData] = useState<AdminAnalyticsSummary | null>(null);
@@ -124,50 +131,75 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }
   const [error, setError] = useState<string | null>(null);
 
   const loadAnalytics = useCallback(
-    async (keyToUse: string, windowDays: number) => {
-      if (!keyToUse.trim()) return;
+    async (keyToUse: string | undefined, windowDays: number) => {
+      const trimmed = (keyToUse ?? '').trim();
       setLoading(true);
       setError(null);
-      const res = await client.fetchAdminAnalytics(keyToUse.trim(), windowDays);
+      const res = await client.fetchAdminAnalytics(trimmed || undefined, windowDays);
       setLoading(false);
       if (!res.ok) {
         setError(res.error);
-        if (res.status === 401) {
+        if (res.status === 401 || res.status === 403) {
           setData(null);
         }
         return;
       }
       setData(res.data);
-      setAdminKey(keyToUse.trim());
-      try {
-        window.sessionStorage.setItem(SESSION_ADMIN_KEY_STORAGE, keyToUse.trim());
-      } catch {
-        // Ignore sessionStorage restrictions
+      if (trimmed) {
+        setAdminKey(trimmed);
+        try {
+          window.sessionStorage.setItem(SESSION_ADMIN_KEY_STORAGE, trimmed);
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
       }
     },
     [client],
   );
 
   useEffect(() => {
-    if (!adminKey.trim()) return;
+    if (!isSessionAdmin && !adminKey.trim()) return;
     let cancelled = false;
-    void client.fetchAdminAnalytics(adminKey.trim(), days).then((res) => {
-      if (cancelled) return;
-      setLoading(false);
-      if (!res.ok) {
-        setError(res.error);
-        if (res.status === 401) setData(null);
-        return;
-      }
-      setError(null);
-      setData(res.data);
-    });
+    void client
+      .fetchAdminAnalytics(isSessionAdmin ? undefined : adminKey.trim(), days)
+      .then((res) => {
+        if (cancelled) return;
+        setLoading(false);
+        if (!res.ok) {
+          setError(res.error);
+          if (res.status === 401 || res.status === 403) setData(null);
+          return;
+        }
+        setError(null);
+        setData(res.data);
+      });
     return () => {
       cancelled = true;
     };
-  }, [adminKey, days, client]);
+  }, [isSessionAdmin, adminKey, days, client]);
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleAdminSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    setLoading(true);
+    setError(null);
+    const loginRes = await client.login(loginEmail, loginPassword);
+    if (!loginRes.ok) {
+      setLoading(false);
+      setError(loginRes.error ?? 'Sign in failed.');
+      return;
+    }
+    setLoginPassword('');
+    const nextAcc = client.getSnapshot().account;
+    if (!nextAcc?.isAdmin) {
+      setLoading(false);
+      setError('Signed in, but this account does not have admin privileges.');
+      return;
+    }
+    await loadAnalytics(undefined, days);
+  };
+
+  const handleUnlockWithKey = (e: React.FormEvent) => {
     e.preventDefault();
     void loadAnalytics(keyInput, days);
   };
@@ -243,7 +275,7 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }
             ))}
             <button
               type="button"
-              onClick={() => void loadAnalytics(adminKey, days)}
+              onClick={() => void loadAnalytics(isSessionAdmin ? undefined : adminKey, days)}
               disabled={loading}
               className="royal-btn-brass !min-h-[34px] px-3 text-xs"
             >
@@ -258,14 +290,21 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }
               <Download className="h-3.5 w-3.5" />
               Export JSON
             </button>
-            <button
-              type="button"
-              onClick={handleLock}
-              className="royal-btn-crimson !min-h-[34px] px-3 text-xs"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              Lock
-            </button>
+            {isSessionAdmin ? (
+              <span className="royal-seal-green text-[11px]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {snap.account?.email}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLock}
+                className="royal-btn-crimson !min-h-[34px] px-3 text-xs"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Lock
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -280,40 +319,108 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({ onBack }
 
         {!data ? (
           <div className="mx-auto mt-10 w-full max-w-md">
-            <form onSubmit={handleUnlock} className="royal-parchment space-y-4 p-6 text-xs">
-              <div className="flex items-center gap-2.5">
-                <KeyRound className="h-5 w-5 text-[#ffd262]" />
-                <div>
-                  <h2 className="font-royal text-base font-black text-[#ffe694]">
-                    Admin Analytics Access
-                  </h2>
-                  <p className="text-[11px] text-[#9bb8d8]">
-                    Enter your server <code className="text-[#72e6ff]">ADMIN_ANALYTICS_KEY</code> to
-                    inspect live funnels &amp; drop-off rates.
-                  </p>
+            <div className="royal-parchment space-y-4 p-6 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-5 w-5 text-[#ffd262]" />
+                  <div>
+                    <h2 className="font-royal text-base font-black text-[#ffe694]">
+                      Admin Analytics Access
+                    </h2>
+                    <p className="text-[11px] text-[#9bb8d8]">
+                      Sign in with your authorized Fortress Battle admin account.
+                    </p>
+                  </div>
                 </div>
               </div>
-              <label className="block space-y-1 font-bold text-[#c7dcf2]">
-                <span>Admin Analytics Key</span>
-                <input
-                  type="password"
-                  value={keyInput}
-                  onChange={(e) => setKeyInput(e.target.value)}
-                  placeholder="Paste ADMIN_ANALYTICS_KEY..."
-                  data-testid="admin-analytics-key-input"
-                  className="royal-input w-full px-3 py-2.5 font-mono"
-                  required
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={loading}
-                data-testid="admin-analytics-unlock-btn"
-                className="royal-btn-emerald w-full text-xs"
-              >
-                {loading ? 'Unlocking...' : 'Unlock Dashboard'}
-              </button>
-            </form>
+
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAuthTab('account')}
+                  className={
+                    authTab === 'account'
+                      ? 'royal-btn-sapphire flex-1 !min-h-[34px] text-xs'
+                      : 'royal-btn-parchment flex-1 !min-h-[34px] text-xs font-extrabold'
+                  }
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Admin Account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthTab('key')}
+                  className={
+                    authTab === 'key'
+                      ? 'royal-btn-sapphire flex-1 !min-h-[34px] text-xs'
+                      : 'royal-btn-parchment flex-1 !min-h-[34px] text-xs font-extrabold'
+                  }
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Server Key
+                </button>
+              </div>
+
+              {authTab === 'account' ? (
+                <form onSubmit={(e) => void handleAdminSignIn(e)} className="space-y-3">
+                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                    <span>Admin Email</span>
+                    <input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="admin@fortressbattle.com"
+                      data-testid="admin-analytics-email-input"
+                      className="royal-input w-full px-3 py-2.5"
+                      required
+                    />
+                  </label>
+                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                    <span>Password</span>
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Your account password"
+                      data-testid="admin-analytics-password-input"
+                      className="royal-input w-full px-3 py-2.5"
+                      required
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    data-testid="admin-analytics-signin-btn"
+                    className="royal-btn-emerald w-full text-xs"
+                  >
+                    {loading ? 'Signing In...' : 'Sign In & Open Dashboard'}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleUnlockWithKey} className="space-y-3">
+                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                    <span>Admin Analytics Key</span>
+                    <input
+                      type="password"
+                      value={keyInput}
+                      onChange={(e) => setKeyInput(e.target.value)}
+                      placeholder="Paste ADMIN_ANALYTICS_KEY..."
+                      data-testid="admin-analytics-key-input"
+                      className="royal-input w-full px-3 py-2.5 font-mono"
+                      required
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    data-testid="admin-analytics-unlock-btn"
+                    className="royal-btn-emerald w-full text-xs"
+                  >
+                    {loading ? 'Unlocking...' : 'Unlock with Key'}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         ) : (
           <>
