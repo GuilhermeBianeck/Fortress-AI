@@ -1,6 +1,6 @@
 # Self-Hosted Email Service (Stalwart Mail Server)
 
-Fortress AI uses a self-hosted **Stalwart Mail Server** container running alongside the backend on the production VPS (`31.220.31.218`) to send transactional authentication & security emails (`noreply@fortressbattle.com`) and receive compliance/support mailboxes (`admin@`, `postmaster@`, `security@`, `privacy@`, `support@`, `dmarc@`).
+Fortress Battle uses a self-hosted **Stalwart Mail Server** container running alongside the backend on the production VPS (`31.220.31.218`) to send transactional authentication & security emails (`noreply@fortressbattle.com`) and receive compliance/support mailboxes (`admin@`, `postmaster@`, `security@`, `privacy@`, `support@`, `dmarc@`).
 
 ## Architecture
 
@@ -52,7 +52,7 @@ All transactional and marketing emails are rendered by [`server/emailTemplates.t
 
 ### Transactional Emails
 - **Email Verification (`hero-sunlit.jpg` + `chest-gold.png`):** Automatically queued on `POST /api/auth/register`; resendable via `POST /api/auth/verify-email/resend`; confirmed via single-use hashed token on `POST /api/auth/verify-email/confirm` (flips `email_verified = 1`).
-- **Welcome to Fortress AI (`hero-sunlit.jpg` + weapon/hero/trophy cards):** Sent automatically once a commander confirms their email address.
+- **Welcome to Fortress Battle (`hero-sunlit.jpg` + weapon/hero/trophy cards):** Sent automatically once a commander confirms their email address.
 - **Password Reset (`hero-wizard.jpg`):** Requested via `POST /api/auth/password-reset/request` (anti-enumeration generic 200 response); confirmed via `POST /api/auth/password-reset/confirm` (30-minute single-use token, revokes all active sessions).
 - **Security Alerts (`hero-ember.jpg`):** Sent asynchronously on password reset completion, "Sign out other devices" (`POST /api/auth/logout-all`), and account deletion requests (`POST /api/privacy/delete`).
 

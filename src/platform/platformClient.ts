@@ -268,7 +268,7 @@ class PlatformClientStore {
       }
       return { ok: true, data: json as T };
     } catch {
-      return { ok: false, status: 0, error: 'Unable to reach Fortress AI server.' };
+      return { ok: false, status: 0, error: 'Unable to reach Fortress Battle server.' };
     }
   }
 

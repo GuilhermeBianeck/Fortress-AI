@@ -1,4 +1,4 @@
-// Barrel exports for Fortress AI Zero-P2W Economy & Ethical Monetization module.
+// Barrel exports for Fortress Battle Zero-P2W Economy & Ethical Monetization module.
 
 export {
   CurrencyLedger,

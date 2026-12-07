@@ -1,4 +1,4 @@
-// Legal Policies & Trust Center content for Fortress AI — Royal Artillery War.
+// Legal Policies & Trust Center content for Fortress Battle — Royal Artillery War.
 // Covers Terms of Service / EULA, Layered Privacy Policy (GDPR/RGPD + US CCPA/COPPA),
 // Cookie & Local Storage Inventory, Refunds & EU Digital Delivery Waiver,
 // Fair Play & Anti-Cheat (with GDPR Art. 22 Human Appeals), and CVAA / WCAG 2.1 AA Accessibility.
@@ -26,7 +26,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
     shortTitle: 'Terms',
     version: POLICY_VERSIONS.terms,
     summary:
-      'Governs access to Fortress AI, player accounts, virtual cosmetics, Zero-P2W commitments, fair play, and dispute resolution.',
+      'Governs access to Fortress Battle, player accounts, virtual cosmetics, Zero-P2W commitments, fair play, and dispute resolution.',
     sections: [
       {
         heading: '1. Eligibility & Age Requirements',
@@ -38,8 +38,8 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
       {
         heading: '2. Virtual Currency & Zero Pay-to-Win Guarantee',
         body: [
-          'Gold and Gems are limited, revocable, non-transferable virtual licenses with no cash value outside Fortress AI.',
-          'Fortress AI enforces a strict Zero-P2W architecture: paid Gems and Royal Store items are purely cosmetic and never modify HP, damage, blast radius, AP, wind, or trajectory accuracy.',
+          'Gold and Gems are limited, revocable, non-transferable virtual licenses with no cash value outside Fortress Battle.',
+          'Fortress Battle enforces a strict Zero-P2W architecture: paid Gems and Royal Store items are purely cosmetic and never modify HP, damage, blast radius, AP, wind, or trajectory accuracy.',
         ],
       },
       {
@@ -52,7 +52,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
       {
         heading: '4. Intellectual Property & DMCA (17 U.S.C. § 512)',
         body: [
-          'All artwork, audio, Living King rigs, and engine code belong to Fortress AI and its licensors. Copyright takedown notices may be sent to legal@fortressbattle.com.',
+          'All artwork, audio, Living King rigs, and engine code belong to Fortress Battle and its licensors. Copyright takedown notices may be sent to legal@fortressbattle.com.',
           'Mandatory consumer protection rights in the EU, UK, and US states remain unaffected by any limitation of liability or dispute clause.',
         ],
       },
@@ -69,7 +69,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
       {
         heading: '1. Data Controller & Contact',
         body: [
-          'Fortress AI Operations (www.fortressbattle.com / api.fortressbattle.com). Privacy & DSAR inquiries: privacy@fortressbattle.com. Security reports: security@fortressbattle.com.',
+          'Fortress Battle Operations (www.fortressbattle.com / api.fortressbattle.com). Privacy & DSAR inquiries: privacy@fortressbattle.com. Security reports: security@fortressbattle.com.',
         ],
       },
       {
@@ -142,7 +142,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
         heading: '1. Transparent Pricing & Payment Security',
         body: [
           'All Gem bundles display exact USD pricing before checkout. Real-money checkouts are processed exclusively by PCI-DSS Level 1 providers (Stripe / Paddle) with automatic US state sales tax calculation.',
-          'Fortress AI never collects, logs, or stores credit card numbers or CVV codes.',
+          'Fortress Battle never collects, logs, or stores credit card numbers or CVV codes.',
         ],
       },
       {
@@ -201,7 +201,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
       {
         heading: '1. Standards & US CVAA Chat Compliance',
         body: [
-          'Fortress AI targets WCAG 2.1 Level AA across menus, account controls, store, legal policies, and in-game communication UI in alignment with the US 21st Century Communications and Video Accessibility Act (CVAA).',
+          'Fortress Battle targets WCAG 2.1 Level AA across menus, account controls, store, legal policies, and in-game communication UI in alignment with the US 21st Century Communications and Video Accessibility Act (CVAA).',
           'Lobby chat logs expose ARIA live regions (role="log", aria-live="polite"), keyboard-navigable controls, visible focus indicators, and quick-emote alternatives.',
         ],
       },

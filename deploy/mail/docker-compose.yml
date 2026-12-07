@@ -1,4 +1,4 @@
-# Self-hosted Stalwart Mail Server for Fortress AI
+# Self-hosted Stalwart Mail Server for Fortress Battle
 # Deployed on VPS at /opt/stalwart-mail/docker-compose.yml alongside Coolify Traefik.
 # Ports 80/443 remain owned by Coolify Traefik; Stalwart HTTP/WebAdmin/JMAP runs on 8085.
 

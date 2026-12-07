@@ -261,7 +261,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fortress-ai-export-${res.bundle.account.accountId}.json`;
+      a.download = `fortress-battle-export-${res.bundle.account.accountId}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -958,7 +958,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 </div>
               </div>
               <p className="leading-relaxed text-[#c6dcf2]">
-                Fortress AI runs server-authoritative 60 Hz physics, single-use WebSocket auth
+                Fortress Battle runs server-authoritative 60 Hz physics, single-use WebSocket auth
                 tickets, rate limiting, and post-match statistical aimbot checks without invasive
                 kernel drivers. Under <strong className="text-[#ffe494]">GDPR Article 22</strong>, permanent bans always require
                 human review and may be appealed directly below.
@@ -1070,7 +1070,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 <span>
                   <strong className="block text-[#ffe594]">Do Not Sell or Share My Personal Info (US CCPA)</strong>
                   <span className="text-[10px] text-[#9cb6d4]">
-                    Fortress AI never sells data; keep enabled to block cross-context sharing.
+                    Fortress Battle never sells data; keep enabled to block cross-context sharing.
                   </span>
                 </span>
                 <input

@@ -1,4 +1,4 @@
-// Production REST API Router for Fortress AI:
+// Production REST API Router for Fortress Battle:
 // Auth (Guest/Register/Login/Sessions/WS-Ticket), User Profile, Server-Authoritative Economy,
 // Stripe Webhook Adapter, Career Stats & Leaderboards, Anti-Cheat Appeals & Moderation,
 // GDPR (RGPD) & US Compliance (Age Gate, COPPA, CMP, GPC, DSAR Export/Delete, Consent-Gated Telemetry).
@@ -481,7 +481,7 @@ export function createPlatformApiRouter(
     res.json({
       ok: true,
       unsubscribed: true,
-      message: 'You have been unsubscribed from Fortress AI marketing emails.',
+      message: 'You have been unsubscribed from Fortress Battle marketing emails.',
     });
   });
 
@@ -493,7 +493,7 @@ export function createPlatformApiRouter(
     const status = result.ok ? 200 : 400;
     const title = result.ok ? 'Unsubscribed from Royal Dispatches' : 'Unsubscribe Link Invalid';
     const bodyText = result.ok
-      ? 'You have been opted out of Fortress AI marketing emails. Essential account security & password recovery notices remain active.'
+      ? 'You have been opted out of Fortress Battle marketing emails. Essential account security & password recovery notices remain active.'
       : result.error;
 
     res
@@ -504,13 +504,13 @@ export function createPlatformApiRouter(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-    <title>${title} — Fortress AI</title>
+    <title>${title} — Fortress Battle</title>
   </head>
   <body style="margin:0;padding:32px 16px;background:#060f22;color:#f7faff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center;">
     <div style="max-width:480px;margin:40px auto;background:#0e2042;border:2px solid #e7b546;border-radius:16px;padding:28px 24px;">
       <h1 style="margin:0 0 10px;font-family:Georgia,serif;color:#ffe799;font-size:22px;">${escapeHtml(title)}</h1>
       <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#bed4ee;">${escapeHtml(bodyText)}</p>
-      <a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:11px 24px;border-radius:10px;background:#1562d1;border:2px solid #5ecbff;color:#ffffff;font-weight:700;text-decoration:none;font-size:14px;">Return to Fortress AI</a>
+      <a href="${escapeHtml(appUrl)}" style="display:inline-block;padding:11px 24px;border-radius:10px;background:#1562d1;border:2px solid #5ecbff;color:#ffffff;font-weight:700;text-decoration:none;font-size:14px;">Return to Fortress Battle</a>
     </div>
   </body>
 </html>`);
@@ -963,7 +963,7 @@ export function createPlatformApiRouter(
     }
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="fortress-ai-data-export-${auth.accountId}.json"`,
+      `attachment; filename="fortress-battle-data-export-${auth.accountId}.json"`,
     );
     res.json(bundle);
   });

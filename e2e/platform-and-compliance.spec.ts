@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 const SHOTS_DIR = resolve(process.cwd(), 'artifacts/screenshots');
 mkdirSync(SHOTS_DIR, { recursive: true });
 
-test.describe('Fortress AI — Auth, Stats, Anti-Cheat, GDPR (RGPD) & US Compliance E2E', () => {
+test.describe('Fortress Battle — Auth, Stats, Anti-Cheat, GDPR (RGPD) & US Compliance E2E', () => {
   test('Zero pre-consent telemetry, CMP Reject/Accept, Legal Trust Center, Account Registration, Career Stats & DSAR Export', async ({
     page,
   }) => {

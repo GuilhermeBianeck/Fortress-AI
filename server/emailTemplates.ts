@@ -1,4 +1,4 @@
-// Fortress AI — Game-Art Email Template Suite (Transactional + Marketing)
+// Fortress Battle — Game-Art Email Template Suite (Transactional + Marketing)
 // Visual language matched 1:1 to `src/ui/royalTheme.css`:
 //   Midnight Royal Navy (#060f22 -> #0e2042), Forged Metallic Gold (#ffe799 / #e7b546 / #6b3f08),
 //   Recessed Sapphire Plaques (#071429), and Jeweled Emerald/Sapphire/Gold/Crimson CTAs.
@@ -235,7 +235,7 @@ function renderRoyalShell(params: {
     ? `
       <tr>
         <td align="center" style="padding:0 28px 10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.5;color:#8ea9c9;">
-          You received this Royal Dispatch because you opted in to Fortress AI news &amp; seasonal events.
+          You received this Royal Dispatch because you opted in to Fortress Battle news &amp; seasonal events.
         </td>
       </tr>
       <tr>
@@ -264,7 +264,7 @@ function renderRoyalShell(params: {
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="supported-color-schemes" content="dark" />
-  <title>${escapeHtml(params.heading)} — Fortress AI</title>
+  <title>${escapeHtml(params.heading)} — Fortress Battle</title>
 </head>
 <body style="margin:0;padding:0;background-color:#060f22;color:#f7faff;-webkit-font-smoothing:antialiased;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#060f22;">
@@ -280,7 +280,7 @@ function renderRoyalShell(params: {
           <tr>
             <td align="center" style="padding:0;line-height:0;font-size:0;background-color:#09152e;">
               <a href="${escapeHtml(playUrl)}" target="_blank" style="text-decoration:none;border:0;display:block;">
-                <img src="${escapeHtml(heroSrc)}" width="600" alt="Fortress AI — Royal Medieval Artillery Strategy" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+                <img src="${escapeHtml(heroSrc)}" width="600" alt="Fortress Battle — Royal Medieval Artillery Strategy" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
               </a>
             </td>
           </tr>
@@ -327,7 +327,7 @@ function renderRoyalShell(params: {
                 ${footerMarketingBlock}
                 <tr>
                   <td align="center" style="padding:0 28px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;color:#bed4ee;">
-                    <a href="${escapeHtml(playUrl)}" style="color:#ffe38f;text-decoration:none;font-weight:600;">Play Fortress AI</a>
+                    <a href="${escapeHtml(playUrl)}" style="color:#ffe38f;text-decoration:none;font-weight:600;">Play Fortress Battle</a>
                     &nbsp;&bull;&nbsp;
                     <a href="mailto:support@fortressbattle.com" style="color:#8de2ff;text-decoration:none;">Support</a>
                     &nbsp;&bull;&nbsp;
@@ -338,7 +338,7 @@ function renderRoyalShell(params: {
                 </tr>
                 <tr>
                   <td align="center" style="padding:0 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;color:#6e8bb0;">
-                    &copy; ${new Date().getUTCFullYear()} Fortress AI &bull; fortressbattle.com
+                    &copy; ${new Date().getUTCFullYear()} Fortress Battle &bull; fortressbattle.com
                   </td>
                 </tr>
               </table>
@@ -360,7 +360,7 @@ export function renderVerificationEmail(
   ctx: EmailRenderContext,
   opts: { displayName: string; verifyUrl: string; expiresHours: number },
 ): RenderedEmail {
-  const subject = 'Verify your Fortress AI Royal Account';
+  const subject = 'Verify your Fortress Battle Royal Account';
   const preheader = `Confirm your email within ${opts.expiresHours}h to lock in your Gold, Gems & Ranked stats.`;
 
   const contentHtml = `
@@ -401,7 +401,7 @@ export function renderVerificationEmail(
   const text = [
     `Greetings ${opts.displayName},`,
     '',
-    'Confirm your email address to lock in cloud sync for your Fortress AI Royal Account (Gold, Gems, cosmetics, and ranked stats):',
+    'Confirm your email address to lock in cloud sync for your Fortress Battle Royal Account (Gold, Gems, cosmetics, and ranked stats):',
     opts.verifyUrl,
     '',
     `This verification link expires in ${opts.expiresHours} hours and can only be used once.`,
@@ -418,7 +418,7 @@ export function renderVerificationEmail(
     subheading: 'One click to verify your email and protect your citadel.',
     contentHtml,
     isMarketing: false,
-    footerNote: 'If you did not register this Fortress AI account, you can safely ignore this message.',
+    footerNote: 'If you did not register this Fortress Battle account, you can safely ignore this message.',
   });
 
   return { subject, preheader, html, text };
@@ -493,7 +493,7 @@ export function renderWelcomeEmail(
   const text = [
     `Hail, Commander ${opts.displayName}!`,
     '',
-    'Your email is verified and your Fortress AI Royal Account is battle-ready:',
+    'Your email is verified and your Fortress Battle Royal Account is battle-ready:',
     '- 17 Medieval & Siege Weapons',
     '- 14 Heroes, Companions & Cosmetic Loadouts',
     '- Ranked PvP Arenas & Boss Raids',
@@ -507,11 +507,11 @@ export function renderWelcomeEmail(
     preheader,
     badgeText: 'Account Verified',
     badgeTone: 'emerald',
-    heading: 'Welcome to Fortress AI',
+    heading: 'Welcome to Fortress Battle',
     subheading: 'Your banners are raised — command your first siege.',
     contentHtml,
     isMarketing: false,
-    footerNote: 'You received this one-time welcome scroll because you verified your Fortress AI email.',
+    footerNote: 'You received this one-time welcome scroll because you verified your Fortress Battle email.',
   });
 
   return { subject, preheader, html, text };
@@ -521,7 +521,7 @@ export function renderPasswordResetEmail(
   ctx: EmailRenderContext,
   opts: { displayName: string; resetUrl: string; expiresMinutes: number },
 ): RenderedEmail {
-  const subject = 'Reset your Fortress AI password';
+  const subject = 'Reset your Fortress Battle password';
   const preheader = `Use this single-use arcane key within ${opts.expiresMinutes} minutes to set a new password.`;
 
   const contentHtml = `
@@ -529,7 +529,7 @@ export function renderPasswordResetEmail(
       Greetings <strong style="color:#ffe799;">${escapeHtml(opts.displayName)}</strong>,
     </p>
     <p style="margin:0 0 18px;color:#dbe9f8;">
-      We received a request to reset the password for your Fortress AI Royal Account. Click the button below to forge a new password.
+      We received a request to reset the password for your Fortress Battle Royal Account. Click the button below to forge a new password.
     </p>
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background-color:#071429;border:1px solid #4d86d6;border-radius:12px;">
@@ -553,7 +553,7 @@ export function renderPasswordResetEmail(
   const text = [
     `Greetings ${opts.displayName},`,
     '',
-    'We received a request to reset your Fortress AI account password.',
+    'We received a request to reset your Fortress Battle account password.',
     'Open the link below to choose a new password:',
     opts.resetUrl,
     '',
@@ -569,7 +569,7 @@ export function renderPasswordResetEmail(
     badgeText: 'Password Recovery',
     badgeTone: 'sapphire',
     heading: 'Forge a New Password',
-    subheading: 'Single-use recovery seal for your Fortress AI citadel.',
+    subheading: 'Single-use recovery seal for your Fortress Battle citadel.',
     contentHtml,
     isMarketing: false,
     footerNote: 'If you did not request this password reset, no changes have been made to your account.',
@@ -587,25 +587,25 @@ export function renderSecurityAlertEmail(
     { subject: string; heading: string; summary: string; badge: string }
   > = {
     password_reset_completed: {
-      subject: 'Security alert: Your Fortress AI password was changed',
+      subject: 'Security alert: Your Fortress Battle password was changed',
       heading: 'Your Password Was Changed',
       badge: 'Security Alert',
       summary:
-        'Your Fortress AI password was just updated via password recovery and all previous device sessions were automatically signed out.',
+        'Your Fortress Battle password was just updated via password recovery and all previous device sessions were automatically signed out.',
     },
     account_deletion_requested: {
-      subject: 'Security alert: Fortress AI account deletion requested',
+      subject: 'Security alert: Fortress Battle account deletion requested',
       heading: 'Account Deletion Scheduled',
       badge: 'Privacy & Security',
       summary:
-        'A request to delete your Fortress AI account and personal data was just confirmed from your authenticated session.',
+        'A request to delete your Fortress Battle account and personal data was just confirmed from your authenticated session.',
     },
     sessions_revoked: {
-      subject: 'Security alert: Other Fortress AI sessions signed out',
+      subject: 'Security alert: Other Fortress Battle sessions signed out',
       heading: 'Other Device Sessions Revoked',
       badge: 'Session Security',
       summary:
-        'All other active device sessions connected to your Fortress AI Royal Account were just signed out.',
+        'All other active device sessions connected to your Fortress Battle Royal Account were just signed out.',
     },
   };
 
@@ -732,7 +732,7 @@ export function renderExpansionLaunchEmail(
     },
   ];
 
-  const subject = `${expansionName} is LIVE in Fortress AI!`;
+  const subject = `${expansionName} is LIVE in Fortress Battle!`;
   const preheader = `${tagline} — Jump into battle now, ${name}.`;
 
   const cardsHtml = highlights
@@ -938,7 +938,7 @@ export function renderWeekendEventEmail(
   const ctaLabel = input.ctaLabel ?? 'Join the Siege Event';
 
   const subject = `This Weekend: ${eventName} (${bonusGoldLabel})`;
-  const preheader = `${scheduleLabel} — ${bonusGoldLabel} & ${bonusTrophyLabel} in Fortress AI.`;
+  const preheader = `${scheduleLabel} — ${bonusGoldLabel} & ${bonusTrophyLabel} in Fortress Battle.`;
 
   const contentHtml = `
     <p style="margin:0 0 12px;font-size:15px;color:#f7faff;">
@@ -1161,7 +1161,7 @@ export function renderStoreSpotlightEmail(
   ];
 
   const subject = `Royal Treasury Drop: ${dropTitle}`;
-  const preheader = `${subtitle} Featured cosmetics now rotating in Fortress AI.`;
+  const preheader = `${subtitle} Featured cosmetics now rotating in Fortress Battle.`;
 
   const itemsHtml = items
     .map((item) => {
@@ -1259,7 +1259,7 @@ export function renderMonthlyChronicleEmail(
   const headline = input.headline ?? 'Inside the Citadel: Dev Notes & Meta Balance';
   const intro =
     input.intro ??
-    'Here is everything our engineering and balance team shipped this month — plus a sneak peek at what is forging next in Fortress AI.';
+    'Here is everything our engineering and balance team shipped this month — plus a sneak peek at what is forging next in Fortress Battle.';
   const sections = input.sections ?? [
     {
       title: 'Ballistics & Fair-Play Tuning',

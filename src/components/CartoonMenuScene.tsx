@@ -47,10 +47,10 @@ export const RoyalMenuStage = ({
       {/* Center Hero Logo + Sculpted Midnight Royal Navy & Forged Gold Console */}
       <main className="royal-menu-center">
         <div className="royal-menu-hero-wrap">
-          <h1 className="sr-only">FORTRESS AI</h1>
+          <h1 className="sr-only">FORTRESS BATTLE</h1>
           <img
             src={royalMenu.url('logo')}
-            alt="FORTRESS AI"
+            alt="FORTRESS BATTLE"
             draggable={false}
             className="royal-menu-logo"
           />

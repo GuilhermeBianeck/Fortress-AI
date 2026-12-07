@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Fortress AI — Email Template Preview & Marketing Campaign CLI
+ * Fortress Battle — Email Template Preview & Marketing Campaign CLI
  *
  * Usage:
  *   npm run email:preview
@@ -123,7 +123,7 @@ function generatePreviews(): void {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Fortress AI — Email Template Gallery</title>
+  <title>Fortress Battle — Email Template Gallery</title>
   <style>
     body { margin: 0; padding: 28px; background: #060f22; color: #f7faff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     h1 { font-family: Georgia, serif; color: #ffe799; margin: 0 0 6px; }
@@ -140,7 +140,7 @@ function generatePreviews(): void {
   </style>
 </head>
 <body>
-  <h1>Fortress AI — Game-Art Email Template Gallery</h1>
+  <h1>Fortress Battle — Game-Art Email Template Gallery</h1>
   <p class="sub">${samples.length} production email templates (4 Transactional + 6 Marketing) built from official Medieval Expansion 2.0 game art.</p>
   <div class="grid">
     ${samples
@@ -190,7 +190,7 @@ async function sendSingleTest(templateId: string): Promise<void> {
       to,
       displayName,
       event: 'password_reset_completed',
-      details: 'Test security alert dispatched from Fortress AI CLI.',
+      details: 'Test security alert dispatched from Fortress Battle CLI.',
     });
   } else if (isMarketingTemplateId(templateId)) {
     res = await email.sendMarketingEmail({

@@ -34,7 +34,7 @@ async function assertCanvasNonBlank(page: Page, selector = '[data-testid="battle
   expect(variance).toBeGreaterThan(24);
 }
 
-test.describe('Fortress AI — Royal Medieval War Desktop & Mobile E2E', () => {
+test.describe('Fortress Battle — Royal Medieval War Desktop & Mobile E2E', () => {
   test('Desktop 1280x720: Menu, Store + Test Fire, Battle Pass, Living King Battle, VFX, Boss Phase 2 & Post-Match', async ({
     page,
   }) => {

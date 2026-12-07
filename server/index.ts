@@ -1,4 +1,4 @@
-// Fortress AI Server-Authoritative HTTP + WebSocket Entrypoint.
+// Fortress Battle Server-Authoritative HTTP + WebSocket Entrypoint.
 // Production-compatible with api.fortressbattle.com (PORT=3001, ALLOWED_ORIGINS, /health, /api/*, WSS).
 
 import 'dotenv/config';
@@ -62,7 +62,7 @@ export function startFortressServer(
     app.get('/health', (_req, res) => {
       res.status(200).json({
         status: 'ok',
-        service: 'fortress-ai',
+        service: 'fortress-battle',
         version: '2.2.0',
         emailMode: email.getMode(),
         features: ['auth', 'email', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
@@ -142,11 +142,11 @@ if (isDirectRun) {
   startFortressServer()
     .then((srv) => {
       console.log(
-        `[Fortress AI Server] Authoritative HTTP + API + WebSocket listening on http://0.0.0.0:${srv.port}`,
+        `[Fortress Battle Server] Authoritative HTTP + API + WebSocket listening on http://0.0.0.0:${srv.port}`,
       );
     })
     .catch((err) => {
-      console.error('[Fortress AI Server] Failed to start:', err);
+      console.error('[Fortress Battle Server] Failed to start:', err);
       process.exit(1);
     });
 }

@@ -1,4 +1,4 @@
-// Self-hosted SMTP Email Service for Fortress AI (Stalwart Mail / Postfix / Mailpit).
+// Self-hosted SMTP Email Service for Fortress Battle (Stalwart Mail / Postfix / Mailpit).
 // Sends Game-Art HTML + plain-text transactional and GDPR-compliant marketing emails via Nodemailer.
 // When SMTP_HOST is not configured (local dev / automated tests), captures messages in memory cleanly.
 
@@ -79,7 +79,7 @@ export class EmailService {
     const tlsRejectUnauthorized =
       opts?.tlsRejectUnauthorized ?? parseBoolEnv(process.env.SMTP_TLS_REJECT_UNAUTHORIZED, true);
 
-    this.from = (opts?.from ?? process.env.SMTP_FROM ?? 'Fortress AI <noreply@fortressbattle.com>').trim();
+    this.from = (opts?.from ?? process.env.SMTP_FROM ?? 'Fortress Battle <noreply@fortressbattle.com>').trim();
     const rawReplyTo = (opts?.replyTo ?? process.env.SMTP_REPLY_TO ?? '').trim();
     this.replyTo = rawReplyTo || undefined;
     this.appBaseUrl = (opts?.appBaseUrl ?? process.env.APP_BASE_URL ?? 'https://www.fortressbattle.com')

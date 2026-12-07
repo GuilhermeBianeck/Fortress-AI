@@ -1,4 +1,4 @@
-// Frozen shared domain contracts for Fortress AI.
+// Frozen shared domain contracts for Fortress Battle.
 // ZERO DOM, Canvas, React, or WebAudio imports allowed.
 
 import type { TerrainMaterialCode } from './constants';

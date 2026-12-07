@@ -132,7 +132,7 @@ export const App: React.FC = () => {
         if (active) setAssets(loaded);
       })
       .catch((err) => {
-        console.error('[Fortress AI] Failed loading assets:', err);
+        console.error('[Fortress Battle] Failed loading assets:', err);
       });
     return () => {
       active = false;

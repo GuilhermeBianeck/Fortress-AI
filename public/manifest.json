@@ -1,7 +1,7 @@
 {
-  "name": "Fortress AI — Castle War",
-  "short_name": "Fortress AI",
-  "description": "Real-time multiplayer fortress-building battle game powered by AI. Design your castle, then unleash cannon fire on your opponent.",
+  "name": "Fortress Battle — Royal Artillery War",
+  "short_name": "Fortress Battle",
+  "description": "Turn-based 2D royal medieval artillery warfare with pixel-destructible terrain, 17 siege weapons, 14 heroes, PvE Boss Raids, and multiplayer duels.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "landscape",
