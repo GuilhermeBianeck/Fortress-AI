@@ -124,7 +124,8 @@ describe('Phase 2 — Fair Ballistic AI Accuracy, Tactics, Archetypes & 60-Match
     });
     const escUnit = escEngine.getUnit('ai')!;
     // Carve underneath leaving only ~20px crust above the abyss
-    escEngine.terrain.carveCircle(escUnit.x, escUnit.y + 62, 46, true);
+    escEngine.terrain.carveCircle(escUnit.x, escUnit.y + 90, 72, true);
+    escEngine.terrain.carveCircle(escUnit.x, escUnit.y + 175, 72, true);
     expect(escEngine.terrain.getGroundThickness(escUnit.x, escUnit.y)).toBeLessThan(35);
     const escDecision = decideAITurnCommands(buildAIWorldSnapshot(escEngine), 22);
     expect(escDecision.intent).toBe('teleport_pit_escape');
@@ -142,7 +143,8 @@ describe('Phase 2 — Fair Ballistic AI Accuracy, Tactics, Archetypes & 60-Match
       ],
     });
     const foe = digEngine.getUnit('foe')!;
-    digEngine.terrain.carveCircle(foe.x, foe.y + 64, 48, true);
+    digEngine.terrain.carveCircle(foe.x, foe.y + 96, 74, true);
+    digEngine.terrain.carveCircle(foe.x, foe.y + 178, 74, true);
     expect(digEngine.terrain.getGroundThickness(foe.x, foe.y)).toBeLessThan(40);
     const digDecision = decideAITurnCommands(buildAIWorldSnapshot(digEngine), 33);
     expect(digDecision.intent).toBe('digging_pitfall_kill');

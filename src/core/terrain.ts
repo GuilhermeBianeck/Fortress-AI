@@ -530,7 +530,7 @@ function fillIsland(
     const edgeFactor = Math.max(0, 1 - nx * nx);
     const wave = Math.sin(x * 0.025 + phase) * 10 + Math.cos(x * 0.06 - phase) * 4;
     const surfaceY = Math.round(topY + wave * Math.sqrt(edgeFactor) + (1 - edgeFactor) * 14);
-    const depth = Math.max(14, Math.round(centerThickness * Math.pow(edgeFactor, 0.62)));
+    const depth = Math.max(24, Math.round(centerThickness * Math.pow(edgeFactor, 0.52)));
     const bottomY = Math.min(t.height - 20, surfaceY + depth);
 
     for (let y = Math.max(20, surfaceY); y <= bottomY; y++) {
@@ -546,52 +546,52 @@ function fillIsland(
   }
 }
 
-/** Map 1: Skyreach Isles — 3 suspended islands over open void for pitfall & high-angle skill */
+/** Map 1: Skyreach Isles — 3 substantial floating sky islands over a deep void */
 function buildFloatingIslands(t: TerrainBitmask, rng: Mulberry32): void {
   const p1 = rng.nextFloat(0, Math.PI * 2);
   const p2 = rng.nextFloat(0, Math.PI * 2);
   const p3 = rng.nextFloat(0, Math.PI * 2);
 
-  // Left island (alpha spawns at x=300, 450) — destructible perches (~56-74px thick)
-  fillIsland(t, 360, 495, 225, 76, 30, p1, false);
+  // Left island (alpha spawns at x=300, 450) — hefty ~185-205px thick island (58px soil + deep stone)
+  fillIsland(t, 360, 485, 245, 205, 58, p1, false);
   // Center floating plateau with oil slick
-  fillIsland(t, 800, 425, 185, 68, 28, p2, false);
+  fillIsland(t, 800, 430, 200, 165, 48, p2, false);
   // Right island (bravo spawns at x=1150, 1300)
-  fillIsland(t, 1240, 495, 225, 76, 30, p3, false);
+  fillIsland(t, 1240, 485, 245, 205, 58, p3, false);
 
-  // Small stepped sky stepping-stones
-  fillIsland(t, 600, 565, 72, 42, 22, p1 + 1.1, false);
-  fillIsland(t, 1000, 565, 72, 42, 22, p3 + 1.1, false);
+  // Substantial stepped sky stepping-stones
+  fillIsland(t, 600, 565, 82, 92, 34, p1 + 1.1, false);
+  fillIsland(t, 1000, 565, 82, 92, 34, p3 + 1.1, false);
 
   // Pre-placed elemental patches: oil pool on center island, ice patch on left/right ledges
-  t.paintSurface(800, 430, 58, TERRAIN_MAT.OIL_SURFACE);
-  t.paintSurface(460, 505, 42, TERRAIN_MAT.ICE_SURFACE);
-  t.paintSurface(1140, 505, 42, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(800, 435, 58, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(470, 495, 44, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1130, 495, 44, TERRAIN_MAT.ICE_SURFACE);
 }
 
 /** Map 2: Twin Citadels — tall flanking stone keeps over a flooded river valley */
 function buildTwinTowers(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
 
-  // Left citadel tower + upper parapet (destructible ~68px deck over stone pillars)
-  fillIsland(t, 320, 410, 210, 82, 26, phase, false);
-  fillRectMat(t, 150, 480, 220, 860, TERRAIN_MAT.STONE);
-  fillRectMat(t, 160, 835, 210, 899, TERRAIN_MAT.BEDROCK);
+  // Left citadel tower + upper parapet (~175px thick keep resting on wide stone & bedrock bastion)
+  fillIsland(t, 320, 415, 225, 175, 46, phase, false);
+  fillRectMat(t, 145, 505, 365, 860, TERRAIN_MAT.STONE);
+  fillRectMat(t, 155, 835, 355, 899, TERRAIN_MAT.BEDROCK);
 
   // Right citadel tower + upper parapet
-  fillIsland(t, 1280, 410, 210, 82, 26, phase + 2.0, false);
-  fillRectMat(t, 1380, 480, 1450, 860, TERRAIN_MAT.STONE);
-  fillRectMat(t, 1390, 835, 1440, 899, TERRAIN_MAT.BEDROCK);
+  fillIsland(t, 1280, 415, 225, 175, 46, phase + 2.0, false);
+  fillRectMat(t, 1235, 505, 1455, 860, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1245, 835, 1445, 899, TERRAIN_MAT.BEDROCK);
 
-  // Narrow frozen central viaduct spanning the flooded valley
-  fillIsland(t, 800, 540, 250, 52, 24, phase + 0.7, false);
-  t.paintSurface(800, 544, 95, TERRAIN_MAT.ICE_SURFACE);
+  // Frozen central viaduct spanning the flooded valley
+  fillIsland(t, 800, 545, 255, 96, 36, phase + 0.7, false);
+  t.paintSurface(800, 548, 95, TERRAIN_MAT.ICE_SURFACE);
 
   // Flooded valley water hazard (ideal for Water+Lightning chains and pitfall KOs)
-  fillHazardWater(t, 765, TERRAIN_MAT.WATER_HAZARD);
+  fillHazardWater(t, 775, TERRAIN_MAT.WATER_HAZARD);
 }
 
-/** Map 3: Molten Cavern — volcanic ceiling, lava sea below, rich oil veins */
+/** Map 3: Molten Cavern — volcanic ceiling, lava sea below, thick basalt shelves & oil veins */
 function buildDestructibleCavern(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
   const w = t.width;
@@ -611,76 +611,76 @@ function buildDestructibleCavern(t: TerrainBitmask, rng: Mulberry32): void {
     }
   }
 
-  // Left volcanic shelf, center basalt arch, right volcanic shelf
-  fillIsland(t, 360, 565, 235, 72, 28, phase, false);
-  fillIsland(t, 800, 610, 195, 58, 26, phase + 1.4, false);
-  fillIsland(t, 1240, 565, 235, 72, 28, phase + 2.8, false);
+  // Thick left volcanic shelf, center basalt arch, and right volcanic shelf above magma
+  fillIsland(t, 360, 545, 250, 175, 50, phase, false);
+  fillIsland(t, 800, 590, 205, 130, 42, phase + 1.4, false);
+  fillIsland(t, 1240, 545, 250, 175, 50, phase + 2.8, false);
 
   // Rich volcanic oil pools ready for Fire ignition
-  t.paintSurface(440, 570, 56, TERRAIN_MAT.OIL_SURFACE);
-  t.paintSurface(800, 614, 68, TERRAIN_MAT.OIL_SURFACE);
-  t.paintSurface(1160, 570, 56, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(440, 550, 56, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(800, 595, 68, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(1160, 550, 56, TERRAIN_MAT.OIL_SURFACE);
 
   // Magma floor hazard
-  fillHazardWater(t, 795, TERRAIN_MAT.LAVA_HAZARD);
+  fillHazardWater(t, 805, TERRAIN_MAT.LAVA_HAZARD);
 }
 
-/** Map 4: Gale Gorge Bridge — razor-thin destructible canyon span above roaring river */
+/** Map 4: Gale Gorge Bridge — signature destructible canyon span above roaring river */
 function buildNarrowBridge(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
   const w = t.width;
 
   // Solid left & right canyon abutments with bedrock footings
-  fillRectMat(t, 0, 520, 225, 899, TERRAIN_MAT.STONE);
-  fillRectMat(t, 0, 500, 225, 535, TERRAIN_MAT.SOIL);
-  fillRectMat(t, 0, 820, 180, 899, TERRAIN_MAT.BEDROCK);
+  fillRectMat(t, 0, 520, 240, 899, TERRAIN_MAT.STONE);
+  fillRectMat(t, 0, 495, 240, 535, TERRAIN_MAT.SOIL);
+  fillRectMat(t, 0, 820, 195, 899, TERRAIN_MAT.BEDROCK);
 
-  fillRectMat(t, 1375, 520, 1599, 899, TERRAIN_MAT.STONE);
-  fillRectMat(t, 1375, 500, 1599, 535, TERRAIN_MAT.SOIL);
-  fillRectMat(t, 1420, 820, 1599, 899, TERRAIN_MAT.BEDROCK);
+  fillRectMat(t, 1360, 520, 1599, 899, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1360, 495, 1599, 535, TERRAIN_MAT.SOIL);
+  fillRectMat(t, 1405, 820, 1599, 899, TERRAIN_MAT.BEDROCK);
 
-  // Sweeping thin destructible bridge across x = 190 .. 1410 (thickness 44..58px!)
+  // Sweeping destructible bridge across x = 190 .. 1410 (68..90px thick — still prime for pitfall plays!)
   for (let x = 190; x <= 1410; x++) {
     const u = (x - 800) / 610; // -1..1
-    const arch = Math.round(525 + (1 - u * u) * 32 + Math.sin(x * 0.02 + phase) * 8);
-    const thickness = Math.round(44 + Math.abs(u) * 18);
+    const arch = Math.round(520 + (1 - u * u) * 30 + Math.sin(x * 0.02 + phase) * 8);
+    const thickness = Math.round(68 + Math.abs(u) * 22);
     for (let y = arch; y < arch + thickness; y++) {
       if (y < t.height) {
-        t.data[y * w + x] = y - arch < 20 ? TERRAIN_MAT.SOIL : TERRAIN_MAT.STONE;
+        t.data[y * w + x] = y - arch < 28 ? TERRAIN_MAT.SOIL : TERRAIN_MAT.STONE;
       }
     }
   }
 
-  // Two slender destructible stone support piers
-  fillRectMat(t, 560, 560, 600, 775, TERRAIN_MAT.STONE);
-  fillRectMat(t, 1000, 560, 1040, 775, TERRAIN_MAT.STONE);
+  // Two destructible stone support piers
+  fillRectMat(t, 555, 560, 605, 780, TERRAIN_MAT.STONE);
+  fillRectMat(t, 995, 560, 1045, 780, TERRAIN_MAT.STONE);
 
   // Oil slick near bridge center
-  t.paintSurface(800, 560, 62, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(800, 555, 62, TERRAIN_MAT.OIL_SURFACE);
 
   // Roaring gorge river below
-  fillHazardWater(t, 760, TERRAIN_MAT.WATER_HAZARD);
+  fillHazardWater(t, 770, TERRAIN_MAT.WATER_HAZARD);
 }
 
-/** Map 5: Ironclad Bastion — 3-level fortress with indestructible BEDROCK pillars, ice & oil */
+/** Map 5: Ironclad Bastion — 3-level fortified citadel with BEDROCK pillars, ice & oil */
 function buildMultiTierFortress(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
 
   // Indestructible BEDROCK structural pillars supporting the fortress tiers
-  fillRectMat(t, 200, 480, 236, 899, TERRAIN_MAT.BEDROCK);
-  fillRectMat(t, 1364, 480, 1400, 899, TERRAIN_MAT.BEDROCK);
-  fillRectMat(t, 782, 650, 818, 899, TERRAIN_MAT.BEDROCK);
+  fillRectMat(t, 195, 480, 245, 899, TERRAIN_MAT.BEDROCK);
+  fillRectMat(t, 1355, 480, 1405, 899, TERRAIN_MAT.BEDROCK);
+  fillRectMat(t, 775, 650, 825, 899, TERRAIN_MAT.BEDROCK);
 
-  // Upper battlements (left & right, ~60px thick)
-  fillIsland(t, 300, 455, 175, 62, 24, phase, false);
-  fillIsland(t, 1300, 455, 175, 62, 24, phase + 1.2, false);
+  // Upper battlements (left & right, ~118px thick — clean clearance above mid-tier decks)
+  fillIsland(t, 295, 455, 168, 118, 36, phase, false);
+  fillIsland(t, 1305, 455, 168, 118, 36, phase + 1.2, false);
 
-  // Mid-tier assault decks
-  fillIsland(t, 510, 585, 165, 58, 26, phase + 0.5, false);
-  fillIsland(t, 1090, 585, 165, 58, 26, phase + 2.1, false);
+  // Mid-tier assault decks (~120px thick, clear vertical drop for spawns at x=470 / 1130)
+  fillIsland(t, 515, 585, 170, 120, 38, phase + 0.5, false);
+  fillIsland(t, 1085, 585, 170, 120, 38, phase + 2.1, false);
 
-  // Lower central courtyard anchored on center bedrock pillar
-  fillIsland(t, 800, 645, 225, 66, 28, phase + 0.9, true);
+  // Lower central courtyard (~135px thick, anchored on center bedrock pillar)
+  fillIsland(t, 800, 645, 230, 135, 44, phase + 0.9, true);
 
   // Elemental zones: ice on upper flanks, oil in central courtyard
   t.paintSurface(340, 460, 44, TERRAIN_MAT.ICE_SURFACE);
@@ -688,5 +688,5 @@ function buildMultiTierFortress(t: TerrainBitmask, rng: Mulberry32): void {
   t.paintSurface(800, 650, 72, TERRAIN_MAT.OIL_SURFACE);
 
   // Moat water hazard
-  fillHazardWater(t, 805, TERRAIN_MAT.WATER_HAZARD);
+  fillHazardWater(t, 810, TERRAIN_MAT.WATER_HAZARD);
 }

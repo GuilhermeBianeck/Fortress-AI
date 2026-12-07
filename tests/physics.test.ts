@@ -89,9 +89,10 @@ describe('Phase 1 — Deterministic Physics, Pixel Terrain & Core Integrity', ()
     expect(target.grounded).toBe(true);
     expect(target.alive).toBe(true);
 
-    // Carve a deep shaft directly under Bravo straight through the floating island
-    engine.terrain.carveCircle(target.x, target.y + 15, 75, true);
-    engine.terrain.carveCircle(target.x, target.y + 65, 75, true);
+    // Carve a deep shaft directly under Bravo straight through the thicker floating island
+    engine.terrain.carveCircle(target.x, target.y + 30, 85, true);
+    engine.terrain.carveCircle(target.x, target.y + 115, 85, true);
+    engine.terrain.carveCircle(target.x, target.y + 195, 85, true);
     expect(engine.terrain.getGroundThickness(target.x, target.y)).toBe(0);
 
     // Advance engine physics until Bravo drops through the island into the void
