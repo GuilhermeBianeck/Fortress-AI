@@ -750,23 +750,30 @@ export class PlatformDatabase {
 
   createEmailToken(opts: {
     accountId: string;
-    purpose: 'verify_email' | 'password_reset';
+    purpose: 'verify_email' | 'password_reset' | 'unsubscribe_marketing';
     targetEmail: string;
     ttlMs?: number;
   }): { token: string; expiresAt: number } {
     const now = Date.now();
-    const defaultTtl = opts.purpose === 'verify_email' ? 24 * 60 * 60 * 1000 : 30 * 60 * 1000;
+    const defaultTtl =
+      opts.purpose === 'verify_email'
+        ? 24 * 60 * 60 * 1000
+        : opts.purpose === 'password_reset'
+          ? 30 * 60 * 1000
+          : 90 * 24 * 60 * 60 * 1000;
     const expiresAt = now + (opts.ttlMs ?? defaultTtl);
     const emailNormalized = opts.targetEmail.trim().toLowerCase();
 
-    // Invalidate any prior unused tokens for the same account + purpose
-    this.db
-      .prepare(
-        `UPDATE f2_email_tokens
-         SET used_at = ?
-         WHERE account_id = ? AND purpose = ? AND used_at IS NULL`,
-      )
-      .run(now, opts.accountId, opts.purpose);
+    // Invalidate prior unused tokens for single-use auth flows (keep prior unsubscribe links valid!)
+    if (opts.purpose !== 'unsubscribe_marketing') {
+      this.db
+        .prepare(
+          `UPDATE f2_email_tokens
+           SET used_at = ?
+           WHERE account_id = ? AND purpose = ? AND used_at IS NULL`,
+        )
+        .run(now, opts.accountId, opts.purpose);
+    }
 
     const token = randomTokenHex(32);
     this.db
@@ -777,6 +784,99 @@ export class PlatformDatabase {
       .run(sha256Hex(token), opts.accountId, opts.purpose, emailNormalized, now, expiresAt);
 
     return { token, expiresAt };
+  }
+
+  unsubscribeMarketingWithToken(
+    rawToken: string,
+  ): { ok: true; accountId: string; email: string } | { ok: false; error: string } {
+    const trimmed = rawToken.trim();
+    if (!trimmed) return { ok: false, error: 'Unsubscribe token is missing.' };
+
+    const now = Date.now();
+    const tokenHash = sha256Hex(trimmed);
+    const row = this.db
+      .prepare(
+        `SELECT t.account_id, t.target_email, t.expires_at
+         FROM f2_email_tokens t
+         WHERE t.token_hash = ? AND t.purpose = 'unsubscribe_marketing'`,
+      )
+      .get(tokenHash) as
+      | { account_id: string; target_email: string; expires_at: number }
+      | undefined;
+
+    if (!row || row.expires_at < now) {
+      return { ok: false, error: 'Unsubscribe link is invalid or has expired.' };
+    }
+
+    const profile = this.getAccountProfile(row.account_id);
+    if (!profile) {
+      return { ok: false, error: 'Account no longer exists.' };
+    }
+
+    this.db
+      .prepare(`UPDATE f2_email_tokens SET used_at = COALESCE(used_at, ?) WHERE token_hash = ?`)
+      .run(now, tokenHash);
+
+    this.updateConsent({
+      accountId: row.account_id,
+      preferences: { marketingEmails: false },
+      gpcDetected: false,
+      jurisdiction: profile.jurisdiction,
+    });
+
+    return { ok: true, accountId: row.account_id, email: row.target_email };
+  }
+
+  /**
+   * Lists only verified, active, non-COPPA accounts that explicitly opted into marketingEmails.
+   */
+  listOptedInMarketingRecipients(): Array<{
+    accountId: string;
+    email: string;
+    displayName: string;
+    jurisdiction: LegalJurisdiction;
+  }> {
+    const rows = this.db
+      .prepare(
+        `SELECT a.id, a.email_normalized, a.jurisdiction, p.display_name, p.consent_json
+         FROM f2_accounts a
+         JOIN f2_profiles p ON p.account_id = a.id
+         WHERE a.account_type = 'registered'
+           AND a.status = 'active'
+           AND a.email_verified = 1
+           AND a.age_tier != 'child_under_13'
+           AND a.email_normalized IS NOT NULL`,
+      )
+      .all() as Array<{
+      id: string;
+      email_normalized: string;
+      jurisdiction: LegalJurisdiction;
+      display_name: string;
+      consent_json: string;
+    }>;
+
+    const out: Array<{
+      accountId: string;
+      email: string;
+      displayName: string;
+      jurisdiction: LegalJurisdiction;
+    }> = [];
+    for (const r of rows) {
+      try {
+        const consent = JSON.parse(r.consent_json || '{}') as Partial<ConsentPreferences>;
+        if (consent.marketingEmails === true) {
+          out.push({
+            accountId: r.id,
+            email: r.email_normalized,
+            displayName: r.display_name,
+            jurisdiction: r.jurisdiction ?? 'GLOBAL',
+          });
+        }
+      } catch {
+        // Ignore malformed consent JSON
+      }
+    }
+    return out;
   }
 
   verifyEmailWithToken(

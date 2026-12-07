@@ -504,5 +504,129 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
           m.meta?.event === 'password_reset_completed',
       );
     expect(alerts.length).toBe(1);
+    expect(alerts[0]!.html).toContain('/email/hero-ember.jpg');
+
+    // Welcome game-art email dispatched automatically after email verification
+    const welcomes = server.email
+      .getSentHistory()
+      .filter((m) => m.category === 'welcome' && m.to === 'herald@example.com');
+    expect(welcomes.length).toBe(1);
+    expect(welcomes[0]!.html).toContain('/email/hero-sunlit.jpg');
+  });
+
+  it('renders all 6 game-art marketing templates, gates opt-in recipients, and enforces RFC 8058 1-click unsubscribe', async () => {
+    server.email.clearSentHistory();
+
+    // 1. Catalog endpoint exposes all 6 marketing templates
+    const catRes = await fetch(`${baseUrl}/api/email/templates`);
+    expect(catRes.status).toBe(200);
+    const cat = (await catRes.json()) as { templates: Array<{ id: string }> };
+    expect(cat.templates.map((t) => t.id)).toEqual([
+      'expansion_launch',
+      'season_battle_pass',
+      'weekend_event',
+      'winback_commander',
+      'store_spotlight',
+      'monthly_chronicle',
+    ]);
+
+    // 2. Register, verify, and explicitly opt into marketingEmails
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'subscriber@example.com',
+        password: 'SubPassword123!',
+        displayName: 'LadyBanner',
+        birthYear: 1992,
+        birthMonth: 8,
+        acceptTerms: true,
+        acceptPrivacy: true,
+      }),
+    });
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as { token: string; account: { accountId: string } };
+
+    // Before verification & opt-in, must NOT appear in marketing list
+    expect(
+      server.db.listOptedInMarketingRecipients().some((r) => r.email === 'subscriber@example.com'),
+    ).toBe(false);
+
+    const verifyToken = server.email
+      .getSentHistory()
+      .find((m) => m.category === 'verify_email' && m.to === 'subscriber@example.com')?.meta?.token;
+    expect(verifyToken).toBeTruthy();
+    await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reg.token}` },
+      body: JSON.stringify({ token: verifyToken }),
+    });
+
+    // Opt in via consent endpoint
+    const consentRes = await fetch(`${baseUrl}/api/privacy/consent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reg.token}` },
+      body: JSON.stringify({ preferences: { marketingEmails: true } }),
+    });
+    expect(consentRes.status).toBe(200);
+    expect(
+      server.db.listOptedInMarketingRecipients().some((r) => r.email === 'subscriber@example.com'),
+    ).toBe(true);
+
+    // 3. Render & send all 6 marketing templates with RFC 8058 1-click List-Unsubscribe headers
+    const { token: unsubToken } = server.db.createEmailToken({
+      accountId: reg.account.accountId,
+      purpose: 'unsubscribe_marketing',
+      targetEmail: 'subscriber@example.com',
+    });
+    const unsubUrl = server.email.buildUnsubscribeUrl(unsubToken);
+
+    for (const t of cat.templates) {
+      const sent = await server.email.sendMarketingEmail({
+        to: 'subscriber@example.com',
+        templateId: t.id as
+          | 'expansion_launch'
+          | 'season_battle_pass'
+          | 'weekend_event'
+          | 'winback_commander'
+          | 'store_spotlight'
+          | 'monthly_chronicle',
+        payload: {
+          displayName: 'LadyBanner <script>alert(1)</script>',
+          unsubscribeUrl: unsubUrl,
+        },
+      });
+      expect(sent.ok).toBe(true);
+    }
+
+    const marketingSent = server.email
+      .getSentHistory()
+      .filter((m) => m.category === 'marketing' && m.to === 'subscriber@example.com');
+    expect(marketingSent.length).toBe(6);
+    for (const msg of marketingSent) {
+      expect(msg.html).toContain('/email/hero-');
+      expect(msg.html).not.toContain('<script>alert(1)</script>');
+      expect(msg.html).toContain(unsubUrl);
+      expect(msg.headers?.['List-Unsubscribe']).toContain(unsubUrl);
+      expect(msg.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    }
+
+    // 4. RFC 8058 1-Click Unsubscribe POST revokes marketingEmails immediately
+    const unsubPost = await fetch(
+      `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubToken)}`,
+      { method: 'POST' },
+    );
+    expect(unsubPost.status).toBe(200);
+    expect(
+      server.db.listOptedInMarketingRecipients().some((r) => r.email === 'subscriber@example.com'),
+    ).toBe(false);
+
+    // Clicking the GET link in email footer stays idempotent and returns branded HTML
+    const unsubGet = await fetch(
+      `${baseUrl}/api/email/unsubscribe?token=${encodeURIComponent(unsubToken)}`,
+    );
+    expect(unsubGet.status).toBe(200);
+    const unsubHtml = await unsubGet.text();
+    expect(unsubHtml).toContain('Unsubscribed from Royal Dispatches');
   });
 });

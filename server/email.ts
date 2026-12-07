@@ -1,13 +1,28 @@
 // Self-hosted SMTP Email Service for Fortress AI (Stalwart Mail / Postfix / Mailpit).
-// Sends transactional auth & security emails via Nodemailer with XSS-safe HTML + plain-text templates.
+// Sends Game-Art HTML + plain-text transactional and GDPR-compliant marketing emails via Nodemailer.
 // When SMTP_HOST is not configured (local dev / automated tests), captures messages in memory cleanly.
 
 import nodemailer, { type Transporter } from 'nodemailer';
+import {
+  renderMarketingEmail,
+  renderPasswordResetEmail,
+  renderSecurityAlertEmail,
+  renderVerificationEmail,
+  renderWelcomeEmail,
+  type EmailRenderContext,
+  type MarketingTemplateId,
+  type MarketingTemplatePayloadMap,
+  type SecurityAlertEvent,
+} from './emailTemplates';
 
-export type SecurityAlertEvent =
-  | 'password_reset_completed'
-  | 'account_deletion_requested'
-  | 'sessions_revoked';
+export type { SecurityAlertEvent, MarketingTemplateId, MarketingTemplatePayloadMap };
+
+export type EmailCategory =
+  | 'verify_email'
+  | 'welcome'
+  | 'password_reset'
+  | 'security_alert'
+  | 'marketing';
 
 export interface SentEmailRecord {
   to: string;
@@ -15,10 +30,11 @@ export interface SentEmailRecord {
   subject: string;
   text: string;
   html: string;
-  category: 'verify_email' | 'password_reset' | 'security_alert';
+  category: EmailCategory;
   sentAt: number;
   deliveredVia: 'smtp' | 'memory';
   messageId?: string;
+  headers?: Record<string, string>;
   meta?: Record<string, string>;
 }
 
@@ -31,18 +47,11 @@ export interface EmailServiceOptions {
   from?: string;
   replyTo?: string;
   appBaseUrl?: string;
+  apiBaseUrl?: string;
+  assetBaseUrl?: string;
   tlsServername?: string;
   tlsRejectUnauthorized?: boolean;
   transporter?: Transporter;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function parseBoolEnv(value: string | undefined, fallback: boolean): boolean {
@@ -50,56 +59,13 @@ function parseBoolEnv(value: string | undefined, fallback: boolean): boolean {
   return value.toLowerCase() === 'true' || value === '1';
 }
 
-function buildRoyalEmailHtml(params: {
-  title: string;
-  greeting: string;
-  bodyHtml: string;
-  ctaLabel?: string;
-  ctaUrl?: string;
-  footerNote: string;
-}): string {
-  const ctaBlock =
-    params.ctaLabel && params.ctaUrl
-      ? `<p style="margin:24px 0;">
-           <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:12px 24px;border-radius:10px;background:#1562d1;color:#ffffff;font-weight:700;text-decoration:none;border:2px solid #7ce3ff;">
-             ${escapeHtml(params.ctaLabel)}
-           </a>
-         </p>
-         <p style="font-size:12px;color:#9bb8d8;word-break:break-all;">
-           Or copy this link into your browser:<br />
-           <a href="${escapeHtml(params.ctaUrl)}" style="color:#7ce3ff;">${escapeHtml(params.ctaUrl)}</a>
-         </p>`
-      : '';
-
-  return `<!doctype html>
-<html lang="en">
-  <body style="margin:0;padding:24px;background:#071226;color:#dbe9f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#0e203d;border:2px solid #d4a342;border-radius:14px;overflow:hidden;">
-      <tr>
-        <td style="padding:20px 24px;background:#132a4f;border-bottom:1px solid #d4a342;">
-          <h1 style="margin:0;font-size:20px;color:#ffe694;letter-spacing:0.4px;">Fortress AI</h1>
-          <p style="margin:4px 0 0;font-size:12px;color:#a7c4e5;">${escapeHtml(params.title)}</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:24px;font-size:14px;line-height:1.6;color:#dbe9f8;">
-          <p style="margin:0 0 14px;">${escapeHtml(params.greeting)}</p>
-          ${params.bodyHtml}
-          ${ctaBlock}
-          <hr style="border:none;border-top:1px solid #23406d;margin:24px 0 16px;" />
-          <p style="margin:0;font-size:12px;color:#9bb8d8;">${escapeHtml(params.footerNote)}</p>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
-}
-
 export class EmailService {
   private readonly transporter: Transporter | null;
   private readonly from: string;
   private readonly replyTo: string | undefined;
   private readonly appBaseUrl: string;
+  private readonly apiBaseUrl: string;
+  private readonly assetBaseUrl: string | undefined;
   private readonly mode: 'smtp' | 'memory';
   private readonly sentHistory: SentEmailRecord[] = [];
 
@@ -119,6 +85,11 @@ export class EmailService {
     this.appBaseUrl = (opts?.appBaseUrl ?? process.env.APP_BASE_URL ?? 'https://www.fortressbattle.com')
       .trim()
       .replace(/\/+$/, '');
+    this.apiBaseUrl = (opts?.apiBaseUrl ?? process.env.API_BASE_URL ?? 'https://api.fortressbattle.com')
+      .trim()
+      .replace(/\/+$/, '');
+    const rawAssetBase = (opts?.assetBaseUrl ?? process.env.EMAIL_ASSET_BASE_URL ?? '').trim();
+    this.assetBaseUrl = rawAssetBase ? rawAssetBase.replace(/\/+$/, '') : undefined;
 
     if (opts?.transporter) {
       this.transporter = opts.transporter;
@@ -150,6 +121,17 @@ export class EmailService {
 
   isConfigured(): boolean {
     return this.mode === 'smtp';
+  }
+
+  getRenderContext(): EmailRenderContext {
+    return {
+      appBaseUrl: this.appBaseUrl,
+      assetBaseUrl: this.assetBaseUrl,
+    };
+  }
+
+  buildUnsubscribeUrl(token: string): string {
+    return `${this.apiBaseUrl}/api/email/unsubscribe?token=${encodeURIComponent(token)}`;
   }
 
   /** Recent messages captured (bounded to 100 entries for diagnostics/tests). */
@@ -189,7 +171,8 @@ export class EmailService {
     subject: string;
     text: string;
     html: string;
-    category: SentEmailRecord['category'];
+    category: EmailCategory;
+    headers?: Record<string, string>;
     meta?: Record<string, string>;
   }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
     if (!this.transporter) {
@@ -202,6 +185,7 @@ export class EmailService {
         category: params.category,
         sentAt: Date.now(),
         deliveredVia: 'memory',
+        headers: params.headers,
         meta: params.meta,
       });
       return { ok: true, deliveredVia: 'memory' };
@@ -215,6 +199,7 @@ export class EmailService {
         subject: params.subject,
         text: params.text,
         html: params.html,
+        headers: params.headers,
       });
       this.recordSent({
         to: params.to,
@@ -226,6 +211,7 @@ export class EmailService {
         sentAt: Date.now(),
         deliveredVia: 'smtp',
         messageId: typeof info.messageId === 'string' ? info.messageId : undefined,
+        headers: params.headers,
         meta: params.meta,
       });
       return { ok: true, deliveredVia: 'smtp' };
@@ -244,34 +230,38 @@ export class EmailService {
   }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
     const expiresHours = opts.expiresHours ?? 24;
     const verifyUrl = `${this.appBaseUrl}/?verifyEmailToken=${encodeURIComponent(opts.token)}`;
-    const subject = 'Verify your Fortress AI Royal Account';
-    const text = [
-      `Greetings ${opts.displayName},`,
-      '',
-      'Please verify your email address to secure your Fortress AI account and enable password recovery:',
+    const rendered = renderVerificationEmail(this.getRenderContext(), {
+      displayName: opts.displayName,
       verifyUrl,
-      '',
-      `This verification link expires in ${expiresHours} hours and can only be used once.`,
-      'If you did not register this account, you can safely ignore this email.',
-    ].join('\n');
-
-    const html = buildRoyalEmailHtml({
-      title: 'Email Verification',
-      greeting: `Greetings ${opts.displayName},`,
-      bodyHtml: `<p style="margin:0 0 12px;">Confirm your email address to protect your Fortress AI account, cosmetics, and ranked stats.</p>
-                 <p style="margin:0;">This link expires in <strong>${expiresHours} hours</strong> and can only be used once.</p>`,
-      ctaLabel: 'Verify Email Address',
-      ctaUrl: verifyUrl,
-      footerNote: 'If you did not register this Fortress AI account, you can safely ignore this message.',
+      expiresHours,
     });
 
     return this.deliver({
       to: opts.to,
-      subject,
-      text,
-      html,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
       category: 'verify_email',
       meta: { token: opts.token, verifyUrl },
+    });
+  }
+
+  async sendWelcomeEmail(opts: {
+    to: string;
+    displayName: string;
+  }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
+    const rendered = renderWelcomeEmail(this.getRenderContext(), {
+      displayName: opts.displayName,
+      playUrl: this.appBaseUrl,
+    });
+
+    return this.deliver({
+      to: opts.to,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      category: 'welcome',
+      meta: { displayName: opts.displayName },
     });
   }
 
@@ -283,35 +273,17 @@ export class EmailService {
   }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
     const expiresMinutes = opts.expiresMinutes ?? 30;
     const resetUrl = `${this.appBaseUrl}/?resetPasswordToken=${encodeURIComponent(opts.token)}`;
-    const subject = 'Reset your Fortress AI password';
-    const text = [
-      `Greetings ${opts.displayName},`,
-      '',
-      'We received a request to reset your Fortress AI account password.',
-      'Open the link below to choose a new password:',
+    const rendered = renderPasswordResetEmail(this.getRenderContext(), {
+      displayName: opts.displayName,
       resetUrl,
-      '',
-      `This reset link expires in ${expiresMinutes} minutes and can only be used once.`,
-      'Completing a password reset will automatically sign out all active sessions.',
-      'If you did not request a password reset, you can safely ignore this email.',
-    ].join('\n');
-
-    const html = buildRoyalEmailHtml({
-      title: 'Password Recovery',
-      greeting: `Greetings ${opts.displayName},`,
-      bodyHtml: `<p style="margin:0 0 12px;">We received a request to reset your Fortress AI password.</p>
-                 <p style="margin:0;">This link expires in <strong>${expiresMinutes} minutes</strong> and revokes all active sessions once completed.</p>`,
-      ctaLabel: 'Reset Password',
-      ctaUrl: resetUrl,
-      footerNote:
-        'If you did not request this password reset, no changes have been made to your account.',
+      expiresMinutes,
     });
 
     return this.deliver({
       to: opts.to,
-      subject,
-      text,
-      html,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
       category: 'password_reset',
       meta: { token: opts.token, resetUrl },
     });
@@ -323,55 +295,49 @@ export class EmailService {
     event: SecurityAlertEvent;
     details?: string;
   }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
-    const copy: Record<SecurityAlertEvent, { subject: string; title: string; summary: string }> = {
-      password_reset_completed: {
-        subject: 'Security alert: Your Fortress AI password was changed',
-        title: 'Password Changed',
-        summary:
-          'Your Fortress AI password was just reset and all previous device sessions were signed out.',
-      },
-      account_deletion_requested: {
-        subject: 'Security alert: Fortress AI account deletion requested',
-        title: 'Account Deletion Scheduled',
-        summary:
-          'A request to delete your Fortress AI account and personal data was just confirmed.',
-      },
-      sessions_revoked: {
-        subject: 'Security alert: Other Fortress AI sessions signed out',
-        title: 'Sessions Revoked',
-        summary: 'All other device sessions on your Fortress AI account were signed out.',
-      },
-    };
-
-    const info = copy[opts.event];
-    const detailLine = opts.details ? `\nDetails: ${opts.details}` : '';
-    const text = [
-      `Greetings ${opts.displayName},`,
-      '',
-      info.summary + detailLine,
-      '',
-      'If you did not authorize this action, contact security@fortressbattle.com immediately.',
-    ].join('\n');
-
-    const detailHtml = opts.details
-      ? `<p style="margin:12px 0 0;color:#ffe494;">${escapeHtml(opts.details)}</p>`
-      : '';
-
-    const html = buildRoyalEmailHtml({
-      title: `Security Alert — ${info.title}`,
-      greeting: `Greetings ${opts.displayName},`,
-      bodyHtml: `<p style="margin:0;">${escapeHtml(info.summary)}</p>${detailHtml}`,
-      footerNote:
-        'If you did not authorize this action, contact security@fortressbattle.com immediately.',
+    const rendered = renderSecurityAlertEmail(this.getRenderContext(), {
+      displayName: opts.displayName,
+      event: opts.event,
+      details: opts.details,
     });
 
     return this.deliver({
       to: opts.to,
-      subject: info.subject,
-      text,
-      html,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
       category: 'security_alert',
       meta: { event: opts.event },
+    });
+  }
+
+  /**
+   * Sends a Game-Art Marketing Email with RFC 8058 1-Click List-Unsubscribe headers.
+   * Callers MUST verify `account.consent.marketingEmails === true && !account.isChildSafeMode`.
+   */
+  async sendMarketingEmail<T extends MarketingTemplateId>(opts: {
+    to: string;
+    templateId: T;
+    payload: MarketingTemplatePayloadMap[T];
+  }): Promise<{ ok: boolean; deliveredVia: 'smtp' | 'memory'; error?: string }> {
+    const rendered = renderMarketingEmail(opts.templateId, this.getRenderContext(), opts.payload);
+    const unsubUrl = opts.payload.unsubscribeUrl;
+
+    return this.deliver({
+      to: opts.to,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      category: 'marketing',
+      headers: {
+        'List-Unsubscribe': `<${unsubUrl}>, <mailto:privacy@fortressbattle.com?subject=Unsubscribe>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        Precedence: 'bulk',
+      },
+      meta: {
+        templateId: opts.templateId,
+        unsubscribeUrl: unsubUrl,
+      },
     });
   }
 }

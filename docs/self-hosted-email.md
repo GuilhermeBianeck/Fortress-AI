@@ -46,9 +46,36 @@ dig +short -x 31.220.31.218
 # Expected: mail.fortressbattle.com.
 ```
 
-## Implemented Email Flows
+## Implemented Email Flows & Game-Art Templates
 
-- **Email Verification:** Automatically queued on `POST /api/auth/register`; resendable via `POST /api/auth/verify-email/resend`; confirmed via single-use hashed token on `POST /api/auth/verify-email/confirm` (flips `email_verified = 1`).
-- **Password Reset:** Requested via `POST /api/auth/password-reset/request` (anti-enumeration generic 200 response); confirmed via `POST /api/auth/password-reset/confirm` (30-minute single-use token, revokes all active sessions).
-- **Security Alerts:** Sent asynchronously on password reset completion, "Sign out other devices" (`POST /api/auth/logout-all`), and account deletion requests (`POST /api/privacy/delete`).
-- **COPPA Protection:** Under-13 Kid-Safe Mode accounts are excluded from all email collection and delivery.
+All transactional and marketing emails are rendered by [`server/emailTemplates.ts`](../server/emailTemplates.ts) using the Midnight Royal Navy + Forged Metallic Gold visual system from [`src/ui/royalTheme.css`](../src/ui/royalTheme.css) and retina JPEG/PNG game art hosted under [`public/email/`](../public/email/) (`https://www.fortressbattle.com/email/`).
+
+### Transactional Emails
+- **Email Verification (`hero-sunlit.jpg` + `chest-gold.png`):** Automatically queued on `POST /api/auth/register`; resendable via `POST /api/auth/verify-email/resend`; confirmed via single-use hashed token on `POST /api/auth/verify-email/confirm` (flips `email_verified = 1`).
+- **Welcome to Fortress AI (`hero-sunlit.jpg` + weapon/hero/trophy cards):** Sent automatically once a commander confirms their email address.
+- **Password Reset (`hero-wizard.jpg`):** Requested via `POST /api/auth/password-reset/request` (anti-enumeration generic 200 response); confirmed via `POST /api/auth/password-reset/confirm` (30-minute single-use token, revokes all active sessions).
+- **Security Alerts (`hero-ember.jpg`):** Sent asynchronously on password reset completion, "Sign out other devices" (`POST /api/auth/logout-all`), and account deletion requests (`POST /api/privacy/delete`).
+
+### Marketing Templates & Compliance (GDPR Art. 6(1)(a) & RFC 8058)
+Six reusable game-art campaign templates are included (`GET /api/email/templates`):
+1. `expansion_launch` — Major expansion / feature drop (`hero-ember.jpg`)
+2. `season_battle_pass` — New Season & Royal Battle Pass (`hero-winter.jpg` + `chest-gems.png`)
+3. `weekend_event` — Limited-time Siege / Boss Raid event (`hero-wizard.jpg`)
+4. `winback_commander` — Re-engagement ("Your Fortress Awaits") (`hero-sunlit.jpg` + `chest-gold.png`)
+5. `store_spotlight` — Royal Treasury / cosmetic drop (`hero-ember.jpg` + twin chests)
+6. `monthly_chronicle` — Monthly Royal Chronicle / dev notes & patch highlights (`hero-winter.jpg`)
+
+Every marketing email automatically attaches **RFC 8058 1-Click Unsubscribe** headers (`List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click`) and footer links pointing to `/api/email/unsubscribe?token=...`. Under-13 COPPA Kid-Safe Mode accounts and non-opted-in accounts are strictly excluded.
+
+### Preview & Campaign CLI
+
+```bash
+# Render all 10 game-art templates into output/email-previews/index.html
+npm run email:preview
+
+# Send a live test of any template through Stalwart SMTP (using server/.env)
+npx tsx scripts/email-marketing.ts send expansion_launch --to you@example.com --name Commander
+
+# Dry-run a campaign broadcast to verified, opted-in subscribers (pass --confirm to send)
+npx tsx scripts/email-marketing.ts broadcast season_battle_pass --dry-run
+```

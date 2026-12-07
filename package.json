@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --port 4173",
     "assets:generate": "tsx scripts/generate-assets.ts",
+    "email:preview": "tsx scripts/email-marketing.ts preview",
     "test": "vitest run",
     "sim:balance": "tsx simulations/balance-runner.ts",
     "test:e2e": "VITE_ENABLE_E2E_HOOKS=true vite build && playwright test",
