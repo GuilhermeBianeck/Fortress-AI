@@ -70,6 +70,10 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
     () => new Set(bp.claimedPremiumTiers),
     [bp.claimedPremiumTiers],
   );
+  const ownedCosmeticsSet = useMemo(
+    () => new Set(snapshot.ownedCosmeticIds),
+    [snapshot.ownedCosmeticIds],
+  );
 
   const goldIconUrl = resolveAssetUrl('ui_gold', assets);
   const gemsIconUrl = resolveAssetUrl('ui_gems', assets);
@@ -115,15 +119,45 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
     const claimable = profileStore.battlePass.getClaimableRewards();
     if (claimable.length === 0) return;
     let claimedCount = 0;
+    let totalGold = 0;
+    let totalGems = 0;
+    let cosmeticsUnlocked = 0;
+    let duplicateRefunds = 0;
     for (const entry of claimable) {
       const res = profileStore.claimBattlePassReward(entry.tier, entry.track);
-      if (res.success) claimedCount += 1;
+      if (res.success) {
+        claimedCount += 1;
+        if (res.duplicateCompensation) {
+          duplicateRefunds += 1;
+          if (res.duplicateCompensation.currency === 'gold') {
+            totalGold += res.duplicateCompensation.amount;
+          } else {
+            totalGems += res.duplicateCompensation.amount;
+          }
+        } else if (res.reward?.kind === 'gold') {
+          totalGold += res.reward.amount ?? 0;
+        } else if (res.reward?.kind === 'gems') {
+          totalGems += res.reward.amount ?? 0;
+        } else if (res.reward?.kind === 'cosmetic') {
+          cosmeticsUnlocked += 1;
+        }
+      }
     }
     if (claimedCount > 0) {
       playUiSoundSafe('quest_claim');
+      const parts: string[] = [];
+      if (totalGold > 0) parts.push(`+${totalGold.toLocaleString()} Gold`);
+      if (totalGems > 0) parts.push(`+${totalGems.toLocaleString()} Gems`);
+      if (cosmeticsUnlocked > 0) {
+        parts.push(`${cosmeticsUnlocked} Cosmetic${cosmeticsUnlocked === 1 ? '' : 's'}`);
+      }
+      if (duplicateRefunds > 0) {
+        parts.push(`${duplicateRefunds} duplicate${duplicateRefunds === 1 ? '' : 's'} refunded`);
+      }
+      const detail = parts.length > 0 ? `: ${parts.join(', ')}` : '';
       setFeedback({
         kind: 'success',
-        text: `Claimed ${claimedCount} Battle Pass reward${claimedCount === 1 ? '' : 's'}!`,
+        text: `Claimed ${claimedCount} Battle Pass reward${claimedCount === 1 ? '' : 's'}${detail}!`,
       });
     }
   };
@@ -318,14 +352,26 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
             )}
             <span>{feedback.text}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="rounded p-1 hover:bg-black/10"
-            aria-label="Dismiss notification"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {feedback.kind === 'success' && snapshot.claimableBattlePassCount > 0 && (
+              <button
+                type="button"
+                onClick={handleClaimAll}
+                className="royal-btn-emerald !min-h-[28px] px-2.5 text-[11px] uppercase"
+              >
+                <Gift className="h-3.5 w-3.5" />
+                <span>Claim All ({snapshot.claimableBattlePassCount})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="rounded p-1 hover:bg-black/10"
+              aria-label="Dismiss notification"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -348,6 +394,19 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
               tierDef.premiumReward.kind === 'cosmetic' && tierDef.premiumReward.itemId
                 ? profileStore.store.getItem(tierDef.premiumReward.itemId)
                 : undefined;
+
+            const freeDuplicateComp =
+              !freeClaimed &&
+              freeCosmeticItem &&
+              ownedCosmeticsSet.has(freeCosmeticItem.id)
+                ? profileStore.battlePass.getDuplicateCosmeticCompensation(freeCosmeticItem.id)
+                : null;
+            const premiumDuplicateComp =
+              !premiumClaimed &&
+              premiumCosmeticItem &&
+              ownedCosmeticsSet.has(premiumCosmeticItem.id)
+                ? profileStore.battlePass.getDuplicateCosmeticCompensation(premiumCosmeticItem.id)
+                : null;
 
             return (
               <div
@@ -383,29 +442,50 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                 </div>
 
                 {/* FREE TRACK */}
-                <div className="flex flex-1 flex-col justify-between border-b border-[#e4b144]/35 bg-[#0c1d3b] p-2.5">
+                <div
+                  className={`flex flex-1 flex-col justify-between border-b border-[#e4b144]/35 bg-[#0c1d3b] p-2.5 ${
+                    freeClaimable
+                      ? 'ring-1 ring-inset ring-[#4ee89d]/85 shadow-[inset_0_0_16px_rgba(78,232,157,0.16)]'
+                      : ''
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="rounded border border-[#56a8e8]/60 bg-[#0e3260] px-1.5 py-0.5 text-[9px] font-black uppercase text-[#9fe2ff]">
                       Free Track
                     </span>
-                    {freeCosmeticItem && (
-                      <span
-                        className={`rounded border px-1 py-0.2 text-[9px] font-extrabold uppercase ${
-                          RARITY_BADGE[freeCosmeticItem.rarity]
-                        }`}
-                      >
-                        {freeCosmeticItem.rarity}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {freeClaimable && (
+                        <span className="rounded border border-[#5cf2a4] bg-[#0a4a31] px-1.5 py-0.2 text-[9px] font-black uppercase text-[#b8ffe0]">
+                          Ready
+                        </span>
+                      )}
+                      {freeCosmeticItem && (
+                        <span
+                          className={`rounded border px-1 py-0.2 text-[9px] font-extrabold uppercase ${
+                            RARITY_BADGE[freeCosmeticItem.rarity]
+                          }`}
+                        >
+                          {freeCosmeticItem.rarity}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="my-2 flex items-center gap-2.5">
                     <div className="royal-parchment-inset flex h-12 w-12 shrink-0 items-center justify-center">
                       {renderRewardPreview(tierDef.freeReward)}
                     </div>
-                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#f4f8ff]">
-                      {tierDef.freeReward.label}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#f4f8ff]">
+                        {tierDef.freeReward.label}
+                      </p>
+                      {freeDuplicateComp && (
+                        <p className="mt-0.5 text-[10px] font-bold text-[#78e8ff]">
+                          Owned → +{freeDuplicateComp.amount.toLocaleString()}{' '}
+                          {freeDuplicateComp.currency === 'gems' ? 'Gems' : 'Gold'}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -460,6 +540,10 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                     bp.premiumUnlocked
                       ? 'bg-gradient-to-b from-[#2f230e] to-[#1a1409]'
                       : 'bg-gradient-to-b from-[#201a11] to-[#121118]'
+                  } ${
+                    premiumClaimable
+                      ? 'ring-2 ring-inset ring-[#ffd45c]/90 shadow-[inset_0_0_20px_rgba(255,208,74,0.22)]'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -467,15 +551,22 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                       <Crown className="h-2.5 w-2.5" />
                       Royal Premium
                     </span>
-                    {premiumCosmeticItem && (
-                      <span
-                        className={`rounded border px-1 py-0.2 text-[9px] font-extrabold uppercase ${
-                          RARITY_BADGE[premiumCosmeticItem.rarity]
-                        }`}
-                      >
-                        {premiumCosmeticItem.rarity}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {premiumClaimable && (
+                        <span className="rounded border border-[#fff0a8] bg-[#804d06] px-1.5 py-0.2 text-[9px] font-black uppercase text-[#fff3b8]">
+                          Ready
+                        </span>
+                      )}
+                      {premiumCosmeticItem && (
+                        <span
+                          className={`rounded border px-1 py-0.2 text-[9px] font-extrabold uppercase ${
+                            RARITY_BADGE[premiumCosmeticItem.rarity]
+                          }`}
+                        >
+                          {premiumCosmeticItem.rarity}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="my-2 flex items-center gap-2.5">
@@ -485,9 +576,17 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
                         <Lock className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#09152b] p-0.5 text-[#ffe187]" />
                       )}
                     </div>
-                    <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#ffe9ad]">
-                      {tierDef.premiumReward.label}
-                    </p>
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 text-xs font-extrabold leading-tight text-[#ffe9ad]">
+                        {tierDef.premiumReward.label}
+                      </p>
+                      {premiumDuplicateComp && (
+                        <p className="mt-0.5 text-[10px] font-bold text-[#78e8ff]">
+                          Owned → +{premiumDuplicateComp.amount.toLocaleString()}{' '}
+                          {premiumDuplicateComp.currency === 'gems' ? 'Gems' : 'Gold'}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-1.5">

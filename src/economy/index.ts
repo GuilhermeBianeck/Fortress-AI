@@ -48,6 +48,7 @@ export {
   type ClaimBattlePassError,
   type ClaimBattlePassResult,
   type ClaimableBattlePassEntry,
+  type DuplicateCosmeticCompensation,
   type BattlePassServiceOptions,
   type UnlockPremiumError,
   type UnlockPremiumResult,

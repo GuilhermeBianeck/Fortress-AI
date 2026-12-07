@@ -234,6 +234,15 @@ export class ProfileStore {
       ledger: this.ledger,
       storage: this.storage,
       storageKey: prefix ? `${prefix}:battlepass:v1` : undefined,
+      hasCosmetic: (itemId: string) => this.ownedCosmeticIds.has(itemId),
+      getDuplicateCosmeticCompensation: (itemId: string) => {
+        const item = this.store.getItem(itemId);
+        if (!item || item.price <= 0) return null;
+        const minFloor = item.currency === 'gems' ? 50 : 100;
+        const rawHalf = Math.round(item.price * 0.5);
+        const amount = Math.max(minFloor, Math.round(rawHalf / 5) * 5);
+        return { currency: item.currency, amount };
+      },
       onUnlockCosmetic: (itemId: string) => {
         this.grantCosmeticInternal(itemId, false);
       },
@@ -831,6 +840,29 @@ export class ProfileStore {
         if (getAllWeapons().some((w) => w.id === wId)) {
           this.unlockedWeaponIds.add(wId);
         }
+      }
+    }
+
+    // Reconcile any previously claimed Battle Pass cosmetics so profile ownership stays consistent.
+    const bpState = this.battlePass.getState();
+    const claimedFreeSet = new Set(bpState.claimedFreeTiers);
+    const claimedPremiumSet = new Set(bpState.claimedPremiumTiers);
+    for (const tierDef of this.battlePass.getTiers()) {
+      if (
+        claimedFreeSet.has(tierDef.tier) &&
+        tierDef.freeReward.kind === 'cosmetic' &&
+        tierDef.freeReward.itemId &&
+        this.store.getItem(tierDef.freeReward.itemId)
+      ) {
+        this.ownedCosmeticIds.add(tierDef.freeReward.itemId);
+      }
+      if (
+        claimedPremiumSet.has(tierDef.tier) &&
+        tierDef.premiumReward.kind === 'cosmetic' &&
+        tierDef.premiumReward.itemId &&
+        this.store.getItem(tierDef.premiumReward.itemId)
+      ) {
+        this.ownedCosmeticIds.add(tierDef.premiumReward.itemId);
       }
     }
   }

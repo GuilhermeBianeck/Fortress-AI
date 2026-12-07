@@ -137,11 +137,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const audio = getAudioEngine();
 
   const claimableQuests = snap.quests.filter((q) => q.completed && !q.claimed).length;
-  const claimableBp = profileStore.battlePass.getClaimableRewards().length;
-  const tierRoman =
-    ROMAN_TIERS[Math.max(0, Math.min(ROMAN_TIERS.length - 1, snap.battlePass.currentTier - 1))] ??
-    String(snap.battlePass.currentTier);
-  const tierFillPct = Math.max(16, Math.round(snap.battlePass.progressToNextTier * 100));
+  const claimableBp = snap.claimableBattlePassCount;
+  const tierLabel =
+    snap.battlePass.currentTier <= 0
+      ? '0'
+      : (ROMAN_TIERS[Math.min(ROMAN_TIERS.length - 1, snap.battlePass.currentTier - 1)] ??
+        String(snap.battlePass.currentTier));
+  const rawTierFillPct = Math.round(snap.battlePass.progressToNextTier * 100);
+  const tierFillPct = rawTierFillPct > 0 ? Math.max(8, Math.min(100, rawTierFillPct)) : 0;
 
   const clickThen = (fn: () => void) => () => {
     void audio.unlock();
@@ -188,8 +191,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Star className="h-3.5 w-3.5 fill-white text-white" />
             </span>
             <span className="flex flex-col text-left">
-              <span className="whitespace-nowrap font-royal text-[10px] font-black leading-none tracking-wide text-[#fff7d8] sm:text-xs">
-                TIER {tierRoman}{' '}
+              <span
+                data-testid="menu-tier-label"
+                className="whitespace-nowrap font-royal text-[10px] font-black leading-none tracking-wide text-[#fff7d8] sm:text-xs"
+              >
+                TIER {tierLabel}{' '}
                 <span className="text-[#9fc3eb]">/ {snap.battlePass.maxTier}</span>
               </span>
               <span className="royal-tier-xp-track">
@@ -199,9 +205,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 />
               </span>
             </span>
-            <span className="royal-tier-count-badge">
-              {claimableBp > 0 ? claimableBp : Math.max(1, snap.battlePass.currentTier)}
-            </span>
+            {claimableBp > 0 && (
+              <span
+                data-testid="menu-bp-claimable-badge"
+                className="royal-tier-count-badge"
+                title={`${claimableBp} unclaimed Battle Pass reward${claimableBp === 1 ? '' : 's'}`}
+              >
+                {claimableBp}
+              </span>
+            )}
           </button>
 
           {/* Ethical Skill-First Seal (Desktop) */}
@@ -439,7 +451,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             <Award className="h-6 w-6 text-[#ffe066] drop-shadow-[0_2px_6px_rgba(255,216,80,0.48)]" />
             <span>Pass</span>
             {claimableBp > 0 && (
-              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-gradient-to-b from-[#fff29e] to-[#f0a818] ring-2 ring-[#0c1d3d]" />
+              <span className="absolute right-1 top-1 rounded-full bg-gradient-to-b from-[#fff29e] to-[#f0a818] px-1.5 text-[9px] font-black text-[#261403] ring-1 ring-[#0b1b36]">
+                {claimableBp}
+              </span>
             )}
           </button>
 

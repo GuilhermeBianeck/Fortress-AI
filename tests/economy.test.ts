@@ -429,8 +429,13 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     // Unlock Premium Battle Pass (600 gems -> 50 gems left)
     const unlockRes = profile.unlockPremiumBattlePass();
     expect(unlockRes.success).toBe(true);
+    expect(unlockRes.unlockedRetroactiveCount).toBe(5);
     expect(profile.battlePass.isPremiumUnlocked()).toBe(true);
     expect(profile.getBalance('gems')).toBe(50);
+
+    // Previous reached Premium tiers stay unlocked for manual claiming (NOT auto-claimed)
+    expect(profile.battlePass.getState().claimedPremiumTiers).toEqual([]);
+    expect(profile.battlePass.getClaimableRewards().filter((r) => r.track === 'premium')).toHaveLength(5);
 
     // Duplicate unlock blocked
     const dupUnlock = profile.unlockPremiumBattlePass();
@@ -458,6 +463,59 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(reloadedBp.isPremiumUnlocked()).toBe(true);
     expect(reloadedBp.isRewardClaimed(1, 'free')).toBe(true);
     expect(reloadedBp.isRewardClaimed(1, 'premium')).toBe(true);
+  });
+
+  it('refunds 50% currency for already-owned Battle Pass cosmetics and reconciles Premium & claimed items on reload', async () => {
+    const storage = createMemoryStorage();
+    const profile = createProfileStore(storage, new TypedEventBus());
+
+    // Reach Tier 8 (1680 XP) and buy two Battle Pass cosmetics from the Store beforehand:
+    // - trail_plasma_arc (Tier 1 Premium, 600 Gold -> 300 Gold duplicate refund)
+    // - trail_valkyrie_feathers (Tier 8 Premium, 260 Gems -> 130 Gems duplicate refund)
+    profile.addBattlePassXp(1700);
+    expect(profile.battlePass.getCurrentTier()).toBe(8);
+
+    const session = await profile.startGemCheckout('gems_chest', 'bp_dup_topup');
+    await profile.completeGemCheckout(session.sessionId, 'confirm');
+
+    expect(profile.purchaseItem('trail_plasma_arc').success).toBe(true);
+    expect(profile.purchaseItem('trail_valkyrie_feathers').success).toBe(true);
+
+    // Unlock Premium -> all 8 reached Premium tiers unlock for manual claim
+    const unlockRes = profile.unlockPremiumBattlePass();
+    expect(unlockRes.success).toBe(true);
+    expect(unlockRes.unlockedRetroactiveCount).toBe(8);
+    expect(profile.getSnapshot().claimableBattlePassCount).toBe(16); // 8 free + 8 premium
+
+    // Manually claim Tier 1 Premium (already owned Gold cosmetic -> +300 Gold refund)
+    const goldBefore = profile.getBalance('gold');
+    const dupGoldClaim = profile.claimBattlePassReward(1, 'premium');
+    expect(dupGoldClaim.success).toBe(true);
+    expect(dupGoldClaim.duplicateCompensation).toEqual({ currency: 'gold', amount: 300 });
+    expect(profile.getBalance('gold')).toBe(goldBefore + 300);
+
+    // Manually claim Tier 8 Premium (already owned Gem cosmetic -> +130 Gems refund)
+    const gemsBefore = profile.getBalance('gems');
+    const dupGemClaim = profile.claimBattlePassReward(8, 'premium');
+    expect(dupGemClaim.success).toBe(true);
+    expect(dupGemClaim.duplicateCompensation).toEqual({ currency: 'gems', amount: 130 });
+    expect(profile.getBalance('gems')).toBe(gemsBefore + 130);
+
+    // Manually claim Tier 4 Premium (unowned emote_bullseye -> unlocks cosmetic without refund)
+    const normalClaim = profile.claimBattlePassReward(4, 'premium');
+    expect(normalClaim.success).toBe(true);
+    expect(normalClaim.duplicateCompensation).toBeUndefined();
+    expect(profile.ownsCosmetic('emote_bullseye')).toBe(true);
+
+    // If local profile storage is cleared, reloading ProfileStore reconciles claimed BP cosmetics
+    storage.removeItem?.('fortress_ai:profile:v1');
+    const reconciledProfile = createProfileStore(storage, new TypedEventBus());
+    expect(reconciledProfile.ownsCosmetic('emote_bullseye')).toBe(true);
+
+    // If local battlepass storage is cleared, reloading reconciles paid Premium Pass from ledger
+    storage.removeItem?.('fortress_ai:battlepass:v1');
+    const ledgerReconciled = createProfileStore(storage, new TypedEventBus());
+    expect(ledgerReconciled.battlePass.isPremiumUnlocked()).toBe(true);
   });
 });
 

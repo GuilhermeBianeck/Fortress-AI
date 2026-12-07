@@ -2,7 +2,7 @@
 // Zero-P2W: rewards are strictly Gold, Gems, and verified Cosmetics.
 
 import battlePassConfigJson from '@config/battlepass.json';
-import type { BattlePassReward, LedgerTransaction } from '@shared/types';
+import type { BattlePassReward, CurrencyType, LedgerTransaction } from '@shared/types';
 import { createSafeStorage, type CurrencyLedger, type StorageAdapter } from './ledger';
 
 export type BattlePassTrack = 'free' | 'premium';
@@ -42,9 +42,15 @@ export interface AddXpResult {
 
 export type UnlockPremiumError = 'ALREADY_UNLOCKED' | 'INSUFFICIENT_FUNDS' | 'LEDGER_ERROR';
 
+export interface DuplicateCosmeticCompensation {
+  currency: CurrencyType;
+  amount: number;
+}
+
 export interface UnlockPremiumResult {
   success: boolean;
   alreadyUnlocked?: boolean;
+  unlockedRetroactiveCount?: number;
   transaction?: LedgerTransaction;
   error?: UnlockPremiumError;
   message?: string;
@@ -65,6 +71,7 @@ export interface ClaimBattlePassResult {
   reward?: BattlePassRewardItem;
   transaction?: LedgerTransaction;
   unlockedItemId?: string;
+  duplicateCompensation?: DuplicateCosmeticCompensation;
   error?: ClaimBattlePassError;
   message?: string;
 }
@@ -80,6 +87,8 @@ export interface BattlePassServiceOptions {
   storage?: StorageAdapter;
   storageKey?: string;
   config?: BattlePassConfig;
+  hasCosmetic?: (itemId: string) => boolean;
+  getDuplicateCosmeticCompensation?: (itemId: string) => DuplicateCosmeticCompensation | null;
   onUnlockCosmetic?: (itemId: string) => void;
   onChange?: () => void;
 }
@@ -119,6 +128,10 @@ export class BattlePassService {
   private readonly storageKey: string;
   private readonly config: BattlePassConfig;
   private readonly tiersByNumber = new Map<number, BattlePassReward>();
+  private readonly hasCosmetic?: (itemId: string) => boolean;
+  private readonly resolveDuplicateCompensation?: (
+    itemId: string,
+  ) => DuplicateCosmeticCompensation | null;
   private readonly onUnlockCosmetic?: (itemId: string) => void;
   private readonly onChange?: () => void;
 
@@ -132,6 +145,8 @@ export class BattlePassService {
     this.storage = options.storage ?? createSafeStorage();
     this.storageKey = options.storageKey ?? DEFAULT_BP_STORAGE_KEY;
     this.config = options.config ?? loadDefaultBattlePassConfig();
+    this.hasCosmetic = options.hasCosmetic;
+    this.resolveDuplicateCompensation = options.getDuplicateCosmeticCompensation;
     this.onUnlockCosmetic = options.onUnlockCosmetic;
     this.onChange = options.onChange;
 
@@ -170,6 +185,14 @@ export class BattlePassService {
 
   isPremiumUnlocked(): boolean {
     return this.premiumUnlocked;
+  }
+
+  getDuplicateCosmeticCompensation(itemId: string): DuplicateCosmeticCompensation | null {
+    const compensation = this.resolveDuplicateCompensation?.(itemId) ?? null;
+    if (!compensation || !Number.isInteger(compensation.amount) || compensation.amount <= 0) {
+      return null;
+    }
+    return { ...compensation };
   }
 
   computeTierForXp(xp: number): number {
@@ -342,10 +365,20 @@ export class BattlePassService {
     this.persist();
     this.onChange?.();
 
+    const unlockedRetroactiveCount = this.getClaimableRewards().filter(
+      (entry) => entry.track === 'premium',
+    ).length;
+
+    const message =
+      unlockedRetroactiveCount > 0
+        ? `Unlocked ${this.config.seasonName} Premium Battle Pass! ${unlockedRetroactiveCount} previous Premium reward${unlockedRetroactiveCount === 1 ? ' is' : 's are'} now ready to claim.`
+        : `Unlocked ${this.config.seasonName} Premium Battle Pass! Earn XP to unlock and claim Premium rewards.`;
+
     return {
       success: true,
+      unlockedRetroactiveCount,
       transaction: debitResult.transaction,
-      message: `Unlocked ${this.config.seasonName} Premium Battle Pass!`,
+      message,
     };
   }
 
@@ -439,6 +472,57 @@ export class BattlePassService {
         };
       }
 
+      const alreadyOwned = Boolean(this.hasCosmetic?.(reward.itemId));
+      if (alreadyOwned) {
+        const compensation = this.getDuplicateCosmeticCompensation(reward.itemId);
+        if (compensation) {
+          const creditResult = this.ledger.credit({
+            itemId: `bp_${this.config.seasonId}_tier_${tier}_${track}_dup`,
+            currency: compensation.currency,
+            amount: compensation.amount,
+            idempotencyKey: `bp:${this.config.seasonId}:tier_${tier}:${track}:dup`,
+            reason: `Battle Pass Tier ${tier} (${track}) duplicate cosmetic refund: ${reward.label}`,
+          });
+
+          if (!creditResult.applied && !creditResult.duplicate) {
+            return {
+              success: false,
+              error: 'LEDGER_ERROR',
+              message: `Failed to credit duplicate Battle Pass refund (${creditResult.error ?? 'UNKNOWN_ERROR'}).`,
+            };
+          }
+
+          claimedSet.add(tier);
+          this.persist();
+          this.onChange?.();
+
+          const currencyLabel = compensation.currency === 'gems' ? 'Gems' : 'Gold';
+          return {
+            success: true,
+            tier,
+            track,
+            reward: { ...reward },
+            unlockedItemId: reward.itemId,
+            duplicateCompensation: compensation,
+            transaction: creditResult.transaction,
+            message: `Already owned ${reward.label} — refunded +${compensation.amount.toLocaleString()} ${currencyLabel}!`,
+          };
+        }
+
+        claimedSet.add(tier);
+        this.persist();
+        this.onChange?.();
+
+        return {
+          success: true,
+          tier,
+          track,
+          reward: { ...reward },
+          unlockedItemId: reward.itemId,
+          message: `${reward.label} is already in your Wardrobe!`,
+        };
+      }
+
       this.onUnlockCosmetic?.(reward.itemId);
       claimedSet.add(tier);
       this.persist();
@@ -468,35 +552,43 @@ export class BattlePassService {
     this.claimedPremiumTiers.clear();
 
     const raw = this.storage.getItem(this.storageKey);
-    if (!raw) return;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Partial<PersistedBattlePassData>;
+        if (!parsed.seasonId || parsed.seasonId === this.config.seasonId) {
+          if (typeof parsed.xp === 'number' && Number.isFinite(parsed.xp) && parsed.xp >= 0) {
+            this.xp = Math.floor(parsed.xp);
+          }
+          if (typeof parsed.premiumUnlocked === 'boolean') {
+            this.premiumUnlocked = parsed.premiumUnlocked;
+          }
+          if (Array.isArray(parsed.claimedFreeTiers)) {
+            for (const t of parsed.claimedFreeTiers) {
+              if (typeof t === 'number' && this.tiersByNumber.has(t)) {
+                this.claimedFreeTiers.add(t);
+              }
+            }
+          }
+          if (Array.isArray(parsed.claimedPremiumTiers)) {
+            for (const t of parsed.claimedPremiumTiers) {
+              if (typeof t === 'number' && this.tiersByNumber.has(t)) {
+                this.claimedPremiumTiers.add(t);
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignore corrupt persisted state and start fresh.
+      }
+    }
 
-    try {
-      const parsed = JSON.parse(raw) as Partial<PersistedBattlePassData>;
-      if (parsed.seasonId && parsed.seasonId !== this.config.seasonId) {
-        return;
-      }
-      if (typeof parsed.xp === 'number' && Number.isFinite(parsed.xp) && parsed.xp >= 0) {
-        this.xp = Math.floor(parsed.xp);
-      }
-      if (typeof parsed.premiumUnlocked === 'boolean') {
-        this.premiumUnlocked = parsed.premiumUnlocked;
-      }
-      if (Array.isArray(parsed.claimedFreeTiers)) {
-        for (const t of parsed.claimedFreeTiers) {
-          if (typeof t === 'number' && this.tiersByNumber.has(t)) {
-            this.claimedFreeTiers.add(t);
-          }
-        }
-      }
-      if (Array.isArray(parsed.claimedPremiumTiers)) {
-        for (const t of parsed.claimedPremiumTiers) {
-          if (typeof t === 'number' && this.tiersByNumber.has(t)) {
-            this.claimedPremiumTiers.add(t);
-          }
-        }
-      }
-    } catch {
-      // Ignore corrupt persisted state and start fresh.
+    // Reconcile paid Premium Pass from the append-only ledger if local BP state was ever reset.
+    if (
+      !this.premiumUnlocked &&
+      this.ledger.hasIdempotencyKey(`battlepass:premium:${this.config.seasonId}`)
+    ) {
+      this.premiumUnlocked = true;
+      this.persist();
     }
   }
 
