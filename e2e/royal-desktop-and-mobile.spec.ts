@@ -230,7 +230,15 @@ test.describe('Fortress Battle — Royal Medieval War Desktop & Mobile E2E', () 
     await guestPage.goto('/?ws=ws://localhost:3001', { waitUntil: 'domcontentloaded' });
 
     await hostPage.getByTestId('menu-pvp-lobby-btn').click();
+    if (await hostPage.getByTestId('terms-acceptance-modal').isVisible({ timeout: 1_500 }).catch(() => false)) {
+      await hostPage.getByTestId('tos-gate-checkbox').check();
+      await hostPage.getByTestId('tos-gate-accept-btn').click();
+    }
     await guestPage.getByTestId('menu-pvp-lobby-btn').click();
+    if (await guestPage.getByTestId('terms-acceptance-modal').isVisible({ timeout: 1_500 }).catch(() => false)) {
+      await guestPage.getByTestId('tos-gate-checkbox').check();
+      await guestPage.getByTestId('tos-gate-accept-btn').click();
+    }
 
     await expect(hostPage.getByTestId('lobby-connection-status')).toContainText('CONNECTED', {
       timeout: 10_000,

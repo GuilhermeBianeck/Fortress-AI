@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /tos
+Allow: /privacy
+Allow: /refund-policy
+Allow: /cookies
+Allow: /fair-play
+Allow: /accessibility
+Disallow: /api/
+Disallow: /admin/
+
+Sitemap: https://www.fortressbattle.com/sitemap.xml

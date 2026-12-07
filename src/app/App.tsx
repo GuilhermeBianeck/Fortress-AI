@@ -21,8 +21,10 @@ import { BattlePassView } from '@ui/BattlePassView';
 import { QuestsView } from '@ui/QuestsView';
 import { AudioMixerModal } from '@ui/AudioMixerModal';
 import { AccountAndStatsView, type AccountTab } from '@ui/AccountAndStatsView';
-import { LegalCenterModal } from '@ui/LegalCenterModal';
+import { AdminAnalyticsView } from '@ui/AdminAnalyticsView';
+import { LegalCenterModal, TermsAcceptanceModal } from '@ui/LegalCenterModal';
 import { RoyalCmpBanner } from '@ui/PrivacyBannerAndAgeGate';
+import { resolvePolicyFromPathname } from '../platform/legalDocuments';
 import { getPlatformClient } from '../platform/platformClient';
 import { BattleScene } from './BattleScene';
 import { MultiplayerClient } from './multiplayerClient';
@@ -36,7 +38,13 @@ type Screen =
   | 'battlepass'
   | 'quests'
   | 'account'
-  | 'battle';
+  | 'battle'
+  | 'admin_analytics';
+
+function isAdminAnalyticsPath(pathname: string): boolean {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return normalized === '/admin/analytics';
+}
 
 export const App: React.FC = () => {
   const profileStore = useMemo(() => getProfileStore(), []);
@@ -48,12 +56,27 @@ export const App: React.FC = () => {
   }
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
-  const [screen, setScreen] = useState<Screen>('menu');
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (typeof window !== 'undefined' && isAdminAnalyticsPath(window.location.pathname)) {
+      return 'admin_analytics';
+    }
+    return 'menu';
+  });
   const [accountTab, setAccountTab] = useState<AccountTab>('account');
   const [pendingVerifyToken, setPendingVerifyToken] = useState<string | null>(null);
   const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
-  const [legalPolicy, setLegalPolicy] = useState<PolicyType | null>(null);
+  const [legalPolicy, setLegalPolicy] = useState<PolicyType | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return resolvePolicyFromPathname(window.location.pathname);
+  });
+  const [legalOpenedFromPath, setLegalOpenedFromPath] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return resolvePolicyFromPathname(window.location.pathname) !== null;
+  });
+  const [tosGatePendingAction, setTosGatePendingAction] = useState<'lobby' | null>(null);
   const [audioOpen, setAudioOpen] = useState(false);
+  const appLoadedTrackedRef = useRef(false);
+  const lastTrackedScreenRef = useRef<string | null>(null);
   const [callsign, setCallsign] = useState<string>(() => {
     try {
       return window.localStorage.getItem('fortress_ai_callsign') || 'Commander';
@@ -105,6 +128,69 @@ export const App: React.FC = () => {
     void platformClient.initialize(callsign);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platformClient]);
+
+  // Sync browser Back/Forward navigation with public legal URLs & Admin Analytics route
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const path = window.location.pathname;
+      if (isAdminAnalyticsPath(path)) {
+        setLegalPolicy(null);
+        setLegalOpenedFromPath(false);
+        setScreen('admin_analytics');
+        return;
+      }
+      const matchedPolicy = resolvePolicyFromPathname(path);
+      if (matchedPolicy) {
+        setLegalPolicy(matchedPolicy);
+        setLegalOpenedFromPath(true);
+      } else {
+        setLegalOpenedFromPath(false);
+        setLegalPolicy(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Consent-gated funnel telemetry: app_loaded + screen_viewed (0 calls if analytics is OFF)
+  useEffect(() => {
+    if (!platformSnap.initialized || !platformSnap.consent.analytics || !platformSnap.token) return;
+    if (!appLoadedTrackedRef.current) {
+      appLoadedTrackedRef.current = true;
+      platformClient.trackEvent('app_loaded', 'navigation', {
+        initialScreen: screen,
+        jurisdiction: platformSnap.privacyContext.jurisdiction,
+      });
+    }
+    if (lastTrackedScreenRef.current !== screen) {
+      lastTrackedScreenRef.current = screen;
+      platformClient.trackEvent('screen_viewed', 'navigation', { screen });
+    }
+  }, [
+    platformClient,
+    platformSnap.initialized,
+    platformSnap.consent.analytics,
+    platformSnap.token,
+    platformSnap.privacyContext.jurisdiction,
+    screen,
+  ]);
+
+  const handleCloseLegal = useCallback(() => {
+    setLegalPolicy(null);
+    if (typeof window !== 'undefined' && (legalOpenedFromPath || resolvePolicyFromPathname(window.location.pathname))) {
+      window.history.replaceState({}, document.title, '/');
+    }
+    setLegalOpenedFromPath(false);
+  }, [legalOpenedFromPath]);
+
+  const handleOpenLobby = useCallback(() => {
+    if (!platformSnap.termsAccepted) {
+      setTosGatePendingAction('lobby');
+      return;
+    }
+    setScreen('lobby');
+  }, [platformSnap.termsAccepted]);
 
   // Capture one-time email verification or password reset tokens from URL query params
   useEffect(() => {
@@ -195,6 +281,10 @@ export const App: React.FC = () => {
         });
         setIsMultiplayerBattle(true);
         setMatchKey((k) => k + 1);
+        platformClient.trackEvent('match_started', 'gameplay', {
+          mode: 'multiplayer_pvp',
+          mapId,
+        });
         setScreen('battle');
       },
       onStateSnapshot: (snapshot) => {
@@ -227,7 +317,7 @@ export const App: React.FC = () => {
       },
       onError: (message) => setMpError(message),
     });
-  }, [screen, isMultiplayerBattle]);
+  }, [screen, isMultiplayerBattle, platformClient]);
 
   const startLocalSkirmish = useCallback(
     (overrideMode?: 'skirmish_1v1' | 'skirmish_2v2') => {
@@ -308,9 +398,14 @@ export const App: React.FC = () => {
         units,
       });
       setMatchKey((k) => k + 1);
+      platformClient.trackEvent('match_started', 'gameplay', {
+        mode,
+        mapId: loadout.mapId,
+        weaponId: loadout.weaponId,
+      });
       setScreen('battle');
     },
-    [callsign, loadout, profileStore],
+    [callsign, loadout, platformClient, profileStore],
   );
 
   const startBossRaid = useCallback(() => {
@@ -354,8 +449,13 @@ export const App: React.FC = () => {
       ],
     });
     setMatchKey((k) => k + 1);
+    platformClient.trackEvent('match_started', 'gameplay', {
+      mode: 'boss_raid',
+      mapId: 'multi_tier_fortress',
+      weaponId: loadout.weaponId,
+    });
     setScreen('battle');
-  }, [callsign, loadout.weaponId, profileStore]);
+  }, [callsign, loadout.weaponId, platformClient, profileStore]);
 
   const handleReturnMenu = useCallback(() => {
     getAudioEngine().bgm.stop();
@@ -378,7 +478,7 @@ export const App: React.FC = () => {
           selectedWeaponId={loadout.weaponId}
           onQuickSkirmish={(mode) => startLocalSkirmish(mode)}
           onBossRaid={startBossRaid}
-          onOpenLobby={() => setScreen('lobby')}
+          onOpenLobby={handleOpenLobby}
           onOpenLoadout={() => setScreen('loadout')}
           onOpenStore={() => setScreen('store')}
           onOpenWardrobe={() => setScreen('wardrobe')}
@@ -492,40 +592,97 @@ export const App: React.FC = () => {
         />
       )}
 
+      {screen === 'admin_analytics' && (
+        <AdminAnalyticsView
+          onBack={() => {
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, document.title, '/');
+            }
+            setScreen('menu');
+          }}
+        />
+      )}
+
       <AudioMixerModal open={audioOpen} onClose={() => setAudioOpen(false)} />
 
       {legalPolicy && (
         <LegalCenterModal
           initialPolicy={legalPolicy}
-          onClose={() => setLegalPolicy(null)}
+          syncUrl={legalOpenedFromPath}
+          onClose={handleCloseLegal}
           onOpenPrivacySettings={() => {
+            handleCloseLegal();
             setAccountTab('privacy');
             setScreen('account');
           }}
         />
       )}
 
-      {screen === 'menu' && !platformSnap.consentRecorded && !platformSnap.isChildSafeMode && (
-        <RoyalCmpBanner
-          privacyContext={platformSnap.privacyContext}
-          gpcDetected={platformSnap.gpcDetected}
-          isChildSafeMode={platformSnap.isChildSafeMode}
-          onAcceptAll={() =>
-            void platformClient.saveConsent(
-              { analytics: true, crashDiagnostics: true, doNotSellOrShare: false },
-              ['cookies', 'privacy'],
-            )
-          }
-          onRejectAll={() =>
-            void platformClient.saveConsent(
-              { analytics: false, crashDiagnostics: false, marketingEmails: false, doNotSellOrShare: true },
-              ['cookies'],
-            )
-          }
-          onSaveCustom={(prefs) => void platformClient.saveConsent(prefs, ['cookies'])}
+      {tosGatePendingAction === 'lobby' && !legalPolicy && (
+        <TermsAcceptanceModal
+          reason="online_gate"
+          onCancel={() => setTosGatePendingAction(null)}
+          onAccept={async () => {
+            await platformClient.acceptTermsAndPrivacy('online_gate');
+            setTosGatePendingAction(null);
+            setScreen('lobby');
+          }}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
         />
       )}
+
+      {tosGatePendingAction === null &&
+        platformSnap.needsPolicyReconsent &&
+        !legalPolicy &&
+        screen !== 'battle' &&
+        screen !== 'admin_analytics' && (
+          <TermsAcceptanceModal
+            reason="policy_updated"
+            onAccept={async () => {
+              await platformClient.acceptTermsAndPrivacy('policy_updated');
+            }}
+            onOpenLegal={(policy) => setLegalPolicy(policy)}
+          />
+        )}
+
+      {screen === 'menu' &&
+        !legalPolicy &&
+        !platformSnap.consentRecorded &&
+        !platformSnap.isChildSafeMode && (
+          <RoyalCmpBanner
+            privacyContext={platformSnap.privacyContext}
+            gpcDetected={platformSnap.gpcDetected}
+            isChildSafeMode={platformSnap.isChildSafeMode}
+            onAcceptAll={() => {
+              void platformClient
+                .saveConsent(
+                  { analytics: true, crashDiagnostics: true, doNotSellOrShare: false },
+                  ['cookies', 'privacy'],
+                )
+                .then(() => {
+                  platformClient.trackEvent('cmp_decision', 'navigation', {
+                    choice: 'accept_all',
+                    analytics: true,
+                  });
+                });
+            }}
+            onRejectAll={() =>
+              void platformClient.saveConsent(
+                { analytics: false, crashDiagnostics: false, marketingEmails: false, doNotSellOrShare: true },
+                ['cookies'],
+              )
+            }
+            onSaveCustom={(prefs) => {
+              void platformClient.saveConsent(prefs, ['cookies']).then(() => {
+                platformClient.trackEvent('cmp_decision', 'navigation', {
+                  choice: 'custom',
+                  analytics: Boolean(prefs.analytics),
+                });
+              });
+            }}
+            onOpenLegal={(policy) => setLegalPolicy(policy)}
+          />
+        )}
     </div>
   );
 };

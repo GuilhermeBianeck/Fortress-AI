@@ -26,6 +26,7 @@ import {
   type AccountProfile,
   type AccountStatus,
   type AccountType,
+  type AdminAnalyticsSummary,
   type AgeTier,
   type AntiCheatReportSummary,
   type AuthSessionSummary,
@@ -35,6 +36,7 @@ import {
   type ConsentReceiptRecord,
   type DsarExportBundle,
   type FairPlayStanding,
+  type FunnelStepMetric,
   type LeaderboardEntry,
   type LegalJurisdiction,
   type MatchHistoryRecord,
@@ -1382,6 +1384,290 @@ export class PlatformDatabase {
       count++;
     }
     return { accepted: count };
+  }
+
+  /**
+   * Computes operational + opted-in funnel conversion & drop-off analytics for the Admin Dashboard.
+   * Aggregates strictly pseudonymous counts (zero raw PII).
+   */
+  getAdminAnalyticsSummary(windowDays = 30): AdminAnalyticsSummary {
+    const safeDays = Math.max(1, Math.min(365, Math.round(windowDays)));
+    const now = Date.now();
+    const sinceTs = now - safeDays * 24 * 60 * 60 * 1000;
+
+    const buildFunnel = (steps: Array<{ id: string; label: string; count: number }>): FunnelStepMetric[] => {
+      const startCount = steps[0]?.count ?? 0;
+      return steps.map((step, idx) => {
+        const prevCount = idx === 0 ? step.count : steps[idx - 1]!.count;
+        const convPrev =
+          idx === 0 ? 100 : prevCount > 0 ? Math.min(100, Math.round((step.count / prevCount) * 1000) / 10) : 0;
+        const dropPrev = idx === 0 ? 0 : prevCount > 0 ? Math.max(0, Math.round((100 - convPrev) * 10) / 10) : 0;
+        const convStart =
+          startCount > 0 ? Math.min(100, Math.round((step.count / startCount) * 1000) / 10) : 0;
+        return {
+          id: step.id,
+          label: step.label,
+          count: step.count,
+          conversionFromPrevPct: convPrev,
+          dropOffFromPrevPct: dropPrev,
+          conversionFromStartPct: convStart,
+        };
+      });
+    };
+
+    const accRows = this.db
+      .prepare(
+        `SELECT a.account_type, a.email_verified, a.age_tier, a.created_at,
+                p.consent_json, p.consent_recorded, p.accepted_policies_json
+         FROM f2_accounts a
+         JOIN f2_profiles p ON p.account_id = a.id`,
+      )
+      .all() as Array<{
+      account_type: string;
+      email_verified: number;
+      age_tier: string;
+      created_at: number;
+      consent_json: string;
+      consent_recorded: number;
+      accepted_policies_json: string;
+    }>;
+
+    let guestAccounts = 0;
+    let registeredAccounts = 0;
+    let verifiedEmailAccounts = 0;
+    let marketingOptInAccounts = 0;
+    let analyticsOptInAccounts = 0;
+    let rejectedAnalytics = 0;
+    let childSafeAccounts = 0;
+    let consentRecordedCount = 0;
+    let termsAcceptedCount = 0;
+    let newAccountsInWindow = 0;
+
+    for (const r of accRows) {
+      if (r.account_type === 'registered') registeredAccounts++;
+      else guestAccounts++;
+      if (r.email_verified) verifiedEmailAccounts++;
+      if (r.age_tier === 'child_under_13') childSafeAccounts++;
+      if (r.consent_recorded) consentRecordedCount++;
+      if (r.created_at >= sinceTs) newAccountsInWindow++;
+
+      try {
+        const c = JSON.parse(r.consent_json || '{}') as Partial<ConsentPreferences>;
+        if (c.marketingEmails === true && r.age_tier !== 'child_under_13') marketingOptInAccounts++;
+        if (c.analytics === true && r.age_tier !== 'child_under_13') analyticsOptInAccounts++;
+        else if (r.consent_recorded) rejectedAnalytics++;
+      } catch {
+        // ignore
+      }
+      try {
+        const ap = JSON.parse(r.accepted_policies_json || '{}') as Record<string, string>;
+        if (ap.terms) termsAcceptedCount++;
+      } catch {
+        // ignore
+      }
+    }
+
+    const activeSessionsRow = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM f2_sessions WHERE revoked_at IS NULL AND expires_at > ?`)
+      .get(now) as { n: number };
+    const totalMatchesRow = this.db.prepare(`SELECT COUNT(*) AS n FROM f2_matches`).get() as { n: number };
+    const windowMatchesRow = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM f2_matches WHERE created_at >= ?`)
+      .get(sinceTs) as { n: number };
+    const telWindowRow = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM f2_telemetry_events WHERE created_at >= ?`)
+      .get(sinceTs) as { n: number };
+    const finRow = this.db
+      .prepare(
+        `SELECT COUNT(*) AS orders, COALESCE(SUM(amount_usd_cents), 0) AS cents FROM f2_finance_archive`,
+      )
+      .get() as { orders: number; cents: number };
+    const gpcRow = this.db
+      .prepare(`SELECT COUNT(DISTINCT account_id) AS n FROM f2_consent_records WHERE gpc_detected = 1`)
+      .get() as { n: number };
+
+    // Telemetry event distinct user counts in window
+    const distinctUsersByEvent = (eventName: string): number => {
+      const row = this.db
+        .prepare(
+          `SELECT COUNT(DISTINCT analytics_id) AS n
+           FROM f2_telemetry_events
+           WHERE name = ? AND created_at >= ?`,
+        )
+        .get(eventName, sinceTs) as { n: number };
+      return Number(row?.n ?? 0);
+    };
+
+    const topEventRows = this.db
+      .prepare(
+        `SELECT name, category, COUNT(*) AS cnt, COUNT(DISTINCT analytics_id) AS uniq
+         FROM f2_telemetry_events
+         WHERE created_at >= ?
+         GROUP BY name, category
+         ORDER BY cnt DESC
+         LIMIT 20`,
+      )
+      .all(sinceTs) as Array<{ name: string; category: string; cnt: number; uniq: number }>;
+
+    const screenRows = this.db
+      .prepare(
+        `SELECT properties_json, analytics_id
+         FROM f2_telemetry_events
+         WHERE name = 'screen_viewed' AND created_at >= ?`,
+      )
+      .all(sinceTs) as Array<{ properties_json: string; analytics_id: string }>;
+    const screenMap = new Map<string, { views: number; users: Set<string> }>();
+    for (const row of screenRows) {
+      try {
+        const props = JSON.parse(row.properties_json || '{}') as { screen?: string };
+        const screen = String(props.screen || 'unknown');
+        const entry = screenMap.get(screen) ?? { views: 0, users: new Set<string>() };
+        entry.views++;
+        entry.users.add(row.analytics_id);
+        screenMap.set(screen, entry);
+      } catch {
+        // ignore
+      }
+    }
+    const topScreens = Array.from(screenMap.entries())
+      .map(([screen, v]) => ({ screen, views: v.views, uniqueUsers: v.users.size }))
+      .sort((a, b) => b.views - a.views);
+
+    const modeRows = this.db
+      .prepare(
+        `SELECT mode, COUNT(*) AS cnt, SUM(CASE WHEN won = 1 THEN 1 ELSE 0 END) AS wins
+         FROM f2_matches
+         WHERE created_at >= ?
+         GROUP BY mode
+         ORDER BY cnt DESC`,
+      )
+      .all(sinceTs) as Array<{ mode: string; cnt: number; wins: number }>;
+
+    const mapRows = this.db
+      .prepare(
+        `SELECT map_id, COUNT(*) AS cnt
+         FROM f2_matches
+         WHERE created_at >= ?
+         GROUP BY map_id
+         ORDER BY cnt DESC`,
+      )
+      .all(sinceTs) as Array<{ map_id: string; cnt: number }>;
+
+    // Daily activity trend (last 14 days)
+    const trendDays = Math.min(14, safeDays);
+    const dailyMap = new Map<string, { newAccounts: number; matches: number; telemetryEvents: number }>();
+    for (let i = trendDays - 1; i >= 0; i--) {
+      const d = new Date(now - i * 86_400_000).toISOString().slice(0, 10);
+      dailyMap.set(d, { newAccounts: 0, matches: 0, telemetryEvents: 0 });
+    }
+    const trendSince = now - trendDays * 86_400_000;
+    for (const r of accRows) {
+      if (r.created_at >= trendSince) {
+        const day = new Date(r.created_at).toISOString().slice(0, 10);
+        const bucket = dailyMap.get(day);
+        if (bucket) bucket.newAccounts++;
+      }
+    }
+    const recentMatchTs = this.db
+      .prepare(`SELECT created_at FROM f2_matches WHERE created_at >= ?`)
+      .all(trendSince) as Array<{ created_at: number }>;
+    for (const m of recentMatchTs) {
+      const day = new Date(m.created_at).toISOString().slice(0, 10);
+      const bucket = dailyMap.get(day);
+      if (bucket) bucket.matches++;
+    }
+    const recentTelTs = this.db
+      .prepare(`SELECT created_at FROM f2_telemetry_events WHERE created_at >= ?`)
+      .all(trendSince) as Array<{ created_at: number }>;
+    for (const t of recentTelTs) {
+      const day = new Date(t.created_at).toISOString().slice(0, 10);
+      const bucket = dailyMap.get(day);
+      if (bucket) bucket.telemetryEvents++;
+    }
+
+    const totalAccounts = accRows.length;
+    const matchCompletedUsers = Math.max(
+      distinctUsersByEvent('match_completed'),
+      Number(
+        (
+          this.db
+            .prepare(`SELECT COUNT(DISTINCT account_id) AS n FROM f2_matches WHERE created_at >= ? AND account_id IS NOT NULL`)
+            .get(sinceTs) as { n: number }
+        )?.n ?? 0,
+      ),
+    );
+    const appLoadedUsers = Math.max(distinctUsersByEvent('app_loaded'), distinctUsersByEvent('screen_viewed'));
+    const matchStartedUsers = Math.max(distinctUsersByEvent('match_started'), matchCompletedUsers);
+    const firstShotUsers = Math.max(distinctUsersByEvent('first_shot_fired'), matchCompletedUsers);
+
+    const storeViewedUsers = distinctUsersByEvent('store_viewed');
+    const storeItemUsers = distinctUsersByEvent('store_item_clicked');
+    const checkoutStartedUsers = distinctUsersByEvent('checkout_started');
+    const checkoutCompletedUsers = Math.max(distinctUsersByEvent('checkout_completed'), Number(finRow.orders ?? 0));
+
+    return {
+      generatedAt: new Date(now).toISOString(),
+      windowDays: safeDays,
+      overview: {
+        totalAccounts,
+        guestAccounts,
+        registeredAccounts,
+        verifiedEmailAccounts,
+        marketingOptInAccounts,
+        analyticsOptInAccounts,
+        activeSessions: Number(activeSessionsRow?.n ?? 0),
+        totalMatches: Number(totalMatchesRow?.n ?? 0),
+        matchesInWindow: Number(windowMatchesRow?.n ?? 0),
+        newAccountsInWindow,
+        telemetryEventsInWindow: Number(telWindowRow?.n ?? 0),
+        totalCheckoutOrders: Number(finRow?.orders ?? 0),
+        grossRevenueUsdCents: Number(finRow?.cents ?? 0),
+      },
+      funnels: {
+        onboarding: buildFunnel([
+          { id: 'all_accounts', label: 'Sessions / Accounts', count: totalAccounts },
+          { id: 'consent_recorded', label: 'Privacy Banner Answered', count: consentRecordedCount },
+          { id: 'terms_accepted', label: 'Terms Accepted', count: termsAcceptedCount },
+          { id: 'registered', label: 'Registered Email Account', count: registeredAccounts },
+          { id: 'email_verified', label: 'Email Verified', count: verifiedEmailAccounts },
+          { id: 'marketing_opt_in', label: 'Marketing Opt-In', count: marketingOptInAccounts },
+        ]),
+        gameplay: buildFunnel([
+          { id: 'app_loaded', label: 'App Loaded (Opted-In)', count: appLoadedUsers },
+          { id: 'match_started', label: 'Match Started', count: matchStartedUsers },
+          { id: 'first_shot_fired', label: 'First Shot Fired', count: firstShotUsers },
+          { id: 'match_completed', label: 'Match Completed', count: matchCompletedUsers },
+        ]),
+        store: buildFunnel([
+          { id: 'store_viewed', label: 'Store Viewed', count: storeViewedUsers },
+          { id: 'store_item_clicked', label: 'Item / Bundle Selected', count: storeItemUsers },
+          { id: 'checkout_started', label: 'Checkout Started', count: checkoutStartedUsers },
+          { id: 'checkout_completed', label: 'Checkout Completed', count: checkoutCompletedUsers },
+        ]),
+      },
+      topEvents: topEventRows.map((r) => ({
+        name: r.name,
+        category: r.category,
+        count: Number(r.cnt),
+        uniqueUsers: Number(r.uniq),
+      })),
+      topScreens,
+      matchBreakdown: {
+        byMode: modeRows.map((r) => ({
+          mode: r.mode,
+          count: Number(r.cnt),
+          winRatePct: r.cnt > 0 ? Math.round((Number(r.wins) / Number(r.cnt)) * 1000) / 10 : 0,
+        })),
+        byMap: mapRows.map((r) => ({ mapId: r.map_id, count: Number(r.cnt) })),
+      },
+      dailyActivity: Array.from(dailyMap.entries()).map(([day, v]) => ({ day, ...v })),
+      consentBreakdown: {
+        acceptedAnalytics: analyticsOptInAccounts,
+        rejectedAnalytics,
+        gpcSignals: Number(gpcRow?.n ?? 0),
+        childSafeAccounts,
+      },
+    };
   }
 
   // ---------------------------------------------------------------------------

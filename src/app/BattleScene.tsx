@@ -98,6 +98,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const crossedMemoryRef = useRef(false);
   const aiThinkTimerRef = useRef(0);
   const settledRef = useRef(false);
+  const firstShotTrackedRef = useRef(false);
 
   // Smooth continuous movement & angle hold state (Keyboard + HUD press-and-hold!)
   const kbMoveDirRef = useRef<-1 | 0 | 1>(0);
@@ -146,6 +147,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     (cmd: GameCommand) => {
       const engine = engineRef.current;
       if (!engine) return;
+      if (cmd.type === 'FIRE' && !firstShotTrackedRef.current) {
+        firstShotTrackedRef.current = true;
+        getPlatformClient().trackEvent('first_shot_fired', 'gameplay', {
+          mode: engine.state.mode,
+          mapId: engine.state.mapId,
+          turn: engine.state.turnNumber,
+        });
+      }
       if (isMultiplayer && multiplayerClient) {
         multiplayerClient.sendGameCommand(engine.state.turnNumber, cmd);
       } else {
@@ -204,6 +213,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     }
     engineRef.current = engine;
     settledRef.current = false;
+    firstShotTrackedRef.current = false;
     setPostMatchRewards(null);
     cancelAllActiveInputs();
 
@@ -259,7 +269,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
       );
 
-      // Sync career statistics & consent-gated gameplay telemetry for local matches
+      // Sync career statistics & consent-gated gameplay telemetry
+      const platform = getPlatformClient();
       if (!isMultiplayer) {
         const primaryUnit = engine.state.units.find((u) => myIds.has(u.id));
         let shotsFired = 0;
@@ -268,7 +279,6 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           shotsFired += engine.state.stats.shotsFired[id] ?? 0;
           shotsHit += engine.state.stats.shotsHit[id] ?? 0;
         }
-        const platform = getPlatformClient();
         void platform.recordLocalMatch({
           matchId,
           mode: engine.state.mode,
@@ -289,13 +299,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           finalStateHash: engine.getStateHash(),
           durationSec: Math.max(1, Math.round(engine.state.tick / 60)),
         });
-        platform.trackEvent('match_completed', 'gameplay', {
-          mode: engine.state.mode,
-          mapId: engine.state.mapId,
-          won: ev.winnerTeam === playerTeam,
-          turns: engine.state.turnNumber,
-        });
       }
+      platform.trackEvent('match_completed', 'gameplay', {
+        mode: engine.state.mode,
+        mapId: engine.state.mapId,
+        won: ev.winnerTeam === playerTeam,
+        turns: engine.state.turnNumber,
+        multiplayer: isMultiplayer,
+      });
 
       setPostMatchRewards(breakdown);
       setHudState(structuredClone(engine.state));
@@ -1085,7 +1096,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             rendererRef.current?.camera.releaseFreePan();
           }}
           onOpenAudio={onOpenAudio}
-          onExitMenu={onReturnMenu}
+          onExitMenu={() => {
+            if (!settledRef.current && engineRef.current) {
+              getPlatformClient().trackEvent('match_abandoned', 'gameplay', {
+                mode: engineRef.current.state.mode,
+                mapId: engineRef.current.state.mapId,
+                turns: engineRef.current.state.turnNumber,
+                firedShot: firstShotTrackedRef.current,
+              });
+            }
+            onReturnMenu();
+          }}
         />
       )}
 

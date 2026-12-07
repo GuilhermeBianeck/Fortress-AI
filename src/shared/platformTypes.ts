@@ -10,12 +10,12 @@ export type LegalJurisdiction = 'EU_EEA_UK' | 'US' | 'GLOBAL';
 export type ChatVisibilityMode = 'everyone' | 'emotes_only';
 
 export const POLICY_VERSIONS = {
-  terms: '2026-12-02',
-  privacy: '2026-12-02',
-  cookies: '2026-12-02',
-  refunds: '2026-12-02',
-  fairPlay: '2026-12-02',
-  accessibility: '2026-12-02',
+  terms: '2026-12-07',
+  privacy: '2026-12-07',
+  cookies: '2026-12-07',
+  refunds: '2026-12-07',
+  fairPlay: '2026-12-07',
+  accessibility: '2026-12-07',
 } as const;
 
 export type PolicyType = keyof typeof POLICY_VERSIONS;
@@ -37,6 +37,54 @@ export interface PrivacyContext {
   coppaAgeThreshold: number; // 13 in US
   gdprDigitalConsentAge: number; // 13..16 depending on EU member state
   policyVersions: typeof POLICY_VERSIONS;
+  turnstileEnabled?: boolean;
+}
+
+export interface FunnelStepMetric {
+  id: string;
+  label: string;
+  count: number;
+  conversionFromPrevPct: number;
+  dropOffFromPrevPct: number;
+  conversionFromStartPct: number;
+}
+
+export interface AdminAnalyticsSummary {
+  generatedAt: string;
+  windowDays: number;
+  overview: {
+    totalAccounts: number;
+    guestAccounts: number;
+    registeredAccounts: number;
+    verifiedEmailAccounts: number;
+    marketingOptInAccounts: number;
+    analyticsOptInAccounts: number;
+    activeSessions: number;
+    totalMatches: number;
+    matchesInWindow: number;
+    newAccountsInWindow: number;
+    telemetryEventsInWindow: number;
+    totalCheckoutOrders: number;
+    grossRevenueUsdCents: number;
+  };
+  funnels: {
+    onboarding: FunnelStepMetric[];
+    gameplay: FunnelStepMetric[];
+    store: FunnelStepMetric[];
+  };
+  topEvents: Array<{ name: string; category: string; count: number; uniqueUsers: number }>;
+  topScreens: Array<{ screen: string; views: number; uniqueUsers: number }>;
+  matchBreakdown: {
+    byMode: Array<{ mode: string; count: number; winRatePct: number }>;
+    byMap: Array<{ mapId: string; count: number }>;
+  };
+  dailyActivity: Array<{ day: string; newAccounts: number; matches: number; telemetryEvents: number }>;
+  consentBreakdown: {
+    acceptedAnalytics: number;
+    rejectedAnalytics: number;
+    gpcSignals: number;
+    childSafeAccounts: number;
+  };
 }
 
 export interface AccountProfile {

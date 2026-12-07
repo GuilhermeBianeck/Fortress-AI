@@ -8,6 +8,7 @@
 import {
   POLICY_VERSIONS,
   type AccountProfile,
+  type AdminAnalyticsSummary,
   type AuthSessionSummary,
   type CareerStats,
   type ChatVisibilityMode,
@@ -30,6 +31,7 @@ interface LocalComplianceCache {
   ageGateCompleted: boolean;
   ageTier: AccountProfile['ageTier'];
   consentRecorded: boolean;
+  termsAcceptedVersion?: string | null;
   consent: ConsentPreferences;
 }
 
@@ -44,6 +46,8 @@ export interface PlatformSnapshot {
   ageGateCompleted: boolean;
   isChildSafeMode: boolean;
   consentRecorded: boolean;
+  termsAccepted: boolean;
+  needsPolicyReconsent: boolean;
   consent: ConsentPreferences;
 }
 
@@ -100,6 +104,8 @@ function readLocalCompliance(gpc: boolean): LocalComplianceCache {
       ageGateCompleted: Boolean(parsed.ageGateCompleted),
       ageTier: parsed.ageTier ?? 'unknown',
       consentRecorded: Boolean(parsed.consentRecorded),
+      termsAcceptedVersion:
+        typeof parsed.termsAcceptedVersion === 'string' ? parsed.termsAcceptedVersion : null,
       consent: {
         essential: true,
         analytics: isChild || gpc ? false : Boolean(parsed.consent?.analytics),
@@ -168,6 +174,8 @@ class PlatformClientStore {
       ageGateCompleted: local.ageGateCompleted,
       isChildSafeMode: local.ageTier === 'child_under_13',
       consentRecorded: local.consentRecorded,
+      termsAccepted: local.termsAcceptedVersion === POLICY_VERSIONS.terms,
+      needsPolicyReconsent: false,
       consent: local.consent,
     };
   }
@@ -211,11 +219,18 @@ class PlatformClientStore {
     };
     const ageGateCompleted = account.ageTier !== 'unknown' || this.snapshot.ageGateCompleted;
     const consentRecorded = account.consentRecorded || this.snapshot.consentRecorded;
+    const acceptedTermsVer = account.acceptedPolicies?.terms ?? null;
+    const acceptedPrivacyVer = account.acceptedPolicies?.privacy ?? null;
+    const termsAccepted = acceptedTermsVer === POLICY_VERSIONS.terms || this.snapshot.termsAccepted;
+    const needsPolicyReconsent =
+      account.accountType === 'registered' &&
+      (acceptedTermsVer !== POLICY_VERSIONS.terms || acceptedPrivacyVer !== POLICY_VERSIONS.privacy);
 
     writeLocalCompliance({
       ageGateCompleted,
       ageTier: account.ageTier,
       consentRecorded,
+      termsAcceptedVersion: termsAccepted ? POLICY_VERSIONS.terms : acceptedTermsVer,
       consent: mergedConsent,
     });
 
@@ -232,6 +247,8 @@ class PlatformClientStore {
       ageGateCompleted,
       isChildSafeMode: account.isChildSafeMode,
       consentRecorded,
+      termsAccepted,
+      needsPolicyReconsent,
       consent: mergedConsent,
     });
   }
@@ -339,6 +356,7 @@ class PlatformClientStore {
     birthMonth?: number;
     acceptTerms: boolean;
     acceptPrivacy: boolean;
+    turnstileToken?: string;
   }): Promise<{ ok: boolean; error?: string }> {
     const res = await this.apiFetch<{
       token: string;
@@ -445,12 +463,13 @@ class PlatformClientStore {
 
   async requestPasswordReset(
     email: string,
+    turnstileToken?: string,
   ): Promise<{ ok: boolean; message?: string; error?: string }> {
     const res = await this.apiFetch<{ ok: boolean; message?: string }>(
       '/api/auth/password-reset/request',
       {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstileToken }),
       },
     );
     if (!res.ok) return { ok: false, error: res.error };
@@ -587,9 +606,19 @@ class PlatformClientStore {
       ageGateCompleted: this.snapshot.ageGateCompleted,
       ageTier: this.snapshot.account?.ageTier ?? (this.snapshot.isChildSafeMode ? 'child_under_13' : 'unknown'),
       consentRecorded: true,
+      termsAcceptedVersion:
+        acceptedPolicies?.includes('terms') || this.snapshot.termsAccepted
+          ? POLICY_VERSIONS.terms
+          : null,
       consent: next,
     });
-    this.emit({ consent: next, consentRecorded: true });
+    this.emit({
+      consent: next,
+      consentRecorded: true,
+      ...(acceptedPolicies?.includes('terms')
+        ? { termsAccepted: true, needsPolicyReconsent: false }
+        : {}),
+    });
 
     if (await this.ensureSession()) {
       const res = await this.apiFetch<{ account: AccountProfile; privacyContext: PrivacyContext }>(
@@ -718,6 +747,27 @@ class PlatformClientStore {
     this.initPromise = null;
     this.emit({ token: null, account: null, sessions: [] });
     return { ok: true, message: res.data.message };
+  }
+
+  async acceptTermsAndPrivacy(source: 'online_gate' | 'policy_updated'): Promise<void> {
+    await this.saveConsent({}, ['terms', 'privacy', 'refunds', 'fairPlay']);
+    this.trackEvent('tos_accepted', 'navigation', { source, version: POLICY_VERSIONS.terms });
+  }
+
+  async fetchAdminAnalytics(
+    adminKey: string,
+    days = 30,
+  ): Promise<{ ok: true; data: AdminAnalyticsSummary } | { ok: false; status: number; error: string }> {
+    const res = await this.apiFetch<AdminAnalyticsSummary>(
+      `/api/admin/analytics?days=${encodeURIComponent(String(days))}`,
+      {
+        headers: {
+          'X-Admin-Key': adminKey,
+        },
+      },
+    );
+    if (!res.ok) return { ok: false, status: res.status, error: res.error };
+    return { ok: true, data: res.data };
   }
 
   /**

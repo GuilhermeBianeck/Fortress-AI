@@ -329,11 +329,13 @@ function renderRoyalShell(params: {
                   <td align="center" style="padding:0 28px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;color:#bed4ee;">
                     <a href="${escapeHtml(playUrl)}" style="color:#ffe38f;text-decoration:none;font-weight:600;">Play Fortress Battle</a>
                     &nbsp;&bull;&nbsp;
+                    <a href="${escapeHtml(playUrl)}/tos" style="color:#8de2ff;text-decoration:none;">Terms</a>
+                    &nbsp;&bull;&nbsp;
+                    <a href="${escapeHtml(playUrl)}/privacy" style="color:#8de2ff;text-decoration:none;">Privacy</a>
+                    &nbsp;&bull;&nbsp;
+                    <a href="${escapeHtml(playUrl)}/refund-policy" style="color:#8de2ff;text-decoration:none;">Refunds</a>
+                    &nbsp;&bull;&nbsp;
                     <a href="mailto:support@fortressbattle.com" style="color:#8de2ff;text-decoration:none;">Support</a>
-                    &nbsp;&bull;&nbsp;
-                    <a href="mailto:security@fortressbattle.com" style="color:#8de2ff;text-decoration:none;">Security</a>
-                    &nbsp;&bull;&nbsp;
-                    <a href="mailto:privacy@fortressbattle.com" style="color:#8de2ff;text-decoration:none;">Privacy</a>
                   </td>
                 </tr>
                 <tr>

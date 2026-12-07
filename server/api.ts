@@ -19,6 +19,7 @@ import { resolvePrivacyContext, TokenBucketLimiter } from './antiCheat';
 import { PlatformDatabase, sha256Hex } from './db';
 import { EmailService } from './email';
 import { escapeHtml, MARKETING_TEMPLATE_CATALOG } from './emailTemplates';
+import { isTurnstileEnabled, verifyTurnstileToken } from './turnstile';
 
 const SESSION_COOKIE_NAME = 'fortress_sid';
 const STORE_ITEMS = storeConfig.items as unknown as StoreItem[];
@@ -203,7 +204,7 @@ export function createPlatformApiRouter(
   router.get('/privacy/context', (req, res) => {
     const override = typeof req.query.country === 'string' ? req.query.country : undefined;
     const ctx = resolvePrivacyContext(req.headers, override);
-    res.json(ctx);
+    res.json({ ...ctx, turnstileEnabled: isTurnstileEnabled() });
   });
 
   // ---------------------------------------------------------------------------
@@ -235,7 +236,7 @@ export function createPlatformApiRouter(
     });
   });
 
-  router.post('/auth/register', (req, res) => {
+  router.post('/auth/register', async (req, res) => {
     const ipHash = getClientIpHash(req);
     if (!limiter.consume(`auth:${ipHash}`, 12, 0.15)) {
       res.status(429).json({ error: 'Too many registration attempts. Please try again later.' });
@@ -250,7 +251,15 @@ export function createPlatformApiRouter(
       acceptTerms?: boolean;
       acceptPrivacy?: boolean;
       deviceLabel?: string;
+      turnstileToken?: string;
     };
+
+    const forwardedIp = String(req.headers['x-forwarded-for'] ?? '').split(',')[0]?.trim();
+    const botCheck = await verifyTurnstileToken(body.turnstileToken, forwardedIp || req.socket.remoteAddress);
+    if (!botCheck.ok) {
+      res.status(400).json({ error: botCheck.error ?? 'Human verification failed.' });
+      return;
+    }
 
     if (!body.acceptTerms || !body.acceptPrivacy) {
       res.status(400).json({
@@ -522,7 +531,13 @@ export function createPlatformApiRouter(
       res.status(429).json({ error: 'Too many password reset requests. Please try again later.' });
       return;
     }
-    const body = (req.body ?? {}) as { email?: string };
+    const body = (req.body ?? {}) as { email?: string; turnstileToken?: string };
+    const forwardedIp = String(req.headers['x-forwarded-for'] ?? '').split(',')[0]?.trim();
+    const botCheck = await verifyTurnstileToken(body.turnstileToken, forwardedIp || req.socket.remoteAddress);
+    if (!botCheck.ok) {
+      res.status(400).json({ error: botCheck.error ?? 'Human verification failed.' });
+      return;
+    }
     const rawEmail = String(body.email ?? '').trim().toLowerCase();
     if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -1006,6 +1021,43 @@ export function createPlatformApiRouter(
     const events = Array.isArray(body.events) ? body.events : [];
     const result = db.recordTelemetryEvents(auth.accountId, events, ctx.gpcDetected);
     res.json(result);
+  });
+
+  // ---------------------------------------------------------------------------
+  // ADMIN ANALYTICS & FUNNEL DROP-OFF DASHBOARD API
+  // ---------------------------------------------------------------------------
+
+  router.get('/admin/analytics', (req, res) => {
+    const ipHash = getClientIpHash(req);
+    if (!limiter.consume(`admin-analytics:${ipHash}`, 20, 0.5)) {
+      res.status(429).json({ error: 'Too many admin requests. Please wait a moment.' });
+      return;
+    }
+    const configuredKey = (process.env.ADMIN_ANALYTICS_KEY ?? '').trim();
+    if (!configuredKey) {
+      res.status(503).json({ error: 'ADMIN_ANALYTICS_KEY is not configured on this server.' });
+      return;
+    }
+    const headerKey = String(req.headers['x-admin-key'] ?? '').trim();
+    const bearer = String(req.headers.authorization ?? '').startsWith('Bearer ')
+      ? String(req.headers.authorization).slice(7).trim()
+      : '';
+    const provided = headerKey || bearer;
+
+    const expectedBuf = Buffer.from(configuredKey, 'utf8');
+    const providedBuf = Buffer.from(provided, 'utf8');
+    if (
+      !provided ||
+      expectedBuf.length !== providedBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      res.status(401).json({ error: 'Invalid admin analytics key.' });
+      return;
+    }
+
+    const days = Number(req.query.days ?? 30);
+    const summary = db.getAdminAnalyticsSummary(Number.isFinite(days) ? days : 30);
+    res.json(summary);
   });
 
   return router;

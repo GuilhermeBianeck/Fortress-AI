@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -193,6 +193,10 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutModalResult, setCheckoutModalResult] = useState<CheckoutResult | null>(null);
 
+  useEffect(() => {
+    platform.trackEvent('store_viewed', 'store', { tab: 'all' });
+  }, [platform]);
+
   const goldIconUrl = resolveAssetUrl('ui_gold', assets);
   const gemsIconUrl = resolveAssetUrl('ui_gems', assets);
 
@@ -243,9 +247,22 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
 
   const handleBuyItem = (item: StoreItem): void => {
     setSelectedItemId(item.id);
+    platform.trackEvent('store_item_clicked', 'store', {
+      itemId: item.id,
+      category: item.category,
+      currency: item.currency,
+      price: item.price,
+      action: 'buy',
+    });
     const result = profileStore.purchaseItem(item.id);
     if (result.success) {
       playUiSoundSafe('purchase');
+      platform.trackEvent('cosmetic_purchased', 'store', {
+        itemId: item.id,
+        category: item.category,
+        currency: item.currency,
+        price: item.price,
+      });
       setFeedback({
         kind: 'success',
         text: `Unlocked "${item.name}"! Click Equip to wear it in battle.`,
@@ -283,11 +300,21 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
 
   const handleOpenBundleCheckout = async (bundle: GemBundle): Promise<void> => {
     playUiSoundSafe('click');
+    platform.trackEvent('store_item_clicked', 'store', {
+      bundleId: bundle.id,
+      priceUsd: bundle.priceUsd,
+      gems: bundle.gems + bundle.bonusGems,
+    });
     setCheckoutBusy(true);
     setCheckoutModalResult(null);
     try {
       const session = await profileStore.startGemBundleCheckout(bundle);
       setCheckoutSession(session);
+      platform.trackEvent('checkout_started', 'store', {
+        bundleId: bundle.id,
+        priceUsd: bundle.priceUsd,
+        gems: bundle.gems + bundle.bonusGems,
+      });
     } catch (err) {
       setFeedback({
         kind: 'error',
@@ -314,6 +341,11 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
 
       if (outcome === 'confirm' && result.status === 'confirmed') {
         playUiSoundSafe('purchase');
+        platform.trackEvent('checkout_completed', 'store', {
+          bundleId: checkoutSession.bundle.id,
+          priceUsd: checkoutSession.bundle.priceUsd,
+          grantedGems: result.grantedGems,
+        });
         setFeedback({
           kind: 'success',
           text:
@@ -324,6 +356,10 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
         setCheckoutModalResult(null);
       } else if (outcome === 'fail') {
         playUiSoundSafe('click');
+        platform.trackEvent('checkout_failed', 'store', {
+          bundleId: checkoutSession.bundle.id,
+          priceUsd: checkoutSession.bundle.priceUsd,
+        });
         setCheckoutModalResult(result);
         setFeedback({
           kind: 'error',
@@ -331,6 +367,10 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
         });
       } else {
         playUiSoundSafe('click');
+        platform.trackEvent('checkout_cancelled', 'store', {
+          bundleId: checkoutSession.bundle.id,
+          priceUsd: checkoutSession.bundle.priceUsd,
+        });
         setFeedback({
           kind: 'info',
           text: result.message ?? 'Checkout cancelled. No gems granted and no charge made.',
@@ -604,7 +644,16 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                   <div
                     key={item.id}
                     data-testid={`store-item-card-${item.id}`}
-                    onClick={() => setSelectedItemId(item.id)}
+                    onClick={() => {
+                      setSelectedItemId(item.id);
+                      platform.trackEvent('store_item_clicked', 'store', {
+                        itemId: item.id,
+                        category: item.category,
+                        currency: item.currency,
+                        price: item.price,
+                        action: 'preview',
+                      });
+                    }}
                     className={`royal-parchment group relative flex cursor-pointer flex-col justify-between p-3 transition ${
                       isSelected
                         ? '!border-[#7ce3ff] ring-2 ring-[#49b4ff]/80 shadow-[0_0_20px_rgba(40,152,255,0.45)]'

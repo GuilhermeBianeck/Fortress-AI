@@ -659,4 +659,110 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
     const unsubHtml = await unsubGet.text();
     expect(unsubHtml).toContain('Unsubscribed from Royal Dispatches');
   });
+
+  it('guards /api/admin/analytics with ADMIN_ANALYTICS_KEY and aggregates funnel drop-offs accurately', async () => {
+    // 1. /health reports analytics feature and turnstileEnabled status
+    const healthRes = await fetch(`${baseUrl}/health`);
+    expect(healthRes.status).toBe(200);
+    const health = (await healthRes.json()) as {
+      turnstileEnabled: boolean;
+      features: string[];
+    };
+    expect(health.turnstileEnabled).toBe(false);
+    expect(health.features).toContain('analytics');
+
+    const prevKey = process.env.ADMIN_ANALYTICS_KEY;
+    try {
+      // 2. When ADMIN_ANALYTICS_KEY is unset -> 503
+      delete process.env.ADMIN_ANALYTICS_KEY;
+      const unconfigured = await fetch(`${baseUrl}/api/admin/analytics`);
+      expect(unconfigured.status).toBe(503);
+
+      // 3. When set, wrong or missing key -> 401
+      process.env.ADMIN_ANALYTICS_KEY = 'super-secret-royal-analytics-key-2026';
+      const missingKey = await fetch(`${baseUrl}/api/admin/analytics`);
+      expect(missingKey.status).toBe(401);
+      const wrongKey = await fetch(`${baseUrl}/api/admin/analytics`, {
+        headers: { 'X-Admin-Key': 'wrong-key' },
+      });
+      expect(wrongKey.status).toBe(401);
+
+      // 4. Create an opted-in player and emit funnel telemetry events
+      const guestRes = await fetch(`${baseUrl}/api/auth/guest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: 'FunnelTester' }),
+      });
+      const guest = (await guestRes.json()) as { token: string };
+      await fetch(`${baseUrl}/api/privacy/consent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${guest.token}`,
+        },
+        body: JSON.stringify({
+          preferences: { analytics: true, crashDiagnostics: true },
+          acceptedPolicies: ['terms', 'privacy', 'cookies'],
+        }),
+      });
+      const telRes = await fetch(`${baseUrl}/api/telemetry/batch`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${guest.token}`,
+        },
+        body: JSON.stringify({
+          events: [
+            { name: 'app_loaded', category: 'navigation', properties: { initialScreen: 'menu' } },
+            { name: 'screen_viewed', category: 'navigation', properties: { screen: 'menu' } },
+            { name: 'screen_viewed', category: 'navigation', properties: { screen: 'store' } },
+            { name: 'match_started', category: 'gameplay', properties: { mode: 'skirmish_1v1' } },
+            { name: 'first_shot_fired', category: 'gameplay', properties: { mode: 'skirmish_1v1' } },
+            { name: 'store_viewed', category: 'store', properties: { tab: 'all' } },
+            { name: 'store_item_clicked', category: 'store', properties: { itemId: 'hero_knight' } },
+            { name: 'checkout_started', category: 'store', properties: { bundleId: 'gems_pouch' } },
+          ],
+        }),
+      });
+      expect(telRes.status).toBe(200);
+
+      // 5. Authorized admin request returns full funnels and drop-off metrics
+      const analyticsRes = await fetch(`${baseUrl}/api/admin/analytics?days=30`, {
+        headers: { 'X-Admin-Key': 'super-secret-royal-analytics-key-2026' },
+      });
+      expect(analyticsRes.status).toBe(200);
+      const summary = (await analyticsRes.json()) as {
+        windowDays: number;
+        overview: { totalAccounts: number; telemetryEventsInWindow: number };
+        funnels: {
+          onboarding: Array<{ id: string; count: number }>;
+          gameplay: Array<{ id: string; count: number }>;
+          store: Array<{ id: string; count: number }>;
+        };
+        topScreens: Array<{ screen: string; views: number }>;
+        dailyActivity: Array<{ day: string }>;
+      };
+
+      expect(summary.windowDays).toBe(30);
+      expect(summary.overview.totalAccounts).toBeGreaterThanOrEqual(1);
+      expect(summary.overview.telemetryEventsInWindow).toBeGreaterThanOrEqual(8);
+      expect(summary.funnels.onboarding.map((s) => s.id)).toEqual([
+        'all_accounts',
+        'consent_recorded',
+        'terms_accepted',
+        'registered',
+        'email_verified',
+        'marketing_opt_in',
+      ]);
+      expect(summary.funnels.gameplay.find((s) => s.id === 'match_started')?.count).toBeGreaterThanOrEqual(1);
+      expect(summary.funnels.gameplay.find((s) => s.id === 'first_shot_fired')?.count).toBeGreaterThanOrEqual(1);
+      expect(summary.funnels.store.find((s) => s.id === 'store_viewed')?.count).toBeGreaterThanOrEqual(1);
+      expect(summary.funnels.store.find((s) => s.id === 'checkout_started')?.count).toBeGreaterThanOrEqual(1);
+      expect(summary.topScreens.some((s) => s.screen === 'store')).toBe(true);
+      expect(summary.dailyActivity.length).toBe(14);
+    } finally {
+      if (prevKey === undefined) delete process.env.ADMIN_ANALYTICS_KEY;
+      else process.env.ADMIN_ANALYTICS_KEY = prevKey;
+    }
+  });
 });

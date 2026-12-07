@@ -473,6 +473,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </span>
           <button
             type="button"
+            onClick={() => onOpenLegal('refunds')}
+            data-testid="footer-refunds-btn"
+            className="text-[#e6f0fc] transition hover:text-[#ffe492]"
+          >
+            Refunds
+          </button>
+          <span aria-hidden="true" className="text-[#e7b54a]/45">
+            |
+          </span>
+          <button
+            type="button"
+            onClick={() => onOpenLegal('cookies')}
+            data-testid="footer-cookies-btn"
+            className="hidden text-[#e6f0fc] transition hover:text-[#ffe492] sm:inline"
+          >
+            Cookies
+          </button>
+          <span aria-hidden="true" className="hidden text-[#e7b54a]/45 sm:inline">
+            |
+          </span>
+          <button
+            type="button"
             onClick={() => onOpenAccount('privacy')}
             data-testid="footer-privacy-choices-btn"
             className="text-[#e6f0fc] transition hover:text-[#ffe492]"

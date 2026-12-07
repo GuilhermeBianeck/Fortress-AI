@@ -26,6 +26,7 @@ import { battleArt } from '@sprites/battleArt';
 import { getPlatformClient } from '../platform/platformClient';
 import { NeutralAgeGateModal } from './PrivacyBannerAndAgeGate';
 import { RoyalLaurelWreath } from './RoyalOrnament';
+import { TurnstileWidget } from './TurnstileWidget';
 
 export type AccountTab = 'account' | 'stats' | 'fairplay' | 'privacy';
 
@@ -80,6 +81,9 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   const [deletePhrase, setDeletePhrase] = useState('');
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [showAgeGate, setShowAgeGate] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const registerOpenedTrackedRef = useRef(false);
 
   const onClearEmailTokensRef = useRef(onClearEmailTokens);
   useEffect(() => {
@@ -98,6 +102,18 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   }, [snap.account?.displayName]);
 
   useEffect(() => {
+    if (
+      tab === 'account' &&
+      authMode === 'register' &&
+      snap.account?.accountType !== 'registered' &&
+      !registerOpenedTrackedRef.current
+    ) {
+      registerOpenedTrackedRef.current = true;
+      client.trackEvent('register_opened', 'navigation', { source: 'account_view' });
+    }
+  }, [client, tab, authMode, snap.account?.accountType]);
+
+  useEffect(() => {
     if (!initialVerifyToken) return;
     let active = true;
     setTab('account');
@@ -111,6 +127,9 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
       if (res.ok) {
         setErrorMsg(null);
         setStatusMsg(res.message ?? 'Your email address has been verified.');
+        client.trackEvent('email_verified', 'navigation', {
+          alreadyVerified: Boolean(res.alreadyVerified),
+        });
       } else {
         setStatusMsg(null);
         setErrorMsg(res.error ?? 'Could not verify your email link.');
@@ -164,9 +183,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
           birthMonth: birthMonth ? Number(birthMonth) : undefined,
           acceptTerms,
           acceptPrivacy,
+          turnstileToken: turnstileToken ?? undefined,
         });
         if (!res.ok) setErrorMsg(res.error ?? 'Registration failed.');
         else {
+          client.trackEvent('register_completed', 'navigation', { source: 'account_view' });
           setStatusMsg(
             'Royal Account registered! Check your email to verify your address and sync your progress.',
           );
@@ -186,9 +207,10 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
           }
         }
       } else if (authMode === 'forgot') {
-        const res = await client.requestPasswordReset(email);
+        const res = await client.requestPasswordReset(email, turnstileToken ?? undefined);
         if (!res.ok) setErrorMsg(res.error ?? 'Could not request password reset.');
         else {
+          client.trackEvent('password_reset_requested', 'navigation', { source: 'account_view' });
           setStatusMsg(
             res.message ?? 'If an account matches that email, a password reset link has been sent.',
           );
@@ -214,6 +236,10 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
       }
     } finally {
       setBusy(false);
+      if (authMode === 'register' || authMode === 'forgot') {
+        setTurnstileToken(null);
+        setTurnstileReset((n) => n + 1);
+      }
     }
   };
 
@@ -674,6 +700,13 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                         </span>
                       </label>
                     </div>
+                  )}
+
+                  {(authMode === 'register' || authMode === 'forgot') && (
+                    <TurnstileWidget
+                      onToken={setTurnstileToken}
+                      resetSignal={turnstileReset}
+                    />
                   )}
 
                   <button

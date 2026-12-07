@@ -11,6 +11,7 @@ import { createPlatformApiRouter } from './api';
 import { PlatformDatabase } from './db';
 import { EmailService, type EmailServiceOptions } from './email';
 import { RoomManager } from './roomManager';
+import { isTurnstileEnabled } from './turnstile';
 
 export interface FortressServerOptions {
   port?: number;
@@ -63,9 +64,10 @@ export function startFortressServer(
       res.status(200).json({
         status: 'ok',
         service: 'fortress-battle',
-        version: '2.2.0',
+        version: '2.3.0',
         emailMode: email.getMode(),
-        features: ['auth', 'email', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
+        turnstileEnabled: isTurnstileEnabled(),
+        features: ['auth', 'email', 'analytics', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
       });
     });
 
