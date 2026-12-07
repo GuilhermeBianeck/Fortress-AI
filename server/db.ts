@@ -881,7 +881,7 @@ export class PlatformDatabase {
 
   verifyEmailWithToken(
     rawToken: string,
-  ): { ok: true; account: AccountProfile } | { ok: false; error: string } {
+  ): { ok: true; account: AccountProfile; alreadyVerified: boolean } | { ok: false; error: string } {
     const trimmed = rawToken.trim();
     if (!trimmed) return { ok: false, error: 'Verification token is missing.' };
 
@@ -890,7 +890,7 @@ export class PlatformDatabase {
     const row = this.db
       .prepare(
         `SELECT t.account_id, t.target_email, t.expires_at, t.used_at,
-                a.email_normalized, a.status
+                a.email_normalized, a.email_verified, a.status
          FROM f2_email_tokens t
          JOIN f2_accounts a ON a.id = t.account_id
          WHERE t.token_hash = ? AND t.purpose = 'verify_email'`,
@@ -902,11 +902,12 @@ export class PlatformDatabase {
           expires_at: number;
           used_at: number | null;
           email_normalized: string | null;
+          email_verified: number;
           status: AccountStatus;
         }
       | undefined;
 
-    if (!row || row.used_at !== null || row.expires_at < now) {
+    if (!row || row.expires_at < now) {
       return { ok: false, error: 'Verification link is invalid or has expired.' };
     }
     if (row.status === 'banned' || row.status === 'pending_deletion') {
@@ -914,6 +915,20 @@ export class PlatformDatabase {
     }
     if (!row.email_normalized || row.email_normalized !== row.target_email) {
       return { ok: false, error: 'This verification link no longer matches your account email.' };
+    }
+
+    if (row.used_at !== null) {
+      if (Boolean(row.email_verified)) {
+        // Idempotent success for link pre-scanners or double-clicks on an already-verified unexpired link
+        const account = this.getAccountProfile(row.account_id);
+        if (!account) return { ok: false, error: 'Account not found.' };
+        return { ok: true, account, alreadyVerified: true };
+      }
+      // Token was invalidated by a newer resend before verification completed
+      return {
+        ok: false,
+        error: 'This verification link was replaced by a newer email. Please use the latest link.',
+      };
     }
 
     this.db
@@ -925,7 +940,7 @@ export class PlatformDatabase {
 
     const account = this.getAccountProfile(row.account_id);
     if (!account) return { ok: false, error: 'Account not found.' };
-    return { ok: true, account };
+    return { ok: true, account, alreadyVerified: false };
   }
 
   findAccountForPasswordReset(

@@ -409,28 +409,58 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
     const verifyToken = verifyEmails[0]!.meta?.token;
     expect(verifyToken).toBeTruthy();
 
-    // 2. Confirm verification token -> flips emailVerified = true
+    // 2. Resending invalidates the first token; using the superseded token must fail
+    const resendRes = await fetch(`${baseUrl}/api/auth/verify-email/resend`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${reg.token}` },
+    });
+    expect(resendRes.status).toBe(200);
+    const allVerifyEmails = server.email
+      .getSentHistory()
+      .filter((m) => m.category === 'verify_email' && m.to === 'herald@example.com');
+    expect(allVerifyEmails.length).toBe(2);
+    const latestVerifyToken = allVerifyEmails[1]!.meta?.token;
+    expect(latestVerifyToken).toBeTruthy();
+
+    const supersededRes = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: verifyToken }),
+    });
+    expect(supersededRes.status).toBe(400);
+
+    // 3. Confirm latest verification token -> flips emailVerified = true
     const confirmRes = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reg.token}` },
-      body: JSON.stringify({ token: verifyToken }),
+      body: JSON.stringify({ token: latestVerifyToken }),
     });
     expect(confirmRes.status).toBe(200);
     const confirmed = (await confirmRes.json()) as {
       ok: boolean;
       emailVerified: boolean;
+      alreadyVerified: boolean;
       account?: { emailVerified: boolean };
     };
     expect(confirmed.emailVerified).toBe(true);
+    expect(confirmed.alreadyVerified).toBe(false);
     expect(confirmed.account?.emailVerified).toBe(true);
 
-    // 3. Replaying the same verification token must fail
-    const replayVerify = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+    // 4. Re-clicking the verified link (e.g. mail link scanner or double-click) is idempotent
+    //    and does NOT send a duplicate Welcome email
+    const repeatVerify = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: verifyToken }),
+      body: JSON.stringify({ token: latestVerifyToken }),
     });
-    expect(replayVerify.status).toBe(400);
+    expect(repeatVerify.status).toBe(200);
+    const repeated = (await repeatVerify.json()) as {
+      ok: boolean;
+      emailVerified: boolean;
+      alreadyVerified: boolean;
+    };
+    expect(repeated.alreadyVerified).toBe(true);
+    expect(repeated.emailVerified).toBe(true);
 
     // 4. Anti-enumeration: unknown email still returns generic 200 without sending mail
     const unknownReset = await fetch(`${baseUrl}/api/auth/password-reset/request`, {

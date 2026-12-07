@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   Ban,
@@ -106,8 +106,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     [client, cosmetics, platform],
   );
 
+  const autoConnectTriggeredRef = useRef(false);
   useEffect(() => {
-    if (status === 'disconnected') {
+    if (status === 'disconnected' && !autoConnectTriggeredRef.current) {
+      autoConnectTriggeredRef.current = true;
       void connectWithAuthTicket(wsUrl, playerName);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

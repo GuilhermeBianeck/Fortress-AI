@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -81,6 +81,13 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [showAgeGate, setShowAgeGate] = useState(false);
 
+  const onClearEmailTokensRef = useRef(onClearEmailTokens);
+  useEffect(() => {
+    onClearEmailTokensRef.current = onClearEmailTokens;
+  }, [onClearEmailTokens]);
+
+  const handledResetTokenRef = useRef<string | null>(null);
+
   const currentYear = new Date().getUTCFullYear();
   const years: number[] = [];
   for (let y = currentYear; y >= 1920; y--) years.push(y);
@@ -95,10 +102,12 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
     let active = true;
     setTab('account');
     setBusy(true);
+    // PlatformClient deduplicates in-flight/completed requests by token so StrictMode
+    // and parent re-renders never double-consume a token while still updating UI state.
     void client.confirmEmailVerification(initialVerifyToken).then((res) => {
       if (!active) return;
       setBusy(false);
-      onClearEmailTokens?.();
+      onClearEmailTokensRef.current?.();
       if (res.ok) {
         setErrorMsg(null);
         setStatusMsg(res.message ?? 'Your email address has been verified.');
@@ -110,10 +119,12 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
     return () => {
       active = false;
     };
-  }, [client, initialVerifyToken, onClearEmailTokens]);
+  }, [client, initialVerifyToken]);
 
   useEffect(() => {
     if (!initialResetToken) return;
+    if (handledResetTokenRef.current === initialResetToken) return;
+    handledResetTokenRef.current = initialResetToken;
     setTab('account');
     setResetToken(initialResetToken);
     setAuthMode('reset');
@@ -135,6 +146,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setErrorMsg(null);
     setStatusMsg(null);
     setBusy(true);
@@ -206,6 +218,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   };
 
   const handleResendVerification = async () => {
+    if (busy) return;
     setErrorMsg(null);
     setStatusMsg(null);
     setBusy(true);

@@ -433,8 +433,8 @@ export function createPlatformApiRouter(
       return;
     }
 
-    // Send game-art Welcome scroll asynchronously upon first verification
-    if (result.account.email && !result.account.isChildSafeMode) {
+    // Send game-art Welcome scroll asynchronously ONLY upon first verification (not on duplicate clicks)
+    if (!result.alreadyVerified && result.account.email && !result.account.isChildSafeMode) {
       void emailService.sendWelcomeEmail({
         to: result.account.email,
         displayName: result.account.displayName,
@@ -449,7 +449,10 @@ export function createPlatformApiRouter(
     res.json({
       ok: true,
       emailVerified: true,
-      message: 'Your email address has been verified.',
+      alreadyVerified: result.alreadyVerified,
+      message: result.alreadyVerified
+        ? 'Your email address is already verified.'
+        : 'Your email address has been verified.',
       ...(includeAccount ? { account: result.account } : {}),
     });
   });

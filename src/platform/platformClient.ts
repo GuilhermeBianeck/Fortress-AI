@@ -126,6 +126,14 @@ class PlatformClientStore {
   private listeners = new Set<() => void>();
   private snapshot: PlatformSnapshot;
   private initPromise: Promise<void> | null = null;
+  private verifyTokenRequests = new Map<
+    string,
+    Promise<{ ok: boolean; alreadyVerified?: boolean; message?: string; error?: string }>
+  >();
+  private resetTokenInFlight = new Map<
+    string,
+    Promise<{ ok: boolean; message?: string; error?: string }>
+  >();
   private telemetryQueue: TelemetryEventInput[] = [];
   private telemetryFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -395,23 +403,44 @@ class PlatformClientStore {
 
   async confirmEmailVerification(
     token: string,
-  ): Promise<{ ok: boolean; message?: string; error?: string }> {
-    const res = await this.apiFetch<{
-      ok: boolean;
-      emailVerified?: boolean;
-      message?: string;
-      account?: AccountProfile;
-    }>('/api/auth/verify-email/confirm', {
-      method: 'POST',
-      body: JSON.stringify({ token }),
-    });
-    if (!res.ok) return { ok: false, error: res.error };
-    if (res.data.account) {
-      this.syncAccountIntoSnapshot(res.data.account);
-    } else if (this.snapshot.token) {
-      await this.refreshProfileAndSessions();
-    }
-    return { ok: true, message: res.data.message };
+  ): Promise<{ ok: boolean; alreadyVerified?: boolean; message?: string; error?: string }> {
+    const key = token.trim();
+    if (!key) return { ok: false, error: 'Verification token is missing.' };
+
+    // Deduplicate concurrent or StrictMode/re-render calls for the same verification token
+    const existing = this.verifyTokenRequests.get(key);
+    if (existing) return existing;
+
+    const reqPromise = (async () => {
+      const res = await this.apiFetch<{
+        ok: boolean;
+        emailVerified?: boolean;
+        alreadyVerified?: boolean;
+        message?: string;
+        account?: AccountProfile;
+      }>('/api/auth/verify-email/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ token: key }),
+      });
+      if (!res.ok) {
+        // Allow retry if network/transient error failed, otherwise keep settled failure briefly
+        this.verifyTokenRequests.delete(key);
+        return { ok: false, error: res.error };
+      }
+      if (res.data.account) {
+        this.syncAccountIntoSnapshot(res.data.account);
+      } else if (this.snapshot.token) {
+        await this.refreshProfileAndSessions();
+      }
+      return {
+        ok: true,
+        alreadyVerified: res.data.alreadyVerified,
+        message: res.data.message,
+      };
+    })();
+
+    this.verifyTokenRequests.set(key, reqPromise);
+    return reqPromise;
   }
 
   async requestPasswordReset(
@@ -432,19 +461,35 @@ class PlatformClientStore {
     token: string,
     newPassword: string,
   ): Promise<{ ok: boolean; message?: string; error?: string }> {
-    const res = await this.apiFetch<{ ok: boolean; message?: string }>(
-      '/api/auth/password-reset/confirm',
-      {
-        method: 'POST',
-        body: JSON.stringify({ token, newPassword }),
-      },
-    );
-    if (!res.ok) return { ok: false, error: res.error };
-    this.saveToken(null);
-    this.initPromise = null;
-    this.emit({ token: null, account: null, sessions: [] });
-    await this.initialize();
-    return { ok: true, message: res.data.message };
+    const key = token.trim();
+    if (!key) return { ok: false, error: 'Password reset token is missing.' };
+
+    // Deduplicate in-flight double-submits for the same reset token
+    const existing = this.resetTokenInFlight.get(key);
+    if (existing) return existing;
+
+    const reqPromise = (async () => {
+      try {
+        const res = await this.apiFetch<{ ok: boolean; message?: string }>(
+          '/api/auth/password-reset/confirm',
+          {
+            method: 'POST',
+            body: JSON.stringify({ token: key, newPassword }),
+          },
+        );
+        if (!res.ok) return { ok: false, error: res.error };
+        this.saveToken(null);
+        this.initPromise = null;
+        this.emit({ token: null, account: null, sessions: [] });
+        await this.initialize();
+        return { ok: true, message: res.data.message };
+      } finally {
+        this.resetTokenInFlight.delete(key);
+      }
+    })();
+
+    this.resetTokenInFlight.set(key, reqPromise);
+    return reqPromise;
   }
 
   async refreshProfileAndSessions(): Promise<void> {

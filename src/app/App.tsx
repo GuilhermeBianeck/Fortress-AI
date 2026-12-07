@@ -86,6 +86,11 @@ export const App: React.FC = () => {
   const [mpChat, setMpChat] = useState<LobbyChatEntry[]>([]);
   const [mpError, setMpError] = useState<string | null>(null);
 
+  const handleClearEmailTokens = useCallback(() => {
+    setPendingVerifyToken(null);
+    setPendingResetToken(null);
+  }, []);
+
   const handleCallsignChange = useCallback((next: string) => {
     const cleaned = next.slice(0, 18);
     setCallsign(cleaned);
@@ -451,10 +456,7 @@ export const App: React.FC = () => {
           initialTab={accountTab}
           initialVerifyToken={pendingVerifyToken}
           initialResetToken={pendingResetToken}
-          onClearEmailTokens={() => {
-            setPendingVerifyToken(null);
-            setPendingResetToken(null);
-          }}
+          onClearEmailTokens={handleClearEmailTokens}
           onBack={() => setScreen('menu')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
           onCallsignSynced={handleCallsignChange}
