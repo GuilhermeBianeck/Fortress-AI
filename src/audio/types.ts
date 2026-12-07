@@ -106,6 +106,14 @@ export function mapIdToBgmTheme(mapId: MapId): BgmTheme {
       return 'canyon';
     case 'multi_tier_fortress':
       return 'fortress';
+    case 'emerald_valley':
+      return 'sky';
+    case 'frostpeak_glacier':
+      return 'citadel';
+    case 'sunken_colosseum':
+      return 'fortress';
+    case 'obsidian_crater':
+      return 'cavern';
   }
 }
 

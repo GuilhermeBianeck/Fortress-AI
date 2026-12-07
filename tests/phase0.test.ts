@@ -21,7 +21,7 @@ describe('Phase 0 — Frozen Contracts & Config Integrity', () => {
     expect(TERRAIN_MAT.LAVA_HAZARD).toBe(7);
   });
 
-  it('has 17 distinct medieval weapons, 6 items, 3 combo modifiers, and 5 maps', () => {
+  it('has 17 distinct medieval weapons, 6 items, 3 combo modifiers, and 9 maps', () => {
     const weapons = readJson<{ weapons: WeaponConfig[] }>('weapons.json').weapons;
     const itemsDoc = readJson<{ items: unknown[]; comboModifiers: unknown[] }>('items.json');
     const maps = readJson<{ maps: MapConfig[] }>('maps.json').maps;
@@ -30,8 +30,8 @@ describe('Phase 0 — Frozen Contracts & Config Integrity', () => {
     expect(new Set(weapons.map((w) => w.id)).size).toBe(17);
     expect(itemsDoc.items).toHaveLength(6);
     expect(itemsDoc.comboModifiers).toHaveLength(3);
-    expect(maps).toHaveLength(5);
-    expect(new Set(maps.map((m) => m.id)).size).toBe(5);
+    expect(maps).toHaveLength(9);
+    expect(new Set(maps.map((m) => m.id)).size).toBe(9);
   });
 
   it('enforces Zero-P2W schema on store.json, 20 Battle Pass tiers, and 6+ quests', () => {

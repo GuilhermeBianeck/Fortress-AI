@@ -57,6 +57,10 @@ const BIOME_SKY_TINT: Record<MapId, { overlay: string; valleyAlpha: number }> = 
   destructible_cavern: { overlay: 'rgba(194, 65, 12, 0.24)', valleyAlpha: 0.85 },
   narrow_bridge: { overlay: 'rgba(186, 230, 253, 0.22)', valleyAlpha: 0.9 },
   multi_tier_fortress: { overlay: 'rgba(180, 120, 48, 0.16)', valleyAlpha: 0.92 },
+  emerald_valley: { overlay: 'rgba(167, 243, 208, 0.08)', valleyAlpha: 0.98 },
+  frostpeak_glacier: { overlay: 'rgba(147, 197, 253, 0.26)', valleyAlpha: 0.88 },
+  sunken_colosseum: { overlay: 'rgba(245, 158, 11, 0.18)', valleyAlpha: 0.91 },
+  obsidian_crater: { overlay: 'rgba(220, 38, 38, 0.22)', valleyAlpha: 0.84 },
 };
 
 export class BattleRenderer {

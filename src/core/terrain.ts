@@ -466,6 +466,18 @@ export class TerrainBitmask {
       case 'multi_tier_fortress':
         buildMultiTierFortress(terrain, rng);
         break;
+      case 'emerald_valley':
+        buildEmeraldValley(terrain, rng);
+        break;
+      case 'frostpeak_glacier':
+        buildFrostpeakGlacier(terrain, rng);
+        break;
+      case 'sunken_colosseum':
+        buildSunkenColosseum(terrain, rng);
+        break;
+      case 'obsidian_crater':
+        buildObsidianCrater(terrain, rng);
+        break;
     }
     terrain.cachedHash = null;
     return terrain;
@@ -689,4 +701,123 @@ function buildMultiTierFortress(t: TerrainBitmask, rng: Mulberry32): void {
 
   // Moat water hazard
   fillHazardWater(t, 810, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 6: Sunlit Valley — deep continuous rolling emerald hills anchored on solid bedrock */
+function buildEmeraldValley(t: TerrainBitmask, rng: Mulberry32): void {
+  const phase = rng.nextFloat(0, Math.PI * 2);
+  const w = t.width;
+
+  for (let x = 0; x < w; x++) {
+    const nx = (x - 800) / 800; // -1..1
+    // Flanking gentle hillsides peaking around x=260 and x=1340, dipping into a wide central meadow
+    const hillProfile = Math.cos(nx * Math.PI * 1.15) * 58; // +58 at center (lower y=580), -58 at flanks (higher y=464)
+    const gentleRoll =
+      Math.sin(x * 0.014 + phase) * 16 + Math.cos(x * 0.032 - phase * 0.7) * 7;
+    const surfaceY = Math.max(410, Math.min(620, Math.round(522 + hillProfile + gentleRoll)));
+
+    for (let y = surfaceY; y < t.height; y++) {
+      const d = y - surfaceY;
+      let mat: TerrainMaterialCode = TERRAIN_MAT.STONE;
+      if (d < 68) {
+        mat = TERRAIN_MAT.SOIL;
+      } else if (y >= 852) {
+        mat = TERRAIN_MAT.BEDROCK;
+      }
+      t.data[y * w + x] = mat;
+    }
+  }
+
+  // Central valley oil patch + hillside frost patches
+  t.paintSurface(800, 580, 62, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(570, 520, 40, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1030, 520, 40, TERRAIN_MAT.ICE_SURFACE);
+}
+
+/** Map 7: Frostpeak Glacier — twin icy forts split by a towering central alpine ridge */
+function buildFrostpeakGlacier(t: TerrainBitmask, rng: Mulberry32): void {
+  const p1 = rng.nextFloat(0, Math.PI * 2);
+  const p2 = rng.nextFloat(0, Math.PI * 2);
+
+  // Left & Right thick glacial fortresses with sturdy outer ice-stone cliff footings
+  fillIsland(t, 315, 435, 245, 225, 56, p1, false);
+  fillRectMat(t, 85, 540, 245, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 95, 840, 235, 899, TERRAIN_MAT.BEDROCK);
+
+  fillIsland(t, 1285, 435, 245, 225, 56, p1 + 1.8, false);
+  fillRectMat(t, 1355, 540, 1515, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1365, 840, 1505, 899, TERRAIN_MAT.BEDROCK);
+
+  // Towering central snow-capped glacier peak rewarding high 65°+ arcs
+  fillIsland(t, 800, 345, 210, 275, 64, p2, true);
+
+  // Glacial ice shelves on crests & central peak
+  t.paintSurface(425, 445, 64, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(800, 355, 92, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1175, 445, 64, TERRAIN_MAT.ICE_SURFACE);
+
+  // Deep glacial fjord water below
+  fillHazardWater(t, 800, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 8: Sunken Colosseum — stepped ancient amphitheater with destructible marble pillars */
+function buildSunkenColosseum(t: TerrainBitmask, rng: Mulberry32): void {
+  const phase = rng.nextFloat(0, Math.PI * 2);
+  const w = t.width;
+
+  // Stepped left & right stone grandstands anchored to bedrock
+  for (let x = 0; x < w; x++) {
+    const distCenter = Math.abs(x - 800);
+    if (distCenter >= 295) {
+      const wave = Math.round(Math.sin(x * 0.03 + phase) * 5);
+      const topY = distCenter >= 470 ? 450 + wave : 525 + wave;
+      for (let y = topY; y < t.height; y++) {
+        const d = y - topY;
+        let mat: TerrainMaterialCode = TERRAIN_MAT.STONE;
+        if (d < 48) mat = TERRAIN_MAT.SOIL;
+        else if (y >= 845) mat = TERRAIN_MAT.BEDROCK;
+        t.data[y * w + x] = mat;
+      }
+    }
+  }
+
+  // Wide central sunken sand arena above flooded catacomb moat
+  fillIsland(t, 800, 605, 315, 185, 56, phase + 0.9, false);
+
+  // Two tall destructible ancient stone columns shielding the arena floor
+  fillRectMat(t, 640, 425, 688, 635, TERRAIN_MAT.STONE);
+  fillRectMat(t, 632, 415, 696, 434, TERRAIN_MAT.SOIL);
+  fillRectMat(t, 912, 425, 960, 635, TERRAIN_MAT.STONE);
+  fillRectMat(t, 904, 415, 968, 434, TERRAIN_MAT.SOIL);
+
+  // Central arena oil pit
+  t.paintSurface(800, 610, 74, TERRAIN_MAT.OIL_SURFACE);
+
+  // Flooded catacomb moat
+  fillHazardWater(t, 825, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 9: Obsidian Caldera — open-sky volcanic cliffs & basalt bastions over molten magma */
+function buildObsidianCrater(t: TerrainBitmask, rng: Mulberry32): void {
+  const p1 = rng.nextFloat(0, Math.PI * 2);
+  const p2 = rng.nextFloat(0, Math.PI * 2);
+
+  // Jagged left & right obsidian rim cliffs (~235px thick)
+  fillIsland(t, 260, 445, 225, 235, 52, p1, false);
+  fillIsland(t, 1340, 445, 225, 235, 52, p1 + 2.2, false);
+
+  // Mid-field stepped basalt defense bastions (2v2 inner spawns at x=570 / 1030)
+  fillIsland(t, 565, 550, 140, 165, 44, p2, false);
+  fillIsland(t, 1035, 550, 140, 165, 44, p2 + 1.5, false);
+
+  // Central volcanic obsidian spire soaked in oil
+  fillIsland(t, 800, 470, 145, 215, 48, p1 + 0.8, true);
+
+  // Ignitable oil veins on spire and basalt bastions
+  t.paintSurface(800, 478, 68, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(565, 556, 48, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(1035, 556, 48, TERRAIN_MAT.OIL_SURFACE);
+
+  // Molten magma caldera floor
+  fillHazardWater(t, 805, TERRAIN_MAT.LAVA_HAZARD);
 }

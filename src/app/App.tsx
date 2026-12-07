@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AdminSectionId, PolicyType } from '@shared/platformTypes';
 import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
-import type { MatchInitOptions } from '@core/index';
+import type { MapId } from '@shared/types';
+import { getAllMaps, type MatchInitOptions } from '@core/index';
 import { getProfileStore } from '@economy/index';
 import { loadAllAssets, type LoadedAssets } from '@render/index';
 import {
@@ -93,11 +94,23 @@ export const App: React.FC = () => {
 
   const [loadout, setLoadout] = useState<LoadoutConfig>({
     mode: 'skirmish_1v1',
-    mapId: 'floating_islands',
+    mapId: 'random',
     weaponId: 'mortar',
     aiDifficulty: 'medium',
     aiArchetype: 'tactician',
   });
+  const lastQuickMapRef = useRef<MapId | null>(null);
+
+  const pickRandomMapId = useCallback((): MapId => {
+    const allMaps = getAllMaps();
+    const pool =
+      allMaps.length > 1 && lastQuickMapRef.current
+        ? allMaps.filter((m) => m.id !== lastQuickMapRef.current)
+        : allMaps;
+    const picked = pool[Math.floor(Math.random() * pool.length)]?.id ?? 'floating_islands';
+    lastQuickMapRef.current = picked;
+    return picked;
+  }, []);
 
   // Active match configuration
   const [matchKey, setMatchKey] = useState(1);
@@ -333,8 +346,10 @@ export const App: React.FC = () => {
   }, [screen, isMultiplayerBattle, platformClient]);
 
   const startLocalSkirmish = useCallback(
-    (overrideMode?: 'skirmish_1v1' | 'skirmish_2v2') => {
+    (overrideMode?: 'skirmish_1v1' | 'skirmish_2v2', forceRandomMap = false) => {
       const mode = overrideMode ?? loadout.mode;
+      const resolvedMapId: MapId =
+        forceRandomMap || loadout.mapId === 'random' ? pickRandomMapId() : loadout.mapId;
       const cosmetics = profileStore.getLoadout();
       const seed = (Date.now() & 0x7fffffff) || 12345;
       const playerDisplayName = callsign.trim() || 'Commander';
@@ -405,7 +420,7 @@ export const App: React.FC = () => {
       setIsMultiplayerBattle(false);
       setActiveMatchOptions({
         seed,
-        mapId: loadout.mapId,
+        mapId: resolvedMapId,
         mode,
         enableTurnTimer: true,
         units,
@@ -413,12 +428,12 @@ export const App: React.FC = () => {
       setMatchKey((k) => k + 1);
       platformClient.trackEvent('match_started', 'gameplay', {
         mode,
-        mapId: loadout.mapId,
+        mapId: resolvedMapId,
         weaponId: loadout.weaponId,
       });
       setScreen('battle');
     },
-    [callsign, loadout, platformClient, profileStore],
+    [callsign, loadout, pickRandomMapId, platformClient, profileStore],
   );
 
   const startBossRaid = useCallback(() => {
@@ -489,7 +504,7 @@ export const App: React.FC = () => {
           callsign={callsign}
           onCallsignChange={handleCallsignChange}
           selectedWeaponId={loadout.weaponId}
-          onQuickSkirmish={(mode) => startLocalSkirmish(mode)}
+          onQuickSkirmish={(mode) => startLocalSkirmish(mode, true)}
           onBossRaid={startBossRaid}
           onOpenLobby={handleOpenLobby}
           onOpenLoadout={() => setScreen('loadout')}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Coins, Cpu, Crosshair, Lock, Map as MapIcon, Play, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Coins, Cpu, Crosshair, Lock, Map as MapIcon, Play, ShieldCheck, Shuffle, Sparkles } from 'lucide-react';
 import type { AIArchetype, AIDifficulty, MapId, WeaponClass, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
 import type { ProfileStore } from '@economy/index';
@@ -9,7 +9,7 @@ import { getAudioEngine } from '@audio/index';
 
 export interface LoadoutConfig {
   mode: 'skirmish_1v1' | 'skirmish_2v2';
-  mapId: MapId;
+  mapId: MapId | 'random';
   weaponId: WeaponId;
   aiDifficulty: AIDifficulty;
   aiArchetype: AIArchetype;
@@ -298,9 +298,32 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
           <div className="royal-parchment p-4">
             <div className="mb-2.5 flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
               <MapIcon className="h-4 w-4 text-[#72dcff]" />
-              <span>Battlefield Realm (5 Destructible Maps)</span>
+              <span>Battlefield Realm ({maps.length} Destructible Maps)</span>
             </div>
-            <div className="space-y-2">
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              <button
+                type="button"
+                onClick={() => onChange({ ...config, mapId: 'random' })}
+                data-testid="map-card-random"
+                className={`flex w-full items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition ${
+                  config.mapId === 'random'
+                    ? 'border-[#5cf2a4] bg-gradient-to-b from-[#0f6b47] to-[#083f2b] shadow-[0_0_16px_rgba(78,232,157,0.42)]'
+                    : 'border-[#e0ae46]/50 bg-[#0a1b37]/90 hover:border-[#ffe28a] hover:bg-[#13294d]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#f8fbff]">
+                    <Shuffle className="h-3.5 w-3.5 text-[#72f5b4]" />
+                    <span>Random Realm (Quick Battle)</span>
+                  </div>
+                  <div className="text-[11px] text-[#cfead9]">
+                    Automatically picks a fresh random map from all {maps.length} realms every match.
+                  </div>
+                </div>
+                <span className="ml-2 shrink-0 rounded-md border border-[#5cf2a4]/70 bg-[#052418] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8effca]">
+                  RANDOM
+                </span>
+              </button>
               {maps.map((m) => {
                 const active = m.id === config.mapId;
                 return (

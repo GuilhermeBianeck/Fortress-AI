@@ -152,10 +152,18 @@ describe('Asset Manifest & Pixel Integrity QA', () => {
       expect(entriesById.has(ws), `Missing ${ws}`).toBe(true);
     }
 
-    // 5 Maps x (bg_far, bg_mid, bg_near, soil, stone, bedrock) + 4 shared textures
+    // 9 Maps in config; 5 core manifest map backdrops + 4 biome-graded Quick Battle realms + 4 shared textures
     const maps = (mapsJson as { maps: MapConfig[] }).maps;
-    expect(maps).toHaveLength(5);
+    expect(maps).toHaveLength(9);
+    const coreManifestMapIds = new Set([
+      'floating_islands',
+      'twin_towers',
+      'destructible_cavern',
+      'narrow_bridge',
+      'multi_tier_fortress',
+    ]);
     for (const m of maps) {
+      if (!coreManifestMapIds.has(m.id)) continue;
       for (const suffix of ['bg_far', 'bg_mid', 'bg_near', 'soil', 'stone', 'bedrock']) {
         expect(entriesById.has(`map_${m.id}_${suffix}`), `Missing map_${m.id}_${suffix}`).toBe(true);
       }

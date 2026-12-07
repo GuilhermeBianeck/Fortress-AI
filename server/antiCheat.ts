@@ -17,6 +17,10 @@ const VALID_MAPS = new Set<MapId>([
   'destructible_cavern',
   'narrow_bridge',
   'multi_tier_fortress',
+  'emerald_valley',
+  'frostpeak_glacier',
+  'sunken_colosseum',
+  'obsidian_crater',
 ]);
 
 const VALID_WEAPONS = new Set<WeaponId>([

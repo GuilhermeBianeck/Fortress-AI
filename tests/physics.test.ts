@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { TERRAIN_MAT, WORLD_HEIGHT, WORLD_WIDTH } from '@shared/constants';
-import { GameEngine, TerrainBitmask, getPhysicsConfig, getWeaponConfig, simulateBallisticShot, computeWorldAngleRad } from '@core/index';
+import { GameEngine, TerrainBitmask, getAllMaps, getPhysicsConfig, getWeaponConfig, simulateBallisticShot, computeWorldAngleRad } from '@core/index';
 
 describe('Phase 1 — Deterministic Physics, Pixel Terrain & Core Integrity', () => {
   it('enforces pure headless core with ZERO DOM/Canvas/React/WebAudio imports in src/core/', () => {
@@ -183,5 +183,33 @@ describe('Phase 1 — Deterministic Physics, Pixel Terrain & Core Integrity', ()
     const elapsed = performance.now() - start;
     const msPerTick = elapsed / ticks;
     expect(msPerTick).toBeLessThan(2.0);
+  });
+
+  it('spawns all 4 units grounded on substantial solid terrain across all 9 maps', () => {
+    const maps = getAllMaps();
+    expect(maps.length).toBe(9);
+    for (const m of maps) {
+      const engine = new GameEngine({
+        seed: 2026,
+        mapId: m.id,
+        mode: 'skirmish_2v2',
+        enableTurnTimer: false,
+        units: [
+          { id: 'a1', name: 'A1', team: 'alpha', isAI: false, weaponId: 'mortar' },
+          { id: 'a2', name: 'A2', team: 'alpha', isAI: false, weaponId: 'longbow' },
+          { id: 'b1', name: 'B1', team: 'bravo', isAI: false, weaponId: 'mortar' },
+          { id: 'b2', name: 'B2', team: 'bravo', isAI: false, weaponId: 'longbow' },
+        ],
+      });
+      const minExpectedThickness = m.id === 'narrow_bridge' ? 60 : 95;
+      for (const u of engine.state.units) {
+        expect(u.grounded, `${m.id} unit ${u.id} must spawn grounded`).toBe(true);
+        const thickness = engine.terrain.getGroundThickness(u.x, u.y);
+        expect(
+          thickness,
+          `${m.id} unit ${u.id} at (${u.x}, ${u.y}) ground thickness`,
+        ).toBeGreaterThanOrEqual(minExpectedThickness);
+      }
+    }
   });
 });

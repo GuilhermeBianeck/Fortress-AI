@@ -21,7 +21,7 @@ import type {
   UnitState,
   WeaponId,
 } from '@shared/types';
-import { getAllComboModifiers, getAllItems, getAllWeapons, getWeaponConfig } from '@core/index';
+import { getAllComboModifiers, getAllItems, getAllWeapons, getMapConfig, getWeaponConfig } from '@core/index';
 import { getTurnOrderPreview } from '@gameplay/index';
 import { getAssetUrl } from '@render/assetLoader';
 import { battleArt } from '@sprites/battleArt';
@@ -200,6 +200,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               <Wind className="h-3.5 w-3.5 shrink-0" />
               <span>
                 WIND {windDir} {windMag}
+              </span>
+              <span className="hidden text-[#e6b348]/60 sm:inline">•</span>
+              <span className="hidden text-[10px] font-bold text-[#ffe6a3] sm:inline" data-testid="hud-map-name">
+                {getMapConfig(state.mapId).name}
               </span>
             </div>
           </div>

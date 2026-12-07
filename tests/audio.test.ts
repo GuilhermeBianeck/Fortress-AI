@@ -669,8 +669,22 @@ describe('BgmSequencer — Adaptive Themes, Intensity Acceleration & Wind Ambien
       'destructible_cavern',
       'narrow_bridge',
       'multi_tier_fortress',
+      'emerald_valley',
+      'frostpeak_glacier',
+      'sunken_colosseum',
+      'obsidian_crater',
     ];
-    expect(mapIds.map(mapIdToBgmTheme)).toEqual(['sky', 'citadel', 'cavern', 'canyon', 'fortress']);
+    expect(mapIds.map(mapIdToBgmTheme)).toEqual([
+      'sky',
+      'citadel',
+      'cavern',
+      'canyon',
+      'fortress',
+      'sky',
+      'citadel',
+      'fortress',
+      'cavern',
+    ]);
 
     // Start sky theme and verify normal tempo matches config/audio.json
     engine.bgm.start('sky');

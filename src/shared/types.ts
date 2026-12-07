@@ -55,7 +55,11 @@ export type MapId =
   | 'twin_towers'
   | 'destructible_cavern'
   | 'narrow_bridge'
-  | 'multi_tier_fortress';
+  | 'multi_tier_fortress'
+  | 'emerald_valley'
+  | 'frostpeak_glacier'
+  | 'sunken_colosseum'
+  | 'obsidian_crater';
 
 export type AIDifficulty = 'easy' | 'medium' | 'hard';
 export type AIArchetype = 'sniper' | 'demolitionist' | 'tactician';

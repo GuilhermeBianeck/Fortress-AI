@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
+  Shuffle,
   Users,
   Wifi,
   WifiOff,
@@ -250,7 +251,22 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </div>
 
                 <div>
-                  <div className="mb-1 font-extrabold text-[#bfd4ee]">Battlefield</div>
+                  <div className="mb-1 flex items-center justify-between font-extrabold text-[#bfd4ee]">
+                    <span>Battlefield ({maps.length})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pool = maps.filter((m) => m.id !== mapId);
+                        const pick = pool[Math.floor(Math.random() * pool.length)] ?? maps[0];
+                        if (pick) setMapId(pick.id);
+                      }}
+                      className="inline-flex items-center gap-1 text-[10px] font-bold text-[#72e6ff] hover:text-white"
+                      title="Roll random battlefield"
+                    >
+                      <Shuffle className="h-3 w-3" />
+                      Random
+                    </button>
+                  </div>
                   <select
                     value={mapId}
                     onChange={(e) => setMapId(e.target.value as MapId)}

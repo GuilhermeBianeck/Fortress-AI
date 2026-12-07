@@ -63,6 +63,38 @@ const BIOME_GRADES: Record<MapId, BiomeGrade> = {
     stoneTint: [146, 138, 126],
     stoneMix: 0.15,
   },
+  emerald_valley: {
+    earthTint: [136, 94, 54],
+    earthMix: 0.1,
+    grassTint: [76, 188, 66],
+    grassMix: 0.16,
+    stoneTint: [138, 148, 156],
+    stoneMix: 0.1,
+  },
+  frostpeak_glacier: {
+    earthTint: [96, 134, 174],
+    earthMix: 0.42,
+    grassTint: [216, 244, 255],
+    grassMix: 0.72,
+    stoneTint: [168, 206, 234],
+    stoneMix: 0.36,
+  },
+  sunken_colosseum: {
+    earthTint: [166, 118, 64],
+    earthMix: 0.32,
+    grassTint: [212, 168, 98],
+    grassMix: 0.56,
+    stoneTint: [204, 188, 162],
+    stoneMix: 0.34,
+  },
+  obsidian_crater: {
+    earthTint: [72, 38, 34],
+    earthMix: 0.48,
+    grassTint: [178, 78, 42],
+    grassMix: 0.62,
+    stoneTint: [82, 68, 80],
+    stoneMix: 0.4,
+  },
 };
 
 function lerpChannel(a: number, b: number, t: number): number {
