@@ -29,12 +29,15 @@ import {
   type AdminAbuseReportItem,
   type AdminAnalyticsSummary,
   type AdminAntiCheatItem,
+  type AdminBattleListItem,
+  type AdminBattlesResponse,
   type AdminModerationQueue,
   type AdminPlayerRow,
   type AdminRecentMatchItem,
   type AgeTier,
   type AntiCheatReportSummary,
   type AuthSessionSummary,
+  type BattleReviewDetail,
   type CareerStats,
   type ChatVisibilityMode,
   type ConsentPreferences,
@@ -45,6 +48,9 @@ import {
   type LeaderboardEntry,
   type LegalJurisdiction,
   type MatchHistoryRecord,
+  type MatchPerformanceSummary,
+  type MatchRecapPayload,
+  type PerformanceGrade,
   type PolicyType,
   type ServerLedgerEntry,
   type WeaponMasteryStat,
@@ -173,6 +179,8 @@ export interface RecordMatchStatsInput {
   finalStateHash: string;
   durationSec: number;
   commandsJson?: string;
+  performanceJson?: string | null;
+  recapJson?: string | null;
   mmrDelta?: number;
 }
 
@@ -442,8 +450,28 @@ export class PlatformDatabase {
         created_at INTEGER NOT NULL
       );
     `);
+
+    // Safe zero-downtime column migrations on f2_matches for battle recap & performance tracking
+    const matchCols = new Set(
+      (
+        this.db.prepare(`PRAGMA table_info(f2_matches)`).all() as Array<{ name: string }>
+      ).map((c) => c.name),
+    );
+    const alterStatements: Array<[string, string]> = [
+      ['weapon_id', `ALTER TABLE f2_matches ADD COLUMN weapon_id TEXT`],
+      ['shots_fired', `ALTER TABLE f2_matches ADD COLUMN shots_fired INTEGER NOT NULL DEFAULT 0`],
+      ['shots_hit', `ALTER TABLE f2_matches ADD COLUMN shots_hit INTEGER NOT NULL DEFAULT 0`],
+      ['performance_json', `ALTER TABLE f2_matches ADD COLUMN performance_json TEXT`],
+      ['recap_json', `ALTER TABLE f2_matches ADD COLUMN recap_json TEXT`],
+    ];
+    for (const [col, sql] of alterStatements) {
+      if (!matchCols.has(col)) {
+        this.db.exec(sql);
+      }
+    }
+
     this.db
-      .prepare(`INSERT OR REPLACE INTO f2_meta (key, value) VALUES ('schema_version', '2')`)
+      .prepare(`INSERT OR REPLACE INTO f2_meta (key, value) VALUES ('schema_version', '3')`)
       .run();
   }
 
@@ -2091,8 +2119,9 @@ export class PlatformDatabase {
         `INSERT INTO f2_matches (
           id, account_id, mode, map_id, seed, winner_team, player_team, won, turns,
           damage_dealt, pitfall_kills, elemental_reactions, high_angle_hits,
-          final_state_hash, duration_sec, commands_json, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          final_state_hash, duration_sec, commands_json, weapon_id, shots_fired, shots_hit,
+          performance_json, recap_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.matchId,
@@ -2111,6 +2140,11 @@ export class PlatformDatabase {
         input.finalStateHash.slice(0, 64),
         Math.max(1, Math.min(7200, Math.round(input.durationSec))),
         input.commandsJson ?? '[]',
+        input.weaponId ?? null,
+        Math.max(0, Math.min(500, Math.round(input.shotsFired))),
+        Math.max(0, Math.min(500, Math.round(input.shotsHit))),
+        input.performanceJson ?? null,
+        input.recapJson ?? null,
         now,
       );
 
@@ -2252,35 +2286,332 @@ export class PlatformDatabase {
     };
   }
 
+  attachMatchTelemetry(
+    accountId: string,
+    opts: {
+      matchId?: string;
+      seed?: number;
+      performanceJson?: string | null;
+      recapJson?: string | null;
+      durationSec?: number;
+    },
+  ): { ok: boolean; matchId?: string } {
+    let targetId: string | null = null;
+    if (opts.matchId) {
+      const row = this.db
+        .prepare(`SELECT id FROM f2_matches WHERE id = ? AND account_id = ?`)
+        .get(opts.matchId, accountId) as { id: string } | undefined;
+      if (row) targetId = row.id;
+    }
+    if (!targetId && opts.seed !== undefined) {
+      const row = this.db
+        .prepare(
+          `SELECT id FROM f2_matches
+           WHERE account_id = ? AND seed = ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .get(accountId, opts.seed) as { id: string } | undefined;
+      if (row) targetId = row.id;
+    }
+    if (!targetId) return { ok: false };
+
+    const safeDur =
+      opts.durationSec !== undefined && Number.isFinite(opts.durationSec)
+        ? Math.max(1, Math.min(7200, Math.round(opts.durationSec)))
+        : null;
+
+    this.db
+      .prepare(
+        `UPDATE f2_matches
+         SET performance_json = COALESCE(?, performance_json),
+             recap_json = COALESCE(?, recap_json),
+             duration_sec = COALESCE(?, duration_sec)
+         WHERE id = ? AND account_id = ?`,
+      )
+      .run(opts.performanceJson ?? null, opts.recapJson ?? null, safeDur, targetId, accountId);
+
+    return { ok: true, matchId: targetId };
+  }
+
   getMatchHistory(accountId: string, limit = 50): MatchHistoryRecord[] {
     const rows = this.db
       .prepare(
         `SELECT id, mode, map_id, seed, winner_team, player_team, won, turns,
-                damage_dealt, pitfall_kills, elemental_reactions, high_angle_hits,
-                final_state_hash, duration_sec, created_at
+                damage_dealt, shots_fired, shots_hit, pitfall_kills, elemental_reactions,
+                high_angle_hits, weapon_id, final_state_hash, duration_sec,
+                performance_json, recap_json, created_at
          FROM f2_matches
          WHERE account_id = ?
          ORDER BY created_at DESC LIMIT ?`,
       )
       .all(accountId, Math.max(1, Math.min(50, limit))) as Array<Record<string, unknown>>;
 
-    return rows.map((r) => ({
-      matchId: String(r.id),
-      mode: r.mode as MatchMode,
-      mapId: r.map_id as MapId,
-      seed: Number(r.seed),
-      winnerTeam: String(r.winner_team),
-      playerTeam: String(r.player_team),
-      won: Boolean(r.won),
-      turns: Number(r.turns),
-      damageDealt: Number(r.damage_dealt),
-      pitfallKills: Number(r.pitfall_kills),
-      elementalReactions: Number(r.elemental_reactions),
-      highAngleHits: Number(r.high_angle_hits),
-      finalStateHash: String(r.final_state_hash),
-      durationSec: Number(r.duration_sec),
-      createdAt: Number(r.created_at),
-    }));
+    return rows.map((r) => {
+      let perf: MatchPerformanceSummary | null = null;
+      if (typeof r.performance_json === 'string' && r.performance_json) {
+        try {
+          perf = JSON.parse(r.performance_json) as MatchPerformanceSummary;
+        } catch {
+          perf = null;
+        }
+      }
+      return {
+        matchId: String(r.id),
+        mode: r.mode as MatchMode,
+        mapId: r.map_id as MapId,
+        seed: Number(r.seed),
+        winnerTeam: String(r.winner_team),
+        playerTeam: String(r.player_team),
+        won: Boolean(r.won),
+        turns: Number(r.turns),
+        damageDealt: Number(r.damage_dealt),
+        shotsFired: Number(r.shots_fired ?? 0),
+        shotsHit: Number(r.shots_hit ?? 0),
+        pitfallKills: Number(r.pitfall_kills),
+        elementalReactions: Number(r.elemental_reactions),
+        highAngleHits: Number(r.high_angle_hits),
+        weaponId: (r.weapon_id as WeaponId | null) ?? null,
+        finalStateHash: String(r.final_state_hash),
+        durationSec: Number(r.duration_sec),
+        createdAt: Number(r.created_at),
+        avgFps: perf ? perf.avgFps : null,
+        p95FrameMs: perf ? perf.p95FrameMs : null,
+        perfGrade: perf ? perf.grade : null,
+        hasRecap: Boolean(r.recap_json),
+      };
+    });
+  }
+
+  getBattleReview(
+    matchId: string,
+    opts?: { requesterAccountId?: string; includeEmail?: boolean },
+  ): BattleReviewDetail | null {
+    const row = this.db
+      .prepare(
+        `SELECT m.id, m.account_id, m.mode, m.map_id, m.seed, m.winner_team, m.player_team,
+                m.won, m.turns, m.damage_dealt, m.shots_fired, m.shots_hit,
+                m.pitfall_kills, m.elemental_reactions, m.high_angle_hits, m.weapon_id,
+                m.final_state_hash, m.duration_sec, m.commands_json,
+                m.performance_json, m.recap_json, m.created_at,
+                p.display_name, a.email_normalized
+         FROM f2_matches m
+         LEFT JOIN f2_profiles p ON p.account_id = m.account_id
+         LEFT JOIN f2_accounts a ON a.id = m.account_id
+         WHERE m.id = ?`,
+      )
+      .get(matchId) as Record<string, unknown> | undefined;
+
+    if (!row) return null;
+    const ownerId = (row.account_id as string | null) ?? null;
+    if (opts?.requesterAccountId && ownerId !== opts.requesterAccountId) {
+      return null;
+    }
+
+    let performance: MatchPerformanceSummary | null = null;
+    if (typeof row.performance_json === 'string' && row.performance_json) {
+      try {
+        performance = JSON.parse(row.performance_json) as MatchPerformanceSummary;
+      } catch {
+        performance = null;
+      }
+    }
+
+    let recap: MatchRecapPayload | null = null;
+    if (typeof row.recap_json === 'string' && row.recap_json) {
+      try {
+        recap = JSON.parse(row.recap_json) as MatchRecapPayload;
+      } catch {
+        recap = null;
+      }
+    }
+
+    let commandsCount = 0;
+    if (typeof row.commands_json === 'string' && row.commands_json) {
+      try {
+        const parsed = JSON.parse(row.commands_json);
+        if (Array.isArray(parsed)) commandsCount = parsed.length;
+      } catch {
+        commandsCount = 0;
+      }
+    }
+
+    return {
+      matchId: String(row.id),
+      accountId: ownerId,
+      displayName: (row.display_name as string | null) ?? null,
+      ...(opts?.includeEmail ? { email: (row.email_normalized as string | null) ?? null } : {}),
+      mode: row.mode as MatchMode,
+      mapId: row.map_id as MapId,
+      seed: Number(row.seed),
+      winnerTeam: String(row.winner_team),
+      playerTeam: String(row.player_team),
+      won: Boolean(row.won),
+      turns: Number(row.turns),
+      damageDealt: Number(row.damage_dealt),
+      shotsFired: Number(row.shots_fired ?? 0),
+      shotsHit: Number(row.shots_hit ?? 0),
+      pitfallKills: Number(row.pitfall_kills),
+      elementalReactions: Number(row.elemental_reactions),
+      highAngleHits: Number(row.high_angle_hits),
+      weaponId: (row.weapon_id as WeaponId | null) ?? null,
+      finalStateHash: String(row.final_state_hash),
+      durationSec: Number(row.duration_sec),
+      createdAt: Number(row.created_at),
+      commandsCount,
+      performance,
+      recap,
+    };
+  }
+
+  listAdminBattles(opts?: {
+    query?: string;
+    mode?: string;
+    mapId?: string;
+    perf?: 'all' | 'tracked' | 'low_fps';
+    limit?: number;
+  }): AdminBattlesResponse {
+    const query = (opts?.query ?? '').trim().toLowerCase();
+    const modeFilter = (opts?.mode ?? 'all').trim();
+    const mapFilter = (opts?.mapId ?? 'all').trim();
+    const perfFilter = opts?.perf ?? 'all';
+    const limit = Math.max(1, Math.min(200, Math.round(opts?.limit ?? 80)));
+
+    const rows = this.db
+      .prepare(
+        `SELECT m.id, m.account_id, m.mode, m.map_id, m.winner_team, m.player_team,
+                m.won, m.turns, m.damage_dealt, m.shots_fired, m.shots_hit,
+                m.pitfall_kills, m.duration_sec, m.performance_json, m.recap_json, m.created_at,
+                p.display_name, a.email_normalized
+         FROM f2_matches m
+         LEFT JOIN f2_profiles p ON p.account_id = m.account_id
+         LEFT JOIN f2_accounts a ON a.id = m.account_id
+         ORDER BY m.created_at DESC
+         LIMIT 500`,
+      )
+      .all() as Array<Record<string, unknown>>;
+
+    const gradeCounts: Record<PerformanceGrade, number> = { S: 0, A: 0, B: 0, C: 0, D: 0 };
+    let trackedMatches = 0;
+    let fpsSum = 0;
+    let p95Sum = 0;
+    let smoothMatches = 0;
+    let totalDuration = 0;
+    let totalTurns = 0;
+
+    const deviceAgg = new Map<string, { matches: number; fpsSum: number; p95Sum: number }>();
+    const mapAgg = new Map<string, { matches: number; durSum: number; fpsSum: number; fpsCount: number }>();
+    const filtered: AdminBattleListItem[] = [];
+
+    for (const r of rows) {
+      const mode = r.mode as MatchMode;
+      const mapId = r.map_id as MapId;
+      const durationSec = Number(r.duration_sec ?? 0);
+      const turns = Number(r.turns ?? 1);
+      totalDuration += durationSec;
+      totalTurns += turns;
+
+      let perf: MatchPerformanceSummary | null = null;
+      if (typeof r.performance_json === 'string' && r.performance_json) {
+        try {
+          perf = JSON.parse(r.performance_json) as MatchPerformanceSummary;
+        } catch {
+          perf = null;
+        }
+      }
+
+      const mEntry = mapAgg.get(mapId) ?? { matches: 0, durSum: 0, fpsSum: 0, fpsCount: 0 };
+      mEntry.matches++;
+      mEntry.durSum += durationSec;
+
+      if (perf && Number.isFinite(perf.avgFps)) {
+        trackedMatches++;
+        fpsSum += perf.avgFps;
+        p95Sum += perf.p95FrameMs;
+        if (perf.avgFps >= 50) smoothMatches++;
+        if (perf.grade in gradeCounts) gradeCounts[perf.grade]++;
+
+        const dKey = perf.deviceClass || 'desktop';
+        const dEntry = deviceAgg.get(dKey) ?? { matches: 0, fpsSum: 0, p95Sum: 0 };
+        dEntry.matches++;
+        dEntry.fpsSum += perf.avgFps;
+        dEntry.p95Sum += perf.p95FrameMs;
+        deviceAgg.set(dKey, dEntry);
+
+        mEntry.fpsSum += perf.avgFps;
+        mEntry.fpsCount++;
+      }
+      mapAgg.set(mapId, mEntry);
+
+      if (modeFilter !== 'all' && mode !== modeFilter) continue;
+      if (mapFilter !== 'all' && mapId !== mapFilter) continue;
+      if (perfFilter === 'tracked' && !perf) continue;
+      if (perfFilter === 'low_fps' && (!perf || perf.avgFps >= 45)) continue;
+
+      const displayName = (r.display_name as string | null) ?? null;
+      const email = (r.email_normalized as string | null) ?? null;
+      const matchId = String(r.id);
+
+      if (query) {
+        const hay = `${matchId} ${displayName ?? ''} ${email ?? ''} ${mode} ${mapId}`.toLowerCase();
+        if (!hay.includes(query)) continue;
+      }
+
+      filtered.push({
+        matchId,
+        accountId: (r.account_id as string | null) ?? null,
+        displayName,
+        email,
+        mode,
+        mapId,
+        winnerTeam: String(r.winner_team),
+        playerTeam: String(r.player_team),
+        won: Boolean(r.won),
+        turns,
+        damageDealt: Number(r.damage_dealt ?? 0),
+        shotsFired: Number(r.shots_fired ?? 0),
+        shotsHit: Number(r.shots_hit ?? 0),
+        pitfallKills: Number(r.pitfall_kills ?? 0),
+        durationSec,
+        createdAt: Number(r.created_at ?? 0),
+        avgFps: perf ? perf.avgFps : null,
+        p95FrameMs: perf ? perf.p95FrameMs : null,
+        jankFrames: perf ? perf.jankFrames : null,
+        deviceClass: perf ? perf.deviceClass : null,
+        perfGrade: perf ? perf.grade : null,
+        hasRecap: Boolean(r.recap_json),
+      });
+    }
+
+    return {
+      total: filtered.length,
+      performanceOverview: {
+        trackedMatches,
+        avgFps: trackedMatches > 0 ? Math.round((fpsSum / trackedMatches) * 10) / 10 : null,
+        avgP95FrameMs: trackedMatches > 0 ? Math.round((p95Sum / trackedMatches) * 10) / 10 : null,
+        smoothMatchesPct:
+          trackedMatches > 0 ? Math.round((smoothMatches / trackedMatches) * 1000) / 10 : null,
+        avgDurationSec: rows.length > 0 ? Math.round(totalDuration / rows.length) : 0,
+        avgTurns: rows.length > 0 ? Math.round((totalTurns / rows.length) * 10) / 10 : 0,
+        gradeCounts,
+        byDevice: Array.from(deviceAgg.entries())
+          .map(([deviceClass, v]) => ({
+            deviceClass,
+            matches: v.matches,
+            avgFps: Math.round((v.fpsSum / v.matches) * 10) / 10,
+            avgP95FrameMs: Math.round((v.p95Sum / v.matches) * 10) / 10,
+          }))
+          .sort((a, b) => b.matches - a.matches),
+        byMap: Array.from(mapAgg.entries())
+          .map(([mapId, v]) => ({
+            mapId,
+            matches: v.matches,
+            avgDurationSec: Math.round(v.durSum / v.matches),
+            avgFps: v.fpsCount > 0 ? Math.round((v.fpsSum / v.fpsCount) * 10) / 10 : null,
+          }))
+          .sort((a, b) => b.matches - a.matches),
+      },
+      battles: filtered.slice(0, limit),
+    };
   }
 
   getLeaderboard(limit = 25): LeaderboardEntry[] {

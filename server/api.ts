@@ -13,6 +13,9 @@ import {
   type AgeTier,
   type ChatVisibilityMode,
   type ConsentPreferences,
+  type MatchPerformanceSummary,
+  type MatchRecapPayload,
+  type PerformanceGrade,
   type PolicyType,
   type TelemetryEventInput,
 } from '@shared/platformTypes';
@@ -86,6 +89,83 @@ function clearSessionCookie(res: Response): void {
   ];
   if (isProd) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function sanitizePerformancePayload(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  const avgFps = Number(p.avgFps);
+  const p95FrameMs = Number(p.p95FrameMs);
+  if (!Number.isFinite(avgFps) || avgFps <= 0 || avgFps > 300) return null;
+  const rawGrade = String(p.grade ?? 'B');
+  const grade: PerformanceGrade =
+    rawGrade === 'S' || rawGrade === 'A' || rawGrade === 'B' || rawGrade === 'C' || rawGrade === 'D'
+      ? rawGrade
+      : avgFps >= 55
+        ? 'S'
+        : avgFps >= 48
+          ? 'A'
+          : avgFps >= 38
+            ? 'B'
+            : avgFps >= 25
+              ? 'C'
+              : 'D';
+  const rawDevice = String(p.deviceClass ?? 'desktop');
+  const deviceClass: MatchPerformanceSummary['deviceClass'] =
+    rawDevice === 'mobile' || rawDevice === 'tablet' ? rawDevice : 'desktop';
+
+  const clean: MatchPerformanceSummary = {
+    avgFps: Math.round(avgFps * 10) / 10,
+    minFps: Math.max(0, Math.min(300, Math.round((Number(p.minFps) || avgFps) * 10) / 10)),
+    p95FrameMs: Math.max(0, Math.min(1000, Math.round((Number.isFinite(p95FrameMs) ? p95FrameMs : 16.7) * 10) / 10)),
+    maxFrameMs: Math.max(0, Math.min(5000, Math.round((Number(p.maxFrameMs) || 16.7) * 10) / 10)),
+    jankFrames: Math.max(0, Math.min(1_000_000, Math.round(Number(p.jankFrames) || 0))),
+    framesRendered: Math.max(0, Math.min(10_000_000, Math.round(Number(p.framesRendered) || 0))),
+    avgPhysicsTickMs: Math.max(0, Math.min(200, Math.round((Number(p.avgPhysicsTickMs) || 0) * 100) / 100)),
+    maxParticles: Math.max(0, Math.min(50_000, Math.round(Number(p.maxParticles) || 0))),
+    viewport: String(p.viewport ?? '').slice(0, 32),
+    deviceClass,
+    grade,
+  };
+  return JSON.stringify(clean);
+}
+
+function sanitizeRecapPayload(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<MatchRecapPayload>;
+  const units = Array.isArray(r.units) ? r.units.slice(0, 12) : [];
+  const timeline = Array.isArray(r.timeline)
+    ? r.timeline.slice(0, 80).map((ev) => ({
+        turn: Math.max(0, Math.min(500, Math.round(Number(ev.turn) || 0))),
+        elapsedSec: Math.max(0, Math.min(7200, Math.round(Number(ev.elapsedSec) || 0))),
+        kind: ev.kind,
+        summary: String(ev.summary ?? '').slice(0, 180),
+        actorName: ev.actorName ? String(ev.actorName).slice(0, 32) : undefined,
+        targetName: ev.targetName ? String(ev.targetName).slice(0, 32) : undefined,
+        value: ev.value !== undefined ? Math.round(Number(ev.value) || 0) : undefined,
+        highlight: Boolean(ev.highlight),
+      }))
+    : [];
+  const highlights = Array.isArray(r.highlights)
+    ? r.highlights.slice(0, 12).map((h) => String(h).slice(0, 48))
+    : [];
+
+  const clean: MatchRecapPayload = {
+    version: 1,
+    startedAt: Number(r.startedAt) || Date.now(),
+    endedAt: Number(r.endedAt) || Date.now(),
+    durationSec: Math.max(1, Math.min(7200, Math.round(Number(r.durationSec) || 1))),
+    weaponId: (typeof r.weaponId === 'string' ? r.weaponId : 'mortar') as WeaponId,
+    shotsFired: Math.max(0, Math.min(500, Math.round(Number(r.shotsFired) || 0))),
+    shotsHit: Math.max(0, Math.min(500, Math.round(Number(r.shotsHit) || 0))),
+    accuracyPct: Math.max(0, Math.min(100, Math.round(Number(r.accuracyPct) || 0))),
+    units,
+    timeline,
+    highlights,
+  };
+  const serialized = JSON.stringify(clean);
+  if (serialized.length > 36_000) return null;
+  return serialized;
 }
 
 export function createPlatformApiRouter(
@@ -842,6 +922,8 @@ export function createPlatformApiRouter(
       weaponId: (typeof b.weaponId === 'string' ? b.weaponId : 'mortar') as WeaponId,
       finalStateHash: String(b.finalStateHash ?? '').slice(0, 64),
       durationSec: Number(b.durationSec) || 60,
+      performanceJson: sanitizePerformancePayload(b.performance),
+      recapJson: sanitizeRecapPayload(b.recap),
       mmrDelta: 0,
     });
 
@@ -855,9 +937,50 @@ export function createPlatformApiRouter(
     });
 
     res.json({
+      matchId,
       career,
       account: db.getAccountProfile(auth.accountId),
     });
+  });
+
+  // Attach client-side FPS performance + battle recap timeline to completed PvP matches
+  router.post('/stats/attach-match-telemetry', (req, res) => {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    const b = (req.body ?? {}) as {
+      matchId?: string;
+      seed?: number;
+      durationSec?: number;
+      performance?: unknown;
+      recap?: unknown;
+    };
+    const performanceJson = sanitizePerformancePayload(b.performance);
+    const recapJson = sanitizeRecapPayload(b.recap);
+    const resAttach = db.attachMatchTelemetry(auth.accountId, {
+      matchId: typeof b.matchId === 'string' ? b.matchId.slice(0, 64) : undefined,
+      seed: typeof b.seed === 'number' && Number.isFinite(b.seed) ? b.seed : undefined,
+      durationSec: typeof b.durationSec === 'number' ? b.durationSec : undefined,
+      performanceJson,
+      recapJson,
+    });
+    res.json(resAttach);
+  });
+
+  // Player-scoped Battle Recap & Performance Review (enforces ownership, admins can inspect any)
+  router.get('/matches/:matchId', (req, res) => {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    const matchId = String(req.params.matchId ?? '').trim();
+    const account = db.getAccountProfile(auth.accountId);
+    const detail = db.getBattleReview(matchId, {
+      requesterAccountId: account?.isAdmin ? undefined : auth.accountId,
+      includeEmail: Boolean(account?.isAdmin),
+    });
+    if (!detail) {
+      res.status(404).json({ error: 'Battle recap not found.' });
+      return;
+    }
+    res.json(detail);
   });
 
   // ---------------------------------------------------------------------------
@@ -1098,6 +1221,37 @@ export function createPlatformApiRouter(
     const days = Number(req.query.days ?? 30);
     const summary = db.getAdminAnalyticsSummary(Number.isFinite(days) ? days : 30);
     res.json(summary);
+  });
+
+  router.get('/admin/matches', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const q = String(req.query.q ?? '');
+    const mode = String(req.query.mode ?? 'all');
+    const mapId = String(req.query.mapId ?? 'all');
+    const rawPerf = String(req.query.perf ?? 'all');
+    const perf =
+      rawPerf === 'tracked' || rawPerf === 'low_fps' ? rawPerf : 'all';
+    const limit = Number(req.query.limit ?? 80);
+    res.json(
+      db.listAdminBattles({
+        query: q,
+        mode,
+        mapId,
+        perf,
+        limit: Number.isFinite(limit) ? limit : 80,
+      }),
+    );
+  });
+
+  router.get('/admin/matches/:matchId', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const matchId = String(req.params.matchId ?? '').trim();
+    const detail = db.getBattleReview(matchId, { includeEmail: true });
+    if (!detail) {
+      res.status(404).json({ error: 'Battle record not found.' });
+      return;
+    }
+    res.json(detail);
   });
 
   router.get('/admin/system', (req, res) => {

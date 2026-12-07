@@ -15,6 +15,11 @@ import type {
   TeamId,
 } from '@shared/types';
 import { GameEngine, getWeaponConfig, type MatchInitOptions } from '@core/index';
+import {
+  MatchPerformanceTracker,
+  saveLocalBattleRecap,
+} from '../platform/matchPerformanceTracker';
+import type { BattleReviewDetail } from '@shared/platformTypes';
 import { buildAIWorldSnapshot, decideAITurnCommands } from '@ai/index';
 import {
   BattleRenderer,
@@ -89,8 +94,10 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [isCharging, setIsCharging] = useState(false);
   const [chargingPower, setChargingPower] = useState(0);
   const [postMatchRewards, setPostMatchRewards] = useState<MatchRewardBreakdown | null>(null);
+  const [battleReview, setBattleReview] = useState<BattleReviewDetail | null>(null);
 
   // Power charging & power-bar scrubbing refs (60 FPS smooth)
+  const perfTrackerRef = useRef<MatchPerformanceTracker | null>(null);
   const chargingRef = useRef(false);
   const chargeStartMsRef = useRef(0);
   const chargePowerRef = useRef(0);
@@ -215,7 +222,12 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     settledRef.current = false;
     firstShotTrackedRef.current = false;
     setPostMatchRewards(null);
+    setBattleReview(null);
     cancelAllActiveInputs();
+
+    const perfTracker = new MatchPerformanceTracker();
+    const detachPerfTracker = perfTracker.attachEngine(engine);
+    perfTrackerRef.current = perfTracker;
 
     const renderer = new BattleRenderer();
     if (assetsRef.current) renderer.setAssets(assetsRef.current);
@@ -269,16 +281,59 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
       );
 
-      // Sync career statistics & consent-gated gameplay telemetry
+      // Build per-game FPS/frame-pacing performance summary + battle recap timeline
+      const performanceSummary = perfTracker.buildPerformanceSummary();
+      const durationSec = perfTracker.getElapsedSec();
+      const recapPayload = perfTracker.buildRecapPayload({
+        engine,
+        playerUnitIds: myIds,
+        playerTeam,
+        won: ev.winnerTeam === playerTeam,
+        bossDefeated: ev.bossDefeated,
+        performance: performanceSummary,
+      });
+
+      const primaryUnit = engine.state.units.find((u) => myIds.has(u.id));
+      let shotsFired = 0;
+      let shotsHit = 0;
+      for (const id of myIds) {
+        shotsFired += engine.state.stats.shotsFired[id] ?? 0;
+        shotsHit += engine.state.stats.shotsHit[id] ?? 0;
+      }
+
       const platform = getPlatformClient();
+      const finalStateHash = engine.getStateHash();
+      const reviewDetail: BattleReviewDetail = {
+        matchId,
+        accountId: platform.getSnapshot().account?.accountId ?? null,
+        displayName:
+          platform.getSnapshot().account?.displayName ?? primaryUnit?.name ?? 'Commander',
+        mode: engine.state.mode,
+        mapId: engine.state.mapId,
+        seed: engine.state.seed,
+        winnerTeam: ev.winnerTeam,
+        playerTeam,
+        won: ev.winnerTeam === playerTeam,
+        turns: engine.state.turnNumber,
+        damageDealt: dmg,
+        shotsFired,
+        shotsHit,
+        pitfallKills: pitfalls,
+        elementalReactions: reactions,
+        highAngleHits: highAngles,
+        weaponId: primaryUnit?.weaponId ?? 'mortar',
+        finalStateHash,
+        durationSec,
+        createdAt: Date.now(),
+        commandsCount: recapPayload.timeline.length,
+        performance: performanceSummary,
+        recap: recapPayload,
+      };
+      saveLocalBattleRecap(reviewDetail);
+      setBattleReview(reviewDetail);
+
+      // Sync career statistics, per-game performance, battle recap & consent-gated telemetry
       if (!isMultiplayer) {
-        const primaryUnit = engine.state.units.find((u) => myIds.has(u.id));
-        let shotsFired = 0;
-        let shotsHit = 0;
-        for (const id of myIds) {
-          shotsFired += engine.state.stats.shotsFired[id] ?? 0;
-          shotsHit += engine.state.stats.shotsHit[id] ?? 0;
-        }
         void platform.recordLocalMatch({
           matchId,
           mode: engine.state.mode,
@@ -296,16 +351,42 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           highAngleHits: highAngles,
           bossDefeated: ev.bossDefeated,
           weaponId: primaryUnit?.weaponId ?? 'mortar',
-          finalStateHash: engine.getStateHash(),
-          durationSec: Math.max(1, Math.round(engine.state.tick / 60)),
+          finalStateHash,
+          durationSec,
+          performance: performanceSummary,
+          recap: recapPayload,
         });
+      } else {
+        // Attach client-side FPS & recap to server-authoritative PvP match record
+        setTimeout(() => {
+          void platform.attachMatchTelemetry({
+            seed: engine.state.seed,
+            durationSec,
+            performance: performanceSummary,
+            recap: recapPayload,
+          });
+        }, 450);
       }
+
       platform.trackEvent('match_completed', 'gameplay', {
         mode: engine.state.mode,
         mapId: engine.state.mapId,
         won: ev.winnerTeam === playerTeam,
         turns: engine.state.turnNumber,
+        durationSec,
+        avgFps: performanceSummary.avgFps,
+        perfGrade: performanceSummary.grade,
         multiplayer: isMultiplayer,
+      });
+      platform.trackEvent('game_performance', 'performance', {
+        mode: engine.state.mode,
+        mapId: engine.state.mapId,
+        avgFps: performanceSummary.avgFps,
+        minFps: performanceSummary.minFps,
+        p95FrameMs: performanceSummary.p95FrameMs,
+        jankFrames: performanceSummary.jankFrames,
+        deviceClass: performanceSummary.deviceClass,
+        grade: performanceSummary.grade,
       });
 
       setPostMatchRewards(breakdown);
@@ -421,6 +502,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     return () => {
       delete window.__FORTRESS_DEBUG__;
       offMatchEnded();
+      detachPerfTracker();
+      perfTrackerRef.current = null;
       detachQuests();
       detachAudio();
       audio.bgm.stop();
@@ -463,7 +546,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     let lastChargeTickVal = 0;
 
     const loop = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      const rawDeltaMs = now - lastTs;
+      const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
       lastTs = now;
 
       const engine = engineRef.current;
@@ -567,7 +651,9 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         }
 
         // Advance deterministic 60 Hz physics (paused cleanly during 40-80ms hit-stop!)
+        let physicsMs = 0;
         if (!hitStopped) {
+          const physStart = performance.now();
           accumulator += dt;
           let steps = 0;
           while (accumulator >= FIXED_DT && steps < 4) {
@@ -575,6 +661,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             accumulator -= FIXED_DT;
             steps++;
           }
+          physicsMs = performance.now() - physStart;
 
           // Fair AI turn execution (only in non-multiplayer modes)
           if (!isMultiplayer && engine.getPhase() === 'aiming') {
@@ -600,6 +687,15 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
               aiThinkTimerRef.current = 0;
             }
           }
+        }
+
+        // Record per-frame performance sample while match is active
+        if (!settledRef.current && perfTrackerRef.current) {
+          perfTrackerRef.current.recordFrame(
+            rawDeltaMs,
+            physicsMs,
+            renderer.getMetrics().activeParticles,
+          );
         }
 
         hudSyncAccum += dt;
@@ -1141,6 +1237,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             })
             .reduce((s, [, v]) => s + v, 0)}
           rewards={postMatchRewards}
+          battleReview={battleReview}
           profileStore={profileStore}
           onPlayAgain={onPlayAgain}
           onReturnMenu={onReturnMenu}

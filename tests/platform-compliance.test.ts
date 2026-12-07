@@ -897,6 +897,162 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
           headers: { Authorization: `Bearer ${adminData.token}` },
         });
         expect(purgeRes.status).toBe(200);
+
+        // 8. Per-Game Performance Telemetry & Battle Recap Review (User-Scoped + Admin-Wide)
+        // Re-login regular player (suspension properly revoked their previous session!)
+        const regularRelogin = await fetch(`${baseUrl}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'regular@fortressbattle.com',
+            password: 'RegularPassword123!',
+          }),
+        });
+        expect(regularRelogin.status).toBe(200);
+        const regularFresh = (await regularRelogin.json()) as { token: string };
+
+        const battleId = `perf_match_${Date.now()}`;
+        const recMatchRes = await fetch(`${baseUrl}/api/stats/record-local-match`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${regularFresh.token}` },
+          body: JSON.stringify({
+            matchId: battleId,
+            mode: 'skirmish_1v1',
+            mapId: 'floating_islands',
+            seed: 424242,
+            winnerTeam: 'alpha',
+            playerTeam: 'alpha',
+            won: true,
+            turns: 6,
+            damageDealt: 1120,
+            shotsFired: 4,
+            shotsHit: 3,
+            pitfallKills: 1,
+            elementalReactions: 2,
+            highAngleHits: 1,
+            bossDefeated: false,
+            weaponId: 'mortar',
+            finalStateHash: 'abc12345def67890',
+            durationSec: 134,
+            performance: {
+              avgFps: 59.4,
+              minFps: 52.1,
+              p95FrameMs: 18.2,
+              maxFrameMs: 28.5,
+              jankFrames: 0,
+              framesRendered: 7940,
+              avgPhysicsTickMs: 0.45,
+              maxParticles: 64,
+              viewport: '1440x900@2x',
+              deviceClass: 'desktop',
+              grade: 'S',
+            },
+            recap: {
+              version: 1,
+              startedAt: Date.now() - 134_000,
+              endedAt: Date.now(),
+              durationSec: 134,
+              weaponId: 'mortar',
+              shotsFired: 4,
+              shotsHit: 3,
+              accuracyPct: 75,
+              units: [
+                {
+                  id: 'player_1',
+                  name: 'RegularKnight',
+                  team: 'alpha',
+                  isAI: false,
+                  weaponId: 'mortar',
+                  alive: true,
+                  hp: 620,
+                  maxHp: 1000,
+                  damageDealt: 1120,
+                  shotsFired: 4,
+                  shotsHit: 3,
+                  accuracyPct: 75,
+                  pitfallKills: 1,
+                  highAngleHits: 1,
+                  elementalReactions: 2,
+                },
+              ],
+              timeline: [
+                {
+                  turn: 1,
+                  elapsedSec: 12,
+                  kind: 'shot',
+                  actorName: 'RegularKnight',
+                  summary: 'RegularKnight fired mortar (68° · 74% pwr)',
+                },
+                {
+                  turn: 6,
+                  elapsedSec: 132,
+                  kind: 'ko',
+                  targetName: 'Ivory Tactician',
+                  summary: 'Ivory Tactician fell (pitfall) — ELIMINATED!',
+                  highlight: true,
+                },
+              ],
+              highlights: ['Sharpshooter (75%)', 'Pitfall KO x1', 'Silky 59 FPS'],
+            },
+          }),
+        });
+        expect(recMatchRes.status).toBe(200);
+
+        // Owner can fetch their own match history (with FPS + duration) and full Battle Recap
+        const myStatsRes = await fetch(`${baseUrl}/api/stats/me`, {
+          headers: { Authorization: `Bearer ${regularFresh.token}` },
+        });
+        const myStats = (await myStatsRes.json()) as {
+          matches: Array<{ matchId: string; durationSec: number; avgFps?: number; perfGrade?: string }>;
+        };
+        const recorded = myStats.matches.find((m) => m.matchId === battleId);
+        expect(recorded?.durationSec).toBe(134);
+        expect(recorded?.avgFps).toBe(59.4);
+        expect(recorded?.perfGrade).toBe('S');
+
+        const myRecapRes = await fetch(`${baseUrl}/api/matches/${battleId}`, {
+          headers: { Authorization: `Bearer ${regularFresh.token}` },
+        });
+        expect(myRecapRes.status).toBe(200);
+        const myRecap = (await myRecapRes.json()) as {
+          durationSec: number;
+          performance: { avgFps: number; grade: string };
+          recap: { timeline: unknown[]; highlights: string[] };
+        };
+        expect(myRecap.durationSec).toBe(134);
+        expect(myRecap.performance.avgFps).toBe(59.4);
+        expect(myRecap.recap.timeline.length).toBe(2);
+
+        // Another non-admin player CANNOT view RegularKnight's battle recap (404)
+        const strangerRecapRes = await fetch(`${baseUrl}/api/matches/${battleId}`, {
+          headers: { Authorization: `Bearer ${guest.token}` },
+        });
+        expect(strangerRecapRes.status).toBe(404);
+
+        // Admin CAN inspect all battles + aggregate performance overview + full individual battle recap
+        const adminBattlesRes = await fetch(`${baseUrl}/api/admin/matches?perf=tracked`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(adminBattlesRes.status).toBe(200);
+        const adminBattles = (await adminBattlesRes.json()) as {
+          total: number;
+          performanceOverview: { trackedMatches: number; avgFps: number; smoothMatchesPct: number };
+          battles: Array<{ matchId: string; avgFps: number; durationSec: number }>;
+        };
+        expect(adminBattles.performanceOverview.trackedMatches).toBeGreaterThanOrEqual(1);
+        expect(adminBattles.performanceOverview.avgFps).toBeGreaterThan(50);
+        expect(adminBattles.battles.some((b) => b.matchId === battleId)).toBe(true);
+
+        const adminDetailRes = await fetch(`${baseUrl}/api/admin/matches/${battleId}`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(adminDetailRes.status).toBe(200);
+        const adminDetail = (await adminDetailRes.json()) as {
+          email?: string;
+          performance: { grade: string };
+        };
+        expect(adminDetail.email).toBe('regular@fortressbattle.com');
+        expect(adminDetail.performance.grade).toBe('S');
       } finally {
         if (prevAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
         else process.env.ADMIN_EMAILS = prevAdminEmails;

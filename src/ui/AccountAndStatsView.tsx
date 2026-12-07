@@ -4,7 +4,9 @@ import {
   Award,
   BarChart3,
   CheckCircle2,
+  Clock,
   Download,
+  Eye,
   FileText,
   KeyRound,
   LogOut,
@@ -16,14 +18,21 @@ import {
   User,
 } from 'lucide-react';
 import type {
+  BattleReviewDetail,
   CareerStats,
   FairPlayStanding,
   LeaderboardEntry,
   MatchHistoryRecord,
   PolicyType,
 } from '@shared/platformTypes';
+import {
+  findLocalBattleRecap,
+  formatDurationSec,
+  listLocalBattleRecaps,
+} from '../platform/matchPerformanceTracker';
 import { battleArt } from '@sprites/battleArt';
 import { getPlatformClient } from '../platform/platformClient';
+import { BattleReviewModal } from './BattleReviewModal';
 import { NeutralAgeGateModal } from './PrivacyBannerAndAgeGate';
 import { RoyalLaurelWreath } from './RoyalOrnament';
 import { TurnstileWidget } from './TurnstileWidget';
@@ -83,6 +92,8 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   const [deletePhrase, setDeletePhrase] = useState('');
   const [exportPreview, setExportPreview] = useState<string | null>(null);
   const [showAgeGate, setShowAgeGate] = useState(false);
+  const [selectedBattle, setSelectedBattle] = useState<BattleReviewDetail | null>(null);
+  const [loadingBattleId, setLoadingBattleId] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
   const registerOpenedTrackedRef = useRef(false);
@@ -323,6 +334,58 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
       setFairPlay(fp);
     }
   };
+
+  const handleOpenMyBattleRecap = async (matchId: string) => {
+    setLoadingBattleId(matchId);
+    setErrorMsg(null);
+    const localHit = findLocalBattleRecap(matchId);
+    const cloudRes = await client.fetchMyBattleReview(matchId);
+    setLoadingBattleId(null);
+    if (cloudRes.ok) {
+      setSelectedBattle(cloudRes.data);
+      return;
+    }
+    if (localHit) {
+      setSelectedBattle(localHit);
+      return;
+    }
+    setErrorMsg(cloudRes.error ?? 'Could not load battle recap.');
+  };
+
+  // Merge cloud match history with any locally cached offline recaps not yet synced
+  const mergedMatches: MatchHistoryRecord[] = (() => {
+    const byId = new Map<string, MatchHistoryRecord>();
+    for (const m of matches) byId.set(m.matchId, m);
+    for (const loc of listLocalBattleRecaps()) {
+      if (!byId.has(loc.matchId)) {
+        byId.set(loc.matchId, {
+          matchId: loc.matchId,
+          mode: loc.mode,
+          mapId: loc.mapId,
+          seed: loc.seed,
+          winnerTeam: loc.winnerTeam,
+          playerTeam: loc.playerTeam,
+          won: loc.won,
+          turns: loc.turns,
+          damageDealt: loc.damageDealt,
+          shotsFired: loc.shotsFired,
+          shotsHit: loc.shotsHit,
+          pitfallKills: loc.pitfallKills,
+          elementalReactions: loc.elementalReactions,
+          highAngleHits: loc.highAngleHits,
+          weaponId: loc.weaponId,
+          finalStateHash: loc.finalStateHash,
+          durationSec: loc.durationSec,
+          createdAt: loc.createdAt,
+          avgFps: loc.performance?.avgFps ?? null,
+          p95FrameMs: loc.performance?.p95FrameMs ?? null,
+          perfGrade: loc.performance?.grade ?? null,
+          hasRecap: Boolean(loc.recap),
+        });
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) => b.createdAt - a.createdAt);
+  })();
 
   const acc = snap.account;
 
@@ -903,39 +966,58 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              {/* Recent Match History */}
+              {/* Recent Match History & Battle Recaps */}
               <div className="royal-card-sapphire space-y-2.5 p-4 text-xs">
                 <h3 className="flex items-center gap-1.5 font-royal text-sm font-black text-[#8ce8ff]">
                   <Award className="h-4 w-4 text-[#72e6ff]" />
-                  Recent Match History ({matches.length})
+                  Recent Battles &amp; Recaps ({mergedMatches.length})
                 </h3>
-                {matches.length === 0 ? (
+                {mergedMatches.length === 0 ? (
                   <p className="text-[#9cb6d4]">
-                    Complete a skirmish, Boss Raid, or PvP match to record career statistics and
-                    deterministic replays.
+                    Complete a skirmish, Boss Raid, or PvP match to record career statistics,
+                    performance metrics, and full battle recaps.
                   </p>
                 ) : (
-                  <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
-                    {matches.map((m) => (
+                  <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                    {mergedMatches.map((m) => (
                       <div
                         key={m.matchId}
-                        className="flex items-center justify-between rounded-lg border border-[#e0ae46]/40 bg-[#08162d] px-2.5 py-2"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e0ae46]/40 bg-[#08162d] px-2.5 py-2"
                       >
-                        <div>
-                          <div className="font-extrabold text-[#f4f8ff]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5 font-extrabold text-[#f4f8ff]">
                             <span className={m.won ? 'text-[#5cf2a4]' : 'text-[#ff7d6b]'}>
                               {m.won ? 'VICTORY' : 'DEFEAT'}
-                            </span>{' '}
-                            • {m.mode.replace('_', ' ')} ({m.mapId.replace(/_/g, ' ')})
+                            </span>
+                            <span>
+                              • {m.mode.replace(/_/g, ' ')} ({m.mapId.replace(/_/g, ' ')})
+                            </span>
+                            {m.avgFps != null && (
+                              <span className="rounded border border-[#5cf2a4]/40 bg-[#0a3c29] px-1.5 py-0.5 font-mono text-[9px] font-black text-[#8effca]">
+                                {Math.round(m.avgFps)} FPS{m.perfGrade ? ` · ${m.perfGrade}` : ''}
+                              </span>
+                            )}
                           </div>
-                          <div className="text-[10px] text-[#9cb6d4]">
-                            {m.damageDealt} DMG • {m.turns} turns • Hash{' '}
-                            <span className="font-mono text-[#7ce3ff]">{m.finalStateHash.slice(0, 8)}</span>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[#9cb6d4]">
+                            <span className="inline-flex items-center gap-1 font-mono text-[#ffe799]">
+                              <Clock className="h-3 w-3" />
+                              {formatDurationSec(m.durationSec)}
+                            </span>
+                            <span>• {m.damageDealt} DMG</span>
+                            <span>• {m.turns} turns</span>
+                            <span>• {new Date(m.createdAt).toLocaleDateString()}</span>
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-[#9cb6d4]">
-                          {new Date(m.createdAt).toLocaleDateString()}
-                        </span>
+                        <button
+                          type="button"
+                          disabled={loadingBattleId === m.matchId}
+                          onClick={() => void handleOpenMyBattleRecap(m.matchId)}
+                          data-testid={`my-battle-recap-${m.matchId}`}
+                          className="royal-btn-sapphire !min-h-[30px] shrink-0 px-2.5 text-[10px] uppercase"
+                        >
+                          <Eye className="h-3 w-3" />
+                          {loadingBattleId === m.matchId ? '...' : 'Recap'}
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -1214,6 +1296,13 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
           </div>
         )}
       </div>
+
+      {selectedBattle && (
+        <BattleReviewModal
+          battle={selectedBattle}
+          onClose={() => setSelectedBattle(null)}
+        />
+      )}
 
       {showAgeGate && (
         <NeutralAgeGateModal

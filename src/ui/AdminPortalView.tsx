@@ -10,11 +10,14 @@ import {
   Ban,
   BarChart3,
   CheckCircle2,
+  Clock,
   Coins,
   Crown,
   Database,
   Download,
   ExternalLink,
+  Eye,
+  Gauge,
   Gem,
   KeyRound,
   LayoutDashboard,
@@ -37,16 +40,20 @@ import {
 } from 'lucide-react';
 import type {
   AdminAnalyticsSummary,
+  AdminBattlesResponse,
   AdminCampaignTemplateInfo,
   AdminModerationQueue,
   AdminPlayerRow,
   AdminSectionId,
   AdminSystemStatus,
+  BattleReviewDetail,
 } from '@shared/platformTypes';
+import { formatDurationSec } from '../platform/matchPerformanceTracker';
 import { battleArt } from '@sprites/battleArt';
 import { ADMIN_SECTION_PATHS, findBiggestDropStepId } from '../platform/adminRoutes';
 import { getPlatformClient } from '../platform/platformClient';
 import { AdminAnalyticsPanels } from './AdminAnalyticsView';
+import { BattleReviewModal } from './BattleReviewModal';
 
 const SESSION_ADMIN_KEY_STORAGE = 'fortress_admin_analytics_key';
 
@@ -105,6 +112,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
   const [system, setSystem] = useState<AdminSystemStatus | null>(null);
+  const [battlesData, setBattlesData] = useState<AdminBattlesResponse | null>(null);
   const [playersData, setPlayersData] = useState<{ total: number; players: AdminPlayerRow[] } | null>(
     null,
   );
@@ -121,6 +129,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Battles tab filters & recap modal
+  const [battleSearch, setBattleSearch] = useState('');
+  const [battleModeFilter, setBattleModeFilter] = useState('all');
+  const [battlePerfFilter, setBattlePerfFilter] = useState<'all' | 'tracked' | 'low_fps'>('all');
+  const [selectedBattle, setSelectedBattle] = useState<BattleReviewDetail | null>(null);
+  const [loadingBattleId, setLoadingBattleId] = useState<string | null>(null);
 
   // Players tab filters & selected drawer
   const [playerSearch, setPlayerSearch] = useState('');
@@ -218,6 +233,28 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     else setError(res.error);
   }, [client, isSessionAdmin, activeKey]);
 
+  const refreshBattles = useCallback(async () => {
+    if (!isSessionAdmin && !activeKey) return;
+    const res = await client.fetchAdminBattles(
+      { query: battleSearch, mode: battleModeFilter, perf: battlePerfFilter, limit: 100 },
+      activeKey,
+    );
+    if (res.ok) setBattlesData(res.data);
+    else setError(res.error);
+  }, [client, isSessionAdmin, activeKey, battleSearch, battleModeFilter, battlePerfFilter]);
+
+  const handleOpenAdminBattle = useCallback(
+    async (matchId: string) => {
+      setLoadingBattleId(matchId);
+      setError(null);
+      const res = await client.fetchAdminBattleReview(matchId, activeKey);
+      setLoadingBattleId(null);
+      if (res.ok) setSelectedBattle(res.data);
+      else setError(res.error);
+    },
+    [client, activeKey],
+  );
+
   // Auto-load core overview & analytics whenever authorized or window changes
   useEffect(() => {
     if (!isSessionAdmin && !adminKey.trim()) return;
@@ -249,7 +286,16 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   useEffect(() => {
     if (!isAuthorized) return;
     let cancelled = false;
-    if (section === 'players') {
+    if (section === 'battles') {
+      void client
+        .fetchAdminBattles(
+          { query: battleSearch, mode: battleModeFilter, perf: battlePerfFilter, limit: 100 },
+          activeKey,
+        )
+        .then((res) => {
+          if (!cancelled && res.ok) setBattlesData(res.data);
+        });
+    } else if (section === 'players') {
       void client
         .fetchAdminPlayers({ query: playerSearch, filter: playerFilter, limit: 100 }, activeKey)
         .then((res) => {
@@ -267,7 +313,17 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [section, isAuthorized, activeKey, client, playerSearch, playerFilter]);
+  }, [
+    section,
+    isAuthorized,
+    activeKey,
+    client,
+    playerSearch,
+    playerFilter,
+    battleSearch,
+    battleModeFilter,
+    battlePerfFilter,
+  ]);
 
   const handleAdminSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,9 +356,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     setKeyInput('');
     setAnalytics(null);
     setSystem(null);
+    setBattlesData(null);
     setPlayersData(null);
     setModeration(null);
     setCampaigns(null);
+    setSelectedBattle(null);
     setError(null);
     try {
       window.sessionStorage.removeItem(SESSION_ADMIN_KEY_STORAGE);
@@ -314,6 +372,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   const handleRefreshAll = async () => {
     setNotice(null);
     await refreshCore(activeKey, days);
+    if (section === 'battles') await refreshBattles();
     if (section === 'players') await refreshPlayers();
     if (section === 'moderation') await refreshModeration();
     if (section === 'campaigns') await refreshCampaigns();
@@ -405,6 +464,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   }> = [
     { id: 'overview', label: 'Command Center', shortLabel: 'Overview', icon: LayoutDashboard },
     { id: 'analytics', label: 'Funnels & Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+    {
+      id: 'battles',
+      label: 'Battles & Perf',
+      shortLabel: 'Battles',
+      icon: Swords,
+      badge: analytics?.overview.totalMatches,
+      badgeTone: 'amber',
+    },
     {
       id: 'players',
       label: 'Players & Economy',
@@ -718,6 +785,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 <p className="text-[11px] font-semibold text-[#b8d4f0]">
                   {section === 'overview' && 'Live platform pulse, shortcuts & operational status'}
                   {section === 'analytics' && 'Onboarding, Gameplay & Store drop-off funnels'}
+                  {section === 'battles' && 'Per-game FPS performance, match durations & battle recaps'}
                   {section === 'players' && 'Search accounts, grant Gold/Gems, moderate & verify'}
                   {section === 'moderation' && 'Anti-cheat flags, GDPR Art. 22 appeals & abuse logs'}
                   {section === 'campaigns' && 'Send test emails or broadcast to verified opted-in players'}
@@ -912,6 +980,15 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                       accent: 'text-[#72e6ff]',
                     },
                     {
+                      id: 'battles' as const,
+                      title: 'Battles & Game Performance',
+                      desc: 'Inspect previous battles with full turn-by-turn recaps, durations, FPS, p95 frame pacing, and lag detection by device or map.',
+                      stat: `${analytics?.overview.totalMatches ?? 0} battles recorded`,
+                      icon: Gauge,
+                      cta: 'Review Battles',
+                      accent: 'text-[#ffe799]',
+                    },
+                    {
                       id: 'players' as const,
                       title: 'Players & Economy Controls',
                       desc: 'Search any commander, grant or adjust Gold & Gems via auditable ledger, verify emails, revoke sessions, or suspend accounts.',
@@ -1025,10 +1102,19 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   </div>
 
                   <div className="royal-parchment space-y-2.5 p-4 text-xs">
-                    <h3 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
-                      <Swords className="h-4 w-4 text-[#ffd262]" />
-                      Recent Completed Battles
-                    </h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+                        <Swords className="h-4 w-4 text-[#ffd262]" />
+                        Recent Completed Battles
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => navigateSection('battles')}
+                        className="text-[11px] font-extrabold text-[#72e6ff] underline hover:text-white"
+                      >
+                        View All &amp; Perf →
+                      </button>
+                    </div>
                     {!system || system.recentMatches.length === 0 ? (
                       <div className="royal-parchment-inset p-4 text-center text-[#8ea9c9]">
                         No recorded matches yet.
@@ -1036,17 +1122,20 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                     ) : (
                       <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
                         {system.recentMatches.slice(0, 8).map((m) => (
-                          <div
+                          <button
                             key={m.id}
-                            className="royal-parchment-inset flex items-center justify-between gap-2 px-3 py-1.5"
+                            type="button"
+                            onClick={() => void handleOpenAdminBattle(m.id)}
+                            className="royal-parchment-inset flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left transition hover:border-[#72e6ff]"
                           >
                             <div className="min-w-0 truncate">
                               <strong className="text-[#eef6ff]">{m.displayName ?? 'Guest'}</strong>
                               <span className="ml-1.5 text-[11px] text-[#9bb8d8]">
-                                {m.mode} • {m.mapId}
+                                {m.mode.replace(/_/g, ' ')} • {m.mapId.replace(/_/g, ' ')}
                               </span>
                             </div>
                             <div className="flex shrink-0 items-center gap-2 font-mono text-[10px]">
+                              <span className="text-[#ffe799]">{formatDurationSec(m.durationSec)}</span>
                               <span
                                 className={
                                   m.won ? 'font-black text-[#5cf2a4]' : 'font-bold text-[#ff9389]'
@@ -1054,10 +1143,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                               >
                                 {m.won ? 'WIN' : 'LOSS'}
                               </span>
-                              <span className="text-[#ffd262]">{m.damageDealt} dmg</span>
-                              <span className="text-[#8ea9c9]">{formatRelativeTime(m.createdAt)}</span>
+                              <span className="text-[#72e6ff]">
+                                {loadingBattleId === m.id ? '...' : 'Recap'}
+                              </span>
                             </div>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -1070,6 +1160,271 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             {/* SECTION 2: FUNNELS & ANALYTICS (/admin/analytics)               */}
             {/* =============================================================== */}
             {section === 'analytics' && analytics && <AdminAnalyticsPanels data={analytics} />}
+
+            {/* =============================================================== */}
+            {/* SECTION 2B: BATTLES & GAME PERFORMANCE (/admin/battles)         */}
+            {/* =============================================================== */}
+            {section === 'battles' && (
+              <div className="space-y-4 text-xs">
+                {/* Aggregate Performance Health KPIs */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                  {[
+                    {
+                      label: 'Avg FPS (Tracked)',
+                      val:
+                        battlesData?.performanceOverview.avgFps != null
+                          ? `${battlesData.performanceOverview.avgFps} FPS`
+                          : '—',
+                      sub: `${battlesData?.performanceOverview.trackedMatches ?? 0} tracked battles`,
+                      accent: 'text-[#5cf2a4]',
+                    },
+                    {
+                      label: 'Avg p95 Frame Time',
+                      val:
+                        battlesData?.performanceOverview.avgP95FrameMs != null
+                          ? `${battlesData.performanceOverview.avgP95FrameMs} ms`
+                          : '—',
+                      sub: 'Target ≤ 22 ms (60 FPS)',
+                      accent: 'text-[#72e6ff]',
+                    },
+                    {
+                      label: 'Smooth Games (50+ FPS)',
+                      val:
+                        battlesData?.performanceOverview.smoothMatchesPct != null
+                          ? `${battlesData.performanceOverview.smoothMatchesPct}%`
+                          : '—',
+                      sub: `S:${battlesData?.performanceOverview.gradeCounts.S ?? 0} A:${battlesData?.performanceOverview.gradeCounts.A ?? 0} B:${battlesData?.performanceOverview.gradeCounts.B ?? 0} C/D:${(battlesData?.performanceOverview.gradeCounts.C ?? 0) + (battlesData?.performanceOverview.gradeCounts.D ?? 0)}`,
+                      accent: 'text-[#ffe799]',
+                    },
+                    {
+                      label: 'Avg Match Duration',
+                      val: formatDurationSec(battlesData?.performanceOverview.avgDurationSec ?? 0),
+                      sub: `${battlesData?.performanceOverview.avgTurns ?? 0} avg turns`,
+                      accent: 'text-[#ffd262]',
+                    },
+                    {
+                      label: 'Battles Matching Filter',
+                      val: String(battlesData?.total ?? 0),
+                      sub: 'Click any row for full recap',
+                      accent: 'text-[#dceafc]',
+                    },
+                    {
+                      label: 'Low-FPS Alerts (<45)',
+                      val: String(
+                        (battlesData?.performanceOverview.gradeCounts.C ?? 0) +
+                          (battlesData?.performanceOverview.gradeCounts.D ?? 0),
+                      ),
+                      sub: 'Filter Low FPS to inspect',
+                      accent:
+                        (battlesData?.performanceOverview.gradeCounts.C ?? 0) +
+                          (battlesData?.performanceOverview.gradeCounts.D ?? 0) >
+                        0
+                          ? 'text-[#ff8b80]'
+                          : 'text-[#5cf2a4]',
+                    },
+                  ].map((k) => (
+                    <div key={k.label} className="royal-parchment-inset p-3 text-center">
+                      <div className="text-[10px] font-bold tracking-wider text-[#8ea9c9] uppercase">
+                        {k.label}
+                      </div>
+                      <div className={`mt-1 font-royal text-xl font-black ${k.accent}`}>{k.val}</div>
+                      <div className="mt-0.5 text-[10px] font-semibold text-[#9bb8d8]">{k.sub}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Device Class & Map Performance Breakdown */}
+                {battlesData && (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="royal-parchment space-y-2.5 p-4">
+                      <h2 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+                        <Gauge className="h-4 w-4 text-[#72e6ff]" />
+                        Performance by Device Class
+                      </h2>
+                      {battlesData.performanceOverview.byDevice.length === 0 ? (
+                        <p className="text-[#8ea9c9]">
+                          No client FPS telemetry recorded yet — complete any battle to populate
+                          desktop/mobile/tablet frame pacing stats.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {battlesData.performanceOverview.byDevice.map((d) => (
+                            <div
+                              key={d.deviceClass}
+                              className="royal-parchment-inset flex items-center justify-between px-3 py-2"
+                            >
+                              <span className="font-bold text-[#eef6ff] capitalize">
+                                {d.deviceClass} ({d.matches} games)
+                              </span>
+                              <span className="font-mono text-[11px] text-[#5cf2a4]">
+                                {d.avgFps} FPS • p95 {d.avgP95FrameMs}ms
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="royal-parchment space-y-2.5 p-4">
+                      <h2 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+                        <Clock className="h-4 w-4 text-[#ffd262]" />
+                        Duration &amp; FPS by Map
+                      </h2>
+                      <div className="space-y-1.5">
+                        {battlesData.performanceOverview.byMap.map((m) => (
+                          <div
+                            key={m.mapId}
+                            className="royal-parchment-inset flex items-center justify-between px-3 py-2"
+                          >
+                            <span className="font-bold text-[#eef6ff]">
+                              {m.mapId.replace(/_/g, ' ')} ({m.matches})
+                            </span>
+                            <span className="font-mono text-[11px]">
+                              <span className="text-[#ffe799]">
+                                avg {formatDurationSec(m.avgDurationSec)}
+                              </span>
+                              {m.avgFps != null && (
+                                <span className="ml-2 text-[#5cf2a4]">{m.avgFps} FPS</span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Search & Filter Bar */}
+                <div className="royal-parchment flex flex-wrap items-center gap-2.5 p-3.5">
+                  <div className="relative min-w-[200px] flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7ca4cf]" />
+                    <input
+                      type="text"
+                      value={battleSearch}
+                      onChange={(e) => setBattleSearch(e.target.value)}
+                      placeholder="Search by commander, email, map, or match ID..."
+                      data-testid="admin-battles-search"
+                      className="royal-input w-full py-2 pr-3 pl-9"
+                    />
+                  </div>
+                  <select
+                    value={battleModeFilter}
+                    onChange={(e) => setBattleModeFilter(e.target.value)}
+                    className="royal-input px-2.5 py-2 font-bold"
+                  >
+                    <option value="all">All Modes</option>
+                    <option value="skirmish_1v1">1v1 Duel</option>
+                    <option value="skirmish_2v2">2v2 Squad</option>
+                    <option value="boss_raid">Boss Raid</option>
+                    <option value="multiplayer_pvp">Online PvP</option>
+                  </select>
+                  <div className="flex gap-1.5">
+                    {(
+                      [
+                        ['all', 'All Battles'],
+                        ['tracked', 'With FPS'],
+                        ['low_fps', 'Low FPS (<45)'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setBattlePerfFilter(id)}
+                        className={
+                          battlePerfFilter === id
+                            ? 'royal-btn-sapphire !min-h-[34px] px-3 text-[11px]'
+                            : 'royal-btn-parchment !min-h-[34px] px-3 text-[11px] font-extrabold'
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Previous Battles Directory */}
+                <div className="royal-parchment space-y-2.5 p-4">
+                  <h2 className="font-royal text-sm font-black text-[#ffe694]">
+                    Previous Battles Archive ({battlesData?.total ?? 0})
+                  </h2>
+                  {!battlesData || battlesData.battles.length === 0 ? (
+                    <div className="royal-parchment-inset p-6 text-center text-[#8ea9c9]">
+                      No battles match the current filter.
+                    </div>
+                  ) : (
+                    <div className="max-h-[520px] space-y-1.5 overflow-y-auto pr-1">
+                      {battlesData.battles.map((b) => (
+                        <div
+                          key={b.matchId}
+                          data-testid={`admin-battle-row-${b.matchId}`}
+                          className="royal-parchment-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                                  b.won
+                                    ? 'bg-[#0a3c29] text-[#6bf2b0]'
+                                    : 'bg-[#5c161d] text-[#ffc4c0]'
+                                }`}
+                              >
+                                {b.won ? 'WIN' : 'LOSS'}
+                              </span>
+                              <strong className="text-[#f4f8ff]">
+                                {b.displayName ?? 'Guest Commander'}
+                              </strong>
+                              {b.email && (
+                                <span className="font-mono text-[10px] text-[#8ea9c9]">
+                                  ({b.email})
+                                </span>
+                              )}
+                              <span className="text-[11px] text-[#bfd4ee]">
+                                • {b.mode.replace(/_/g, ' ')} on {b.mapId.replace(/_/g, ' ')}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2.5 font-mono text-[10px] text-[#9bb8d8]">
+                              <span className="text-[#ffe799]">
+                                ⏱ {formatDurationSec(b.durationSec)}
+                              </span>
+                              <span>{b.turns} turns</span>
+                              <span className="text-[#ff9b8f]">{b.damageDealt} DMG</span>
+                              {b.avgFps != null ? (
+                                <span
+                                  className={`rounded px-1.5 py-0.5 font-black ${
+                                    b.avgFps >= 50
+                                      ? 'bg-[#0a3c29] text-[#8effca]'
+                                      : b.avgFps >= 40
+                                        ? 'bg-[#4a3208] text-[#ffe078]'
+                                        : 'bg-[#5c161d] text-[#ffc4c0]'
+                                  }`}
+                                >
+                                  {b.avgFps} FPS (Grade {b.perfGrade}) • p95 {b.p95FrameMs}ms •{' '}
+                                  {b.deviceClass}
+                                </span>
+                              ) : (
+                                <span className="text-[#7892b2]">pre-telemetry</span>
+                              )}
+                              <span>{new Date(b.createdAt).toLocaleString()}</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={loadingBattleId === b.matchId}
+                            onClick={() => void handleOpenAdminBattle(b.matchId)}
+                            data-testid={`admin-battle-review-btn-${b.matchId}`}
+                            className="royal-btn-sapphire !min-h-[32px] shrink-0 px-3 text-[11px]"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            {loadingBattleId === b.matchId ? 'Loading...' : 'Review Battle'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* =============================================================== */}
             {/* SECTION 3: PLAYERS & ECONOMY CONTROLS (/admin/players)          */}
@@ -1346,6 +1701,19 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                             Account &amp; Moderation Controls
                           </div>
                           <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBattleSearch(selectedPlayer.email ?? selectedPlayer.displayName);
+                                setBattleModeFilter('all');
+                                setBattlePerfFilter('all');
+                                navigateSection('battles');
+                              }}
+                              className="royal-btn-sapphire col-span-2 !min-h-[34px] text-[11px]"
+                            >
+                              <Swords className="h-3.5 w-3.5" />
+                              View Player&apos;s Battles ({selectedPlayer.matchesPlayed})
+                            </button>
                             {selectedPlayer.accountType === 'registered' &&
                               !selectedPlayer.emailVerified && (
                                 <button
@@ -1926,6 +2294,14 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
           </main>
         </div>
       </div>
+
+      {selectedBattle && (
+        <BattleReviewModal
+          battle={selectedBattle}
+          isAdminView
+          onClose={() => setSelectedBattle(null)}
+        />
+      )}
     </div>
   );
 };

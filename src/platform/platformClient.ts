@@ -9,11 +9,13 @@ import {
   POLICY_VERSIONS,
   type AccountProfile,
   type AdminAnalyticsSummary,
+  type AdminBattlesResponse,
   type AdminCampaignTemplateInfo,
   type AdminModerationQueue,
   type AdminPlayerRow,
   type AdminSystemStatus,
   type AuthSessionSummary,
+  type BattleReviewDetail,
   type CareerStats,
   type ChatVisibilityMode,
   type ConsentPreferences,
@@ -21,6 +23,8 @@ import {
   type FairPlayStanding,
   type LeaderboardEntry,
   type MatchHistoryRecord,
+  type MatchPerformanceSummary,
+  type MatchRecapPayload,
   type PolicyType,
   type PrivacyContext,
   type TelemetryEventInput,
@@ -681,6 +685,8 @@ class PlatformClientStore {
     weaponId: WeaponId;
     finalStateHash: string;
     durationSec: number;
+    performance?: MatchPerformanceSummary;
+    recap?: MatchRecapPayload;
   }): Promise<void> {
     if (!this.snapshot.token) return;
     const res = await this.apiFetch<{ account: AccountProfile }>('/api/stats/record-local-match', {
@@ -690,6 +696,31 @@ class PlatformClientStore {
     if (res.ok) {
       this.syncAccountIntoSnapshot(res.data.account);
     }
+  }
+
+  async attachMatchTelemetry(payload: {
+    matchId?: string;
+    seed?: number;
+    durationSec?: number;
+    performance?: MatchPerformanceSummary;
+    recap?: MatchRecapPayload;
+  }): Promise<void> {
+    if (!this.snapshot.token) return;
+    await this.apiFetch('/api/stats/attach-match-telemetry', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async fetchMyBattleReview(
+    matchId: string,
+  ): Promise<{ ok: true; data: BattleReviewDetail } | { ok: false; error: string }> {
+    if (!this.snapshot.token) return { ok: false, error: 'Sign in required to fetch cloud battle recaps.' };
+    const res = await this.apiFetch<BattleReviewDetail>(
+      `/api/matches/${encodeURIComponent(matchId)}`,
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    return { ok: true, data: res.data };
   }
 
   async fetchFairPlayStanding(): Promise<FairPlayStanding | null> {
@@ -779,6 +810,33 @@ class PlatformClientStore {
   ): Promise<{ ok: true; data: AdminAnalyticsSummary } | { ok: false; status: number; error: string }> {
     return this.adminFetch<AdminAnalyticsSummary>(
       `/api/admin/analytics?days=${encodeURIComponent(String(days))}`,
+      adminKey,
+    );
+  }
+
+  async fetchAdminBattles(
+    opts: { query?: string; mode?: string; mapId?: string; perf?: 'all' | 'tracked' | 'low_fps'; limit?: number } = {},
+    adminKey?: string,
+  ): Promise<{ ok: true; data: AdminBattlesResponse } | { ok: false; status: number; error: string }> {
+    const params = new URLSearchParams();
+    if (opts.query) params.set('q', opts.query);
+    if (opts.mode && opts.mode !== 'all') params.set('mode', opts.mode);
+    if (opts.mapId && opts.mapId !== 'all') params.set('mapId', opts.mapId);
+    if (opts.perf && opts.perf !== 'all') params.set('perf', opts.perf);
+    if (opts.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return this.adminFetch<AdminBattlesResponse>(
+      `/api/admin/matches${qs ? `?${qs}` : ''}`,
+      adminKey,
+    );
+  }
+
+  async fetchAdminBattleReview(
+    matchId: string,
+    adminKey?: string,
+  ): Promise<{ ok: true; data: BattleReviewDetail } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<BattleReviewDetail>(
+      `/api/admin/matches/${encodeURIComponent(matchId)}`,
       adminKey,
     );
   }

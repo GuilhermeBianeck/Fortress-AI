@@ -90,10 +90,150 @@ export interface AdminAnalyticsSummary {
 export type AdminSectionId =
   | 'overview'
   | 'analytics'
+  | 'battles'
   | 'players'
   | 'moderation'
   | 'campaigns'
   | 'system';
+
+export type PerformanceGrade = 'S' | 'A' | 'B' | 'C' | 'D';
+
+export interface MatchPerformanceSummary {
+  avgFps: number;
+  minFps: number;
+  p95FrameMs: number;
+  maxFrameMs: number;
+  jankFrames: number;
+  framesRendered: number;
+  avgPhysicsTickMs: number;
+  maxParticles: number;
+  viewport: string;
+  deviceClass: 'desktop' | 'tablet' | 'mobile';
+  grade: PerformanceGrade;
+}
+
+export interface MatchRecapUnitSummary {
+  id: string;
+  name: string;
+  team: 'alpha' | 'bravo';
+  isAI: boolean;
+  isBoss?: boolean;
+  weaponId: WeaponId;
+  alive: boolean;
+  hp: number;
+  maxHp: number;
+  damageDealt: number;
+  shotsFired: number;
+  shotsHit: number;
+  accuracyPct: number;
+  pitfallKills: number;
+  highAngleHits: number;
+  elementalReactions: number;
+  koReason?: string;
+}
+
+export interface MatchRecapTimelineEvent {
+  turn: number;
+  elapsedSec: number;
+  kind: 'shot' | 'damage' | 'reaction' | 'ko' | 'ultimate' | 'boss_phase' | 'sudden_death';
+  summary: string;
+  actorName?: string;
+  targetName?: string;
+  value?: number;
+  highlight?: boolean;
+}
+
+export interface MatchRecapPayload {
+  version: 1;
+  startedAt: number;
+  endedAt: number;
+  durationSec: number;
+  weaponId: WeaponId;
+  shotsFired: number;
+  shotsHit: number;
+  accuracyPct: number;
+  units: MatchRecapUnitSummary[];
+  timeline: MatchRecapTimelineEvent[];
+  highlights: string[];
+}
+
+export interface BattleReviewDetail {
+  matchId: string;
+  accountId: string | null;
+  displayName: string | null;
+  email?: string | null;
+  mode: MatchMode;
+  mapId: MapId;
+  seed: number;
+  winnerTeam: string;
+  playerTeam: string;
+  won: boolean;
+  turns: number;
+  damageDealt: number;
+  shotsFired: number;
+  shotsHit: number;
+  pitfallKills: number;
+  elementalReactions: number;
+  highAngleHits: number;
+  weaponId: WeaponId | null;
+  finalStateHash: string;
+  durationSec: number;
+  createdAt: number;
+  commandsCount: number;
+  performance: MatchPerformanceSummary | null;
+  recap: MatchRecapPayload | null;
+}
+
+export interface AdminBattleListItem {
+  matchId: string;
+  accountId: string | null;
+  displayName: string | null;
+  email: string | null;
+  mode: MatchMode;
+  mapId: MapId;
+  winnerTeam: string;
+  playerTeam: string;
+  won: boolean;
+  turns: number;
+  damageDealt: number;
+  shotsFired: number;
+  shotsHit: number;
+  pitfallKills: number;
+  durationSec: number;
+  createdAt: number;
+  avgFps: number | null;
+  p95FrameMs: number | null;
+  jankFrames: number | null;
+  deviceClass: 'desktop' | 'tablet' | 'mobile' | null;
+  perfGrade: PerformanceGrade | null;
+  hasRecap: boolean;
+}
+
+export interface AdminBattlesResponse {
+  total: number;
+  performanceOverview: {
+    trackedMatches: number;
+    avgFps: number | null;
+    avgP95FrameMs: number | null;
+    smoothMatchesPct: number | null;
+    avgDurationSec: number;
+    avgTurns: number;
+    gradeCounts: Record<PerformanceGrade, number>;
+    byDevice: Array<{
+      deviceClass: string;
+      matches: number;
+      avgFps: number;
+      avgP95FrameMs: number;
+    }>;
+    byMap: Array<{
+      mapId: string;
+      matches: number;
+      avgDurationSec: number;
+      avgFps: number | null;
+    }>;
+  };
+  battles: AdminBattleListItem[];
+}
 
 export interface AdminLiveRoomSummary {
   roomCode: string;
@@ -284,12 +424,19 @@ export interface MatchHistoryRecord {
   won: boolean;
   turns: number;
   damageDealt: number;
+  shotsFired?: number;
+  shotsHit?: number;
   pitfallKills: number;
   elementalReactions: number;
   highAngleHits: number;
+  weaponId?: WeaponId | null;
   finalStateHash: string;
   durationSec: number;
   createdAt: number;
+  avgFps?: number | null;
+  p95FrameMs?: number | null;
+  perfGrade?: PerformanceGrade | null;
+  hasRecap?: boolean;
 }
 
 export interface LeaderboardEntry {

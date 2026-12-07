@@ -3,9 +3,11 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Crosshair,
   Crown,
   Flame,
+  Gauge,
   Gift,
   Home,
   RotateCcw,
@@ -15,6 +17,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { getAudioEngine } from '@audio/index';
+import { formatDurationSec } from '../platform/matchPerformanceTracker';
+import type { BattleReviewDetail } from '@shared/platformTypes';
 import type {
   BattlePassTrack,
   MatchRewardBreakdown,
@@ -25,6 +29,7 @@ import { getAssetUrl } from '@render/assetLoader';
 import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import type { QuestDefinition, RarityTier, StoreItem, TeamId } from '@shared/types';
 import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
+import { BattleReviewModal } from './BattleReviewModal';
 import {
   RoyalBannerCrest,
   RoyalBottomRelics,
@@ -46,6 +51,7 @@ export interface PostMatchModalProps {
   elementalReactions: number;
   highAngleHits: number;
   rewards: MatchRewardBreakdown | null;
+  battleReview?: BattleReviewDetail | null;
   profileStore: ProfileStore;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
@@ -128,6 +134,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
   elementalReactions,
   highAngleHits,
   rewards,
+  battleReview = null,
   profileStore,
   onPlayAgain,
   onReturnMenu,
@@ -136,6 +143,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
 }) => {
   const snapshot = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [recapOpen, setRecapOpen] = useState(false);
 
   const isVictory = winnerTeam === playerTeam;
   const isDraw = winnerTeam === 'draw';
@@ -299,6 +307,38 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                 >
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5cf2a4]" />
                   <span>{actionNotice}</span>
+                </div>
+              )}
+
+              {battleReview && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4b144]/40 bg-[#091834]/95 px-3 py-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2.5 font-mono font-bold">
+                    <span className="inline-flex items-center gap-1 text-[#ffe799]">
+                      <Clock className="h-3.5 w-3.5 text-[#ffd262]" />
+                      {formatDurationSec(battleReview.durationSec)}
+                    </span>
+                    {battleReview.performance && (
+                      <span
+                        data-testid="postmatch-perf-badge"
+                        className="inline-flex items-center gap-1 rounded border border-[#5cf2a4]/45 bg-[#0a3c29] px-1.5 py-0.5 text-[10px] font-black text-[#8effca]"
+                      >
+                        <Gauge className="h-3 w-3" />
+                        {Math.round(battleReview.performance.avgFps)} FPS • Grade{' '}
+                        {battleReview.performance.grade}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="postmatch-recap-btn"
+                    onClick={() => {
+                      playUiSoundSafe('click');
+                      setRecapOpen(true);
+                    }}
+                    className="royal-btn-sapphire !min-h-[28px] px-2.5 text-[10px] uppercase"
+                  >
+                    Battle Recap
+                  </button>
                 </div>
               )}
 
@@ -720,6 +760,10 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
         {/* Decorative Royal Shield & Sword Resting at the Plaque Foot */}
         <RoyalBottomRelics variant={bannerVariant} />
       </div>
+
+      {recapOpen && battleReview && (
+        <BattleReviewModal battle={battleReview} onClose={() => setRecapOpen(false)} />
+      )}
     </div>
   );
 };

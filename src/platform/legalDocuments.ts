@@ -166,7 +166,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
           'fortress_ai_compliance_v1 (localStorage): Stores your cookie consent choice, Terms acceptance status, GPC state, and age-tier restriction flag.',
           'fortress_ai_callsign (localStorage): Remembers your chosen commander callsign between visits.',
           'fortress_ai_audio_settings (localStorage): Remembers your master, music, and SFX volume and mute levels.',
-          'fortress_ai:profile:v1 / ledger / quests / battlepass (localStorage): Local offline fallback cache for skirmish cosmetics, quests, and settings.',
+          'fortress_ai:profile:v1 / ledger / quests / battlepass / fortress_ai_battle_recaps_v1 (localStorage): Local offline fallback cache for skirmish cosmetics, quests, battle recaps, and settings.',
         ],
       },
       {
