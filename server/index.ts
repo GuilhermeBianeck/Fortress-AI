@@ -9,6 +9,7 @@ import { WebSocketServer } from 'ws';
 import { DEFAULT_WS_PORT } from '@shared/constants';
 import { createPlatformApiRouter } from './api';
 import { PlatformDatabase } from './db';
+import { EmailService, type EmailServiceOptions } from './email';
 import { RoomManager } from './roomManager';
 
 export interface FortressServerOptions {
@@ -16,6 +17,7 @@ export interface FortressServerOptions {
   turnTimerSec?: number;
   dbPath?: string;
   requireWsAuth?: boolean;
+  emailOptions?: EmailServiceOptions;
 }
 
 export interface RunningFortressServer {
@@ -24,6 +26,7 @@ export interface RunningFortressServer {
   wss: WebSocketServer;
   rooms: RoomManager;
   db: PlatformDatabase;
+  email: EmailService;
   close: () => Promise<void>;
 }
 
@@ -41,6 +44,7 @@ export function startFortressServer(
   return new Promise((resolve, reject) => {
     const db = new PlatformDatabase(opts.dbPath);
     db.startRetentionScheduler();
+    const email = new EmailService(opts.emailOptions);
 
     const app = express();
     const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
@@ -59,12 +63,13 @@ export function startFortressServer(
       res.status(200).json({
         status: 'ok',
         service: 'fortress-ai',
-        version: '2.1.0',
-        features: ['auth', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
+        version: '2.2.0',
+        emailMode: email.getMode(),
+        features: ['auth', 'email', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
       });
     });
 
-    app.use('/api', createPlatformApiRouter(db));
+    app.use('/api', createPlatformApiRouter(db, email));
 
     const httpServer = http.createServer(app);
     const wss = new WebSocketServer({
@@ -109,6 +114,7 @@ export function startFortressServer(
         wss,
         rooms,
         db,
+        email,
         close: () =>
           new Promise<void>((resClose) => {
             rooms.stopLoop();

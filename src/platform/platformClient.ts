@@ -376,6 +376,77 @@ class PlatformClientStore {
     return { ok: true };
   }
 
+  async resendVerificationEmail(): Promise<{
+    ok: boolean;
+    alreadyVerified?: boolean;
+    message?: string;
+    error?: string;
+  }> {
+    const res = await this.apiFetch<{ ok: boolean; alreadyVerified?: boolean; message?: string }>(
+      '/api/auth/verify-email/resend',
+      { method: 'POST' },
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    if (res.data.alreadyVerified) {
+      await this.refreshProfileAndSessions();
+    }
+    return { ok: true, alreadyVerified: res.data.alreadyVerified, message: res.data.message };
+  }
+
+  async confirmEmailVerification(
+    token: string,
+  ): Promise<{ ok: boolean; message?: string; error?: string }> {
+    const res = await this.apiFetch<{
+      ok: boolean;
+      emailVerified?: boolean;
+      message?: string;
+      account?: AccountProfile;
+    }>('/api/auth/verify-email/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) return { ok: false, error: res.error };
+    if (res.data.account) {
+      this.syncAccountIntoSnapshot(res.data.account);
+    } else if (this.snapshot.token) {
+      await this.refreshProfileAndSessions();
+    }
+    return { ok: true, message: res.data.message };
+  }
+
+  async requestPasswordReset(
+    email: string,
+  ): Promise<{ ok: boolean; message?: string; error?: string }> {
+    const res = await this.apiFetch<{ ok: boolean; message?: string }>(
+      '/api/auth/password-reset/request',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      },
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    return { ok: true, message: res.data.message };
+  }
+
+  async confirmPasswordReset(
+    token: string,
+    newPassword: string,
+  ): Promise<{ ok: boolean; message?: string; error?: string }> {
+    const res = await this.apiFetch<{ ok: boolean; message?: string }>(
+      '/api/auth/password-reset/confirm',
+      {
+        method: 'POST',
+        body: JSON.stringify({ token, newPassword }),
+      },
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    this.saveToken(null);
+    this.initPromise = null;
+    this.emit({ token: null, account: null, sessions: [] });
+    await this.initialize();
+    return { ok: true, message: res.data.message };
+  }
+
   async refreshProfileAndSessions(): Promise<void> {
     if (!this.snapshot.token) return;
     const me = await this.apiFetch<{

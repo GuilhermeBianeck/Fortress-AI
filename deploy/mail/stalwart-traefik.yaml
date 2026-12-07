@@ -1,0 +1,32 @@
+# Dynamic Traefik route installed at /data/coolify/proxy/dynamic/stalwart-mail.yaml
+# Routes https://mail.fortressbattle.com to Stalwart WebAdmin / JMAP without touching Coolify's proxy config.
+
+http:
+  routers:
+    stalwart-mail-http:
+      entryPoints:
+        - http
+      rule: Host(`mail.fortressbattle.com`)
+      middlewares:
+        - stalwart-https-redirect
+      service: stalwart-mail
+
+    stalwart-mail-https:
+      entryPoints:
+        - https
+      rule: Host(`mail.fortressbattle.com`)
+      service: stalwart-mail
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    stalwart-https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+
+  services:
+    stalwart-mail:
+      loadBalancer:
+        servers:
+          - url: http://host.docker.internal:8085

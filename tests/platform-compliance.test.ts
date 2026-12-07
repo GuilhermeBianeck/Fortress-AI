@@ -375,4 +375,134 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
       attacker.close();
     }
   });
+
+  it('handles self-hosted email verification, password reset, token replay defense, and security alerts', async () => {
+    server.email.clearSentHistory();
+
+    // 1. Register a fresh account and verify verification email is dispatched
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'herald@example.com',
+        password: 'InitialPassword123!',
+        displayName: 'RoyalHerald',
+        birthYear: 1994,
+        birthMonth: 4,
+        acceptTerms: true,
+        acceptPrivacy: true,
+      }),
+    });
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as {
+      token: string;
+      verificationEmailQueued: boolean;
+      account: { emailVerified: boolean; email: string };
+    };
+    expect(reg.verificationEmailQueued).toBe(true);
+    expect(reg.account.emailVerified).toBe(false);
+
+    const verifyEmails = server.email
+      .getSentHistory()
+      .filter((m) => m.category === 'verify_email' && m.to === 'herald@example.com');
+    expect(verifyEmails.length).toBe(1);
+    const verifyToken = verifyEmails[0]!.meta?.token;
+    expect(verifyToken).toBeTruthy();
+
+    // 2. Confirm verification token -> flips emailVerified = true
+    const confirmRes = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reg.token}` },
+      body: JSON.stringify({ token: verifyToken }),
+    });
+    expect(confirmRes.status).toBe(200);
+    const confirmed = (await confirmRes.json()) as {
+      ok: boolean;
+      emailVerified: boolean;
+      account?: { emailVerified: boolean };
+    };
+    expect(confirmed.emailVerified).toBe(true);
+    expect(confirmed.account?.emailVerified).toBe(true);
+
+    // 3. Replaying the same verification token must fail
+    const replayVerify = await fetch(`${baseUrl}/api/auth/verify-email/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: verifyToken }),
+    });
+    expect(replayVerify.status).toBe(400);
+
+    // 4. Anti-enumeration: unknown email still returns generic 200 without sending mail
+    const unknownReset = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'nonexistent@example.com' }),
+    });
+    expect(unknownReset.status).toBe(200);
+    expect(
+      server.email.getSentHistory().filter((m) => m.to === 'nonexistent@example.com').length,
+    ).toBe(0);
+
+    // 5. Request password reset for registered account
+    const resetReq = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'herald@example.com' }),
+    });
+    expect(resetReq.status).toBe(200);
+    const resetEmails = server.email
+      .getSentHistory()
+      .filter((m) => m.category === 'password_reset' && m.to === 'herald@example.com');
+    expect(resetEmails.length).toBe(1);
+    const resetToken = resetEmails[0]!.meta?.token;
+    expect(resetToken).toBeTruthy();
+
+    // 6. Confirm password reset -> old session invalidated, old password rejected, new password accepted
+    const resetConfirm = await fetch(`${baseUrl}/api/auth/password-reset/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, newPassword: 'NewStrongPassword456!' }),
+    });
+    expect(resetConfirm.status).toBe(200);
+
+    // Prior session token must be revoked
+    const oldSessionMe = await fetch(`${baseUrl}/api/me`, {
+      headers: { Authorization: `Bearer ${reg.token}` },
+    });
+    expect(oldSessionMe.status).toBe(401);
+
+    // Replay reset token must fail
+    const replayReset = await fetch(`${baseUrl}/api/auth/password-reset/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken, newPassword: 'AnotherPassword789!' }),
+    });
+    expect(replayReset.status).toBe(400);
+
+    // Old password fails, new password succeeds
+    const oldPwdLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'herald@example.com', password: 'InitialPassword123!' }),
+    });
+    expect(oldPwdLogin.status).toBe(401);
+
+    const newPwdLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'herald@example.com', password: 'NewStrongPassword456!' }),
+    });
+    expect(newPwdLogin.status).toBe(200);
+
+    // Security alert email recorded for password reset
+    const alerts = server.email
+      .getSentHistory()
+      .filter(
+        (m) =>
+          m.category === 'security_alert' &&
+          m.to === 'herald@example.com' &&
+          m.meta?.event === 'password_reset_completed',
+      );
+    expect(alerts.length).toBe(1);
+  });
 });

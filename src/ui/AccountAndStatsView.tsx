@@ -8,6 +8,7 @@ import {
   FileText,
   KeyRound,
   LogOut,
+  Mail,
   Shield,
   ShieldAlert,
   Trash2,
@@ -30,6 +31,9 @@ export type AccountTab = 'account' | 'stats' | 'fairplay' | 'privacy';
 
 export interface AccountAndStatsViewProps {
   initialTab?: AccountTab;
+  initialVerifyToken?: string | null;
+  initialResetToken?: string | null;
+  onClearEmailTokens?: () => void;
   onBack: () => void;
   onOpenLegal: (policy: PolicyType) => void;
   onCallsignSynced?: (name: string) => void;
@@ -37,6 +41,9 @@ export interface AccountAndStatsViewProps {
 
 export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   initialTab = 'account',
+  initialVerifyToken = null,
+  initialResetToken = null,
+  onClearEmailTokens,
   onBack,
   onOpenLegal,
   onCallsignSynced,
@@ -45,9 +52,13 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
   const snap = useSyncExternalStore(client.subscribe, client.getSnapshot);
 
   const [tab, setTab] = useState<AccountTab>(initialTab);
-  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
+  const [authMode, setAuthMode] = useState<'register' | 'login' | 'forgot' | 'reset'>(
+    initialResetToken ? 'reset' : 'register',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetToken, setResetToken] = useState(initialResetToken ?? '');
   const [regName, setRegName] = useState(snap.account?.displayName ?? 'Commander');
   const [birthMonth, setBirthMonth] = useState('');
   const [birthYear, setBirthYear] = useState('');
@@ -78,6 +89,35 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
     setEditName(snap.account?.displayName ?? '');
     if (snap.account?.displayName) setRegName(snap.account.displayName);
   }, [snap.account?.displayName]);
+
+  useEffect(() => {
+    if (!initialVerifyToken) return;
+    let active = true;
+    setTab('account');
+    setBusy(true);
+    void client.confirmEmailVerification(initialVerifyToken).then((res) => {
+      if (!active) return;
+      setBusy(false);
+      onClearEmailTokens?.();
+      if (res.ok) {
+        setErrorMsg(null);
+        setStatusMsg(res.message ?? 'Your email address has been verified.');
+      } else {
+        setStatusMsg(null);
+        setErrorMsg(res.error ?? 'Could not verify your email link.');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, initialVerifyToken, onClearEmailTokens]);
+
+  useEffect(() => {
+    if (!initialResetToken) return;
+    setTab('account');
+    setResetToken(initialResetToken);
+    setAuthMode('reset');
+  }, [initialResetToken]);
 
   useEffect(() => {
     void client.refreshProfileAndSessions();
@@ -115,13 +155,15 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
         });
         if (!res.ok) setErrorMsg(res.error ?? 'Registration failed.');
         else {
-          setStatusMsg('Royal Account registered! Your progress and cosmetics are synced.');
+          setStatusMsg(
+            'Royal Account registered! Check your email to verify your address and sync your progress.',
+          );
           setPassword('');
           if (client.getSnapshot().account?.displayName) {
             onCallsignSynced?.(client.getSnapshot().account!.displayName);
           }
         }
-      } else {
+      } else if (authMode === 'login') {
         const res = await client.login(email, password);
         if (!res.ok) setErrorMsg(res.error ?? 'Sign in failed.');
         else {
@@ -131,7 +173,46 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             onCallsignSynced?.(client.getSnapshot().account!.displayName);
           }
         }
+      } else if (authMode === 'forgot') {
+        const res = await client.requestPasswordReset(email);
+        if (!res.ok) setErrorMsg(res.error ?? 'Could not request password reset.');
+        else {
+          setStatusMsg(
+            res.message ?? 'If an account matches that email, a password reset link has been sent.',
+          );
+          setAuthMode('login');
+        }
+      } else if (authMode === 'reset') {
+        if (password !== confirmPassword) {
+          setErrorMsg('Passwords do not match.');
+          return;
+        }
+        const res = await client.confirmPasswordReset(resetToken, password);
+        if (!res.ok) setErrorMsg(res.error ?? 'Password reset failed.');
+        else {
+          setStatusMsg(
+            res.message ?? 'Your password has been updated. Sign in with your new password.',
+          );
+          setPassword('');
+          setConfirmPassword('');
+          setResetToken('');
+          onClearEmailTokens?.();
+          setAuthMode('login');
+        }
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setBusy(true);
+    try {
+      const res = await client.resendVerificationEmail();
+      if (!res.ok) setErrorMsg(res.error ?? 'Could not send verification email.');
+      else setStatusMsg(res.message ?? 'Verification email sent. Check your inbox.');
     } finally {
       setBusy(false);
     }
@@ -226,7 +307,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
             <p className="text-[11px] font-semibold text-[#cfe5f8]">
               {acc
                 ? `${acc.displayName}#${acc.discriminator} • ${
-                    acc.accountType === 'registered' ? 'Verified Account' : 'Guest Session'
+                    acc.accountType === 'registered'
+                      ? acc.emailVerified
+                        ? 'Verified Account'
+                        : 'Registered (Unverified Email)'
+                      : 'Guest Session'
                   }${acc.isChildSafeMode ? ' • Kid-Safe Mode (<13)' : ''}`
                 : 'Offline Mode — Connect server for cloud sync'}
             </p>
@@ -341,11 +426,26 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                 )}
               </div>
 
-              {acc?.accountType === 'registered' ? (
+              {acc?.accountType === 'registered' && authMode !== 'reset' ? (
                 <div className="space-y-3 text-xs">
-                  <div className="royal-parchment-inset space-y-1 p-3 text-[#dbe9f8]">
-                    <div>
+                  <div className="royal-parchment-inset space-y-1.5 p-3 text-[#dbe9f8]">
+                    <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-[#ffe494]">Email:</strong> {acc.email}
+                      {acc.emailVerified ? (
+                        <span
+                          className="rounded-md border border-[#4ee89d] bg-[#0a3c29] px-1.5 py-0.5 text-[10px] font-extrabold text-[#8bffc4]"
+                          data-testid="email-verified-badge"
+                        >
+                          Verified
+                        </span>
+                      ) : (
+                        <span
+                          className="rounded-md border border-[#f5b74a] bg-[#3d2909] px-1.5 py-0.5 text-[10px] font-extrabold text-[#ffe09a]"
+                          data-testid="email-unverified-badge"
+                        >
+                          Pending Verification
+                        </span>
+                      )}
                     </div>
                     <div>
                       <strong className="text-[#ffe494]">Account ID:</strong>{' '}
@@ -356,6 +456,21 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       <strong className="text-[#ffe494]">Region:</strong> {acc.jurisdiction} ({acc.countryCode})
                     </div>
                   </div>
+                  {!acc.emailVerified && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f5b74a]/60 bg-[#3d2909]/70 px-3 py-2 text-[11px] text-[#ffe8b5]">
+                      <span>Verify your email to secure password recovery.</span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleResendVerification()}
+                        data-testid="resend-verification-btn"
+                        className="royal-btn-brass !min-h-[30px] text-[11px]"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        Resend Verification
+                      </button>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -402,30 +517,69 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       />
                     </label>
                   )}
-                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
-                    <span>Email Address</span>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      data-testid="auth-email-input"
-                      className="royal-input w-full px-3 py-2"
-                      placeholder="commander@kingdom.com"
-                      required
-                    />
-                  </label>
-                  <label className="block space-y-1 font-bold text-[#c7dcf2]">
-                    <span>Password (8+ characters)</span>
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      minLength={8}
-                      data-testid="auth-password-input"
-                      className="royal-input w-full px-3 py-2"
-                      required
-                    />
-                  </label>
+                  {authMode !== 'reset' && (
+                    <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                      <span>Email Address</span>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        data-testid="auth-email-input"
+                        className="royal-input w-full px-3 py-2"
+                        placeholder="commander@kingdom.com"
+                        required
+                      />
+                    </label>
+                  )}
+                  {authMode !== 'forgot' && (
+                    <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                      <span>{authMode === 'reset' ? 'New Password (8+ characters)' : 'Password (8+ characters)'}</span>
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        minLength={8}
+                        data-testid="auth-password-input"
+                        className="royal-input w-full px-3 py-2"
+                        required
+                      />
+                    </label>
+                  )}
+                  {authMode === 'reset' && (
+                    <label className="block space-y-1 font-bold text-[#c7dcf2]">
+                      <span>Confirm New Password</span>
+                      <input
+                        type="password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        minLength={8}
+                        data-testid="auth-confirm-password-input"
+                        className="royal-input w-full px-3 py-2"
+                        required
+                      />
+                    </label>
+                  )}
+                  {authMode === 'login' && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setErrorMsg(null);
+                          setStatusMsg(null);
+                          setAuthMode('forgot');
+                        }}
+                        data-testid="auth-forgot-link"
+                        className="text-[11px] font-bold text-[#8de2ff] underline hover:text-white"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+                  {authMode === 'forgot' && (
+                    <p className="text-[11px] text-[#bfd4ee]">
+                      Enter your registered email and we&apos;ll send a single-use reset link valid for 30 minutes.
+                    </p>
+                  )}
 
                   {authMode === 'register' && !snap.ageGateCompleted && (
                     <div className="grid grid-cols-2 gap-2">
@@ -519,7 +673,11 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
                       ? 'Submitting...'
                       : authMode === 'register'
                         ? 'Create / Upgrade Royal Account'
-                        : 'Sign In'}
+                        : authMode === 'login'
+                          ? 'Sign In'
+                          : authMode === 'forgot'
+                            ? 'Send Password Reset Link'
+                            : 'Save New Password'}
                   </button>
                 </form>
               )}

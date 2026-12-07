@@ -268,6 +268,17 @@ export class PlatformDatabase {
         used_at INTEGER
       );
 
+      CREATE TABLE IF NOT EXISTS f2_email_tokens (
+        token_hash TEXT PRIMARY KEY,
+        account_id TEXT NOT NULL REFERENCES f2_accounts(id) ON DELETE CASCADE,
+        purpose TEXT NOT NULL,
+        target_email TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        used_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS idx_f2_email_tokens_account ON f2_email_tokens(account_id, purpose);
+
       CREATE TABLE IF NOT EXISTS f2_profiles (
         account_id TEXT PRIMARY KEY REFERENCES f2_accounts(id) ON DELETE CASCADE,
         display_name TEXT NOT NULL,
@@ -735,6 +746,174 @@ export class PlatformDatabase {
 
     const { token, sessionId } = this.createSession(row.id, opts.deviceLabel, opts.ipHash);
     return { ok: true, account: this.getAccountProfile(row.id)!, token, sessionId };
+  }
+
+  createEmailToken(opts: {
+    accountId: string;
+    purpose: 'verify_email' | 'password_reset';
+    targetEmail: string;
+    ttlMs?: number;
+  }): { token: string; expiresAt: number } {
+    const now = Date.now();
+    const defaultTtl = opts.purpose === 'verify_email' ? 24 * 60 * 60 * 1000 : 30 * 60 * 1000;
+    const expiresAt = now + (opts.ttlMs ?? defaultTtl);
+    const emailNormalized = opts.targetEmail.trim().toLowerCase();
+
+    // Invalidate any prior unused tokens for the same account + purpose
+    this.db
+      .prepare(
+        `UPDATE f2_email_tokens
+         SET used_at = ?
+         WHERE account_id = ? AND purpose = ? AND used_at IS NULL`,
+      )
+      .run(now, opts.accountId, opts.purpose);
+
+    const token = randomTokenHex(32);
+    this.db
+      .prepare(
+        `INSERT INTO f2_email_tokens (token_hash, account_id, purpose, target_email, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(sha256Hex(token), opts.accountId, opts.purpose, emailNormalized, now, expiresAt);
+
+    return { token, expiresAt };
+  }
+
+  verifyEmailWithToken(
+    rawToken: string,
+  ): { ok: true; account: AccountProfile } | { ok: false; error: string } {
+    const trimmed = rawToken.trim();
+    if (!trimmed) return { ok: false, error: 'Verification token is missing.' };
+
+    const now = Date.now();
+    const tokenHash = sha256Hex(trimmed);
+    const row = this.db
+      .prepare(
+        `SELECT t.account_id, t.target_email, t.expires_at, t.used_at,
+                a.email_normalized, a.status
+         FROM f2_email_tokens t
+         JOIN f2_accounts a ON a.id = t.account_id
+         WHERE t.token_hash = ? AND t.purpose = 'verify_email'`,
+      )
+      .get(tokenHash) as
+      | {
+          account_id: string;
+          target_email: string;
+          expires_at: number;
+          used_at: number | null;
+          email_normalized: string | null;
+          status: AccountStatus;
+        }
+      | undefined;
+
+    if (!row || row.used_at !== null || row.expires_at < now) {
+      return { ok: false, error: 'Verification link is invalid or has expired.' };
+    }
+    if (row.status === 'banned' || row.status === 'pending_deletion') {
+      return { ok: false, error: 'This account is not eligible for email verification.' };
+    }
+    if (!row.email_normalized || row.email_normalized !== row.target_email) {
+      return { ok: false, error: 'This verification link no longer matches your account email.' };
+    }
+
+    this.db
+      .prepare(`UPDATE f2_email_tokens SET used_at = ? WHERE token_hash = ?`)
+      .run(now, tokenHash);
+    this.db
+      .prepare(`UPDATE f2_accounts SET email_verified = 1, last_seen_at = ? WHERE id = ?`)
+      .run(now, row.account_id);
+
+    const account = this.getAccountProfile(row.account_id);
+    if (!account) return { ok: false, error: 'Account not found.' };
+    return { ok: true, account };
+  }
+
+  findAccountForPasswordReset(
+    email: string,
+  ): { accountId: string; email: string; displayName: string } | null {
+    const emailNormalized = email.trim().toLowerCase();
+    if (!emailNormalized) return null;
+    const row = this.db
+      .prepare(
+        `SELECT a.id, a.email_normalized, a.status, a.age_tier, p.display_name
+         FROM f2_accounts a
+         JOIN f2_profiles p ON p.account_id = a.id
+         WHERE a.email_normalized = ? AND a.account_type = 'registered'`,
+      )
+      .get(emailNormalized) as
+      | {
+          id: string;
+          email_normalized: string;
+          status: AccountStatus;
+          age_tier: AgeTier;
+          display_name: string;
+        }
+      | undefined;
+
+    if (!row || row.status !== 'active' || row.age_tier === 'child_under_13') return null;
+    return {
+      accountId: row.id,
+      email: row.email_normalized,
+      displayName: row.display_name,
+    };
+  }
+
+  resetPasswordWithToken(
+    rawToken: string,
+    newPassword: string,
+  ): { ok: true; accountId: string; email: string; displayName: string } | { ok: false; error: string } {
+    const trimmed = rawToken.trim();
+    if (!trimmed) return { ok: false, error: 'Password reset token is missing.' };
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return { ok: false, error: 'Password must be between 8 and 128 characters.' };
+    }
+
+    const now = Date.now();
+    const tokenHash = sha256Hex(trimmed);
+    const row = this.db
+      .prepare(
+        `SELECT t.account_id, t.target_email, t.expires_at, t.used_at,
+                a.email_normalized, a.status, p.display_name
+         FROM f2_email_tokens t
+         JOIN f2_accounts a ON a.id = t.account_id
+         JOIN f2_profiles p ON p.account_id = a.id
+         WHERE t.token_hash = ? AND t.purpose = 'password_reset'`,
+      )
+      .get(tokenHash) as
+      | {
+          account_id: string;
+          target_email: string;
+          expires_at: number;
+          used_at: number | null;
+          email_normalized: string | null;
+          status: AccountStatus;
+          display_name: string;
+        }
+      | undefined;
+
+    if (!row || row.used_at !== null || row.expires_at < now) {
+      return { ok: false, error: 'Password reset link is invalid or has expired.' };
+    }
+    if (row.status !== 'active' || !row.email_normalized || row.email_normalized !== row.target_email) {
+      return { ok: false, error: 'This password reset link is no longer valid.' };
+    }
+
+    const nextHash = hashPassword(newPassword);
+    this.db
+      .prepare(`UPDATE f2_email_tokens SET used_at = ? WHERE token_hash = ?`)
+      .run(now, tokenHash);
+    this.db
+      .prepare(`UPDATE f2_accounts SET password_hash = ?, email_verified = 1, last_seen_at = ? WHERE id = ?`)
+      .run(nextHash, now, row.account_id);
+    // Revoke every existing session on password reset
+    this.revokeAllSessions(row.account_id);
+
+    return {
+      ok: true,
+      accountId: row.account_id,
+      email: row.email_normalized,
+      displayName: row.display_name,
+    };
   }
 
   getAccountProfile(accountId: string): AccountProfile | null {
@@ -1694,6 +1873,10 @@ export class PlatformDatabase {
     const rTix = this.db
       .prepare(`DELETE FROM f2_ws_tickets WHERE expires_at < ?`)
       .run(now - 60_000);
+
+    this.db
+      .prepare(`DELETE FROM f2_email_tokens WHERE expires_at < ? OR (used_at IS NOT NULL AND used_at < ?)`)
+      .run(sevenDaysAgo, sevenDaysAgo);
 
     const rTel = this.db
       .prepare(`DELETE FROM f2_telemetry_events WHERE created_at < ?`)

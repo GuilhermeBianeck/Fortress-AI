@@ -50,6 +50,8 @@ export const App: React.FC = () => {
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
   const [screen, setScreen] = useState<Screen>('menu');
   const [accountTab, setAccountTab] = useState<AccountTab>('account');
+  const [pendingVerifyToken, setPendingVerifyToken] = useState<string | null>(null);
+  const [pendingResetToken, setPendingResetToken] = useState<string | null>(null);
   const [legalPolicy, setLegalPolicy] = useState<PolicyType | null>(null);
   const [audioOpen, setAudioOpen] = useState(false);
   const [callsign, setCallsign] = useState<string>(() => {
@@ -98,6 +100,25 @@ export const App: React.FC = () => {
     void platformClient.initialize(callsign);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platformClient]);
+
+  // Capture one-time email verification or password reset tokens from URL query params
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const verifyToken = url.searchParams.get('verifyEmailToken');
+    const resetToken = url.searchParams.get('resetPasswordToken');
+    if (!verifyToken && !resetToken) return;
+
+    if (verifyToken) setPendingVerifyToken(verifyToken);
+    if (resetToken) setPendingResetToken(resetToken);
+    setAccountTab('account');
+    setScreen('account');
+
+    url.searchParams.delete('verifyEmailToken');
+    url.searchParams.delete('resetPasswordToken');
+    const cleanUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -428,6 +449,12 @@ export const App: React.FC = () => {
       {screen === 'account' && (
         <AccountAndStatsView
           initialTab={accountTab}
+          initialVerifyToken={pendingVerifyToken}
+          initialResetToken={pendingResetToken}
+          onClearEmailTokens={() => {
+            setPendingVerifyToken(null);
+            setPendingResetToken(null);
+          }}
           onBack={() => setScreen('menu')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
           onCallsignSynced={handleCallsignChange}

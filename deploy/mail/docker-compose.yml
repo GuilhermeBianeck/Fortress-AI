@@ -1,0 +1,22 @@
+# Self-hosted Stalwart Mail Server for Fortress AI
+# Deployed on VPS at /opt/stalwart-mail/docker-compose.yml alongside Coolify Traefik.
+# Ports 80/443 remain owned by Coolify Traefik; Stalwart HTTP/WebAdmin/JMAP runs on 8085.
+
+name: fortress-stalwart-mail
+services:
+  stalwart:
+    container_name: fortress-stalwart-mail
+    image: stalwartlabs/stalwart:latest
+    restart: unless-stopped
+    command: ["--config", "/opt/stalwart/etc/config.toml"]
+    environment:
+      - STALWART_HEALTHCHECK_URL=http://127.0.0.1:8080/healthz/live
+    volumes:
+      - /opt/stalwart-mail/data:/opt/stalwart
+      - /opt/stalwart-mail/certs:/opt/certs:ro
+    ports:
+      - "25:25"
+      - "465:465"
+      - "587:587"
+      - "993:993"
+      - "8085:8080"

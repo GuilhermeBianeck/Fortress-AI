@@ -17,6 +17,7 @@ import {
 import type { MapId, MatchMode, StoreItem, WeaponId } from '@shared/types';
 import { resolvePrivacyContext, TokenBucketLimiter } from './antiCheat';
 import { PlatformDatabase, sha256Hex } from './db';
+import { EmailService } from './email';
 
 const SESSION_COOKIE_NAME = 'fortress_sid';
 const STORE_ITEMS = storeConfig.items as unknown as StoreItem[];
@@ -82,7 +83,10 @@ function clearSessionCookie(res: Response): void {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-export function createPlatformApiRouter(db: PlatformDatabase): Router {
+export function createPlatformApiRouter(
+  db: PlatformDatabase,
+  emailService: EmailService = new EmailService(),
+): Router {
   const router = express.Router();
   const limiter = new TokenBucketLimiter();
 
@@ -302,11 +306,26 @@ export function createPlatformApiRouter(db: PlatformDatabase): Router {
     }
 
     setSessionCookie(res, result.token);
+
+    if (result.account.email && !result.account.emailVerified) {
+      const { token: verifyToken } = db.createEmailToken({
+        accountId: result.account.accountId,
+        purpose: 'verify_email',
+        targetEmail: result.account.email,
+      });
+      void emailService.sendVerificationEmail({
+        to: result.account.email,
+        displayName: result.account.displayName,
+        token: verifyToken,
+      });
+    }
+
     res.status(201).json({
       token: result.token,
       sessionId: result.sessionId,
       account: result.account,
       privacyContext: ctx,
+      verificationEmailQueued: Boolean(result.account.email && !result.account.emailVerified),
     });
   });
 
@@ -351,7 +370,142 @@ export function createPlatformApiRouter(db: PlatformDatabase): Router {
     const auth = requireAuth(req, res);
     if (!auth) return;
     db.revokeAllSessions(auth.accountId, auth.sessionId);
+    const profile = db.getAccountProfile(auth.accountId);
+    if (profile?.email && !profile.isChildSafeMode) {
+      void emailService.sendSecurityAlertEmail({
+        to: profile.email,
+        displayName: profile.displayName,
+        event: 'sessions_revoked',
+      });
+    }
     res.json({ ok: true, sessions: db.listSessions(auth.accountId, auth.sessionId) });
+  });
+
+  router.post('/auth/verify-email/resend', async (req, res) => {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    if (!limiter.consume(`verify-resend:${auth.accountId}`, 3, 0.02)) {
+      res.status(429).json({ error: 'Please wait a minute before requesting another verification email.' });
+      return;
+    }
+    const profile = db.getAccountProfile(auth.accountId);
+    if (!profile || profile.accountType !== 'registered' || !profile.email) {
+      res.status(400).json({ error: 'Only registered email accounts can request email verification.' });
+      return;
+    }
+    if (profile.isChildSafeMode) {
+      res.status(403).json({ error: 'Email verification is disabled in Kid-Safe Mode.' });
+      return;
+    }
+    if (profile.emailVerified) {
+      res.json({ ok: true, alreadyVerified: true, message: 'Your email is already verified.' });
+      return;
+    }
+
+    const { token: verifyToken } = db.createEmailToken({
+      accountId: profile.accountId,
+      purpose: 'verify_email',
+      targetEmail: profile.email,
+    });
+    const sent = await emailService.sendVerificationEmail({
+      to: profile.email,
+      displayName: profile.displayName,
+      token: verifyToken,
+    });
+    if (!sent.ok) {
+      res.status(502).json({ error: 'Unable to send verification email right now. Please try again shortly.' });
+      return;
+    }
+    res.json({ ok: true, message: 'Verification email sent. Check your inbox.' });
+  });
+
+  router.post('/auth/verify-email/confirm', (req, res) => {
+    const ipHash = getClientIpHash(req);
+    if (!limiter.consume(`verify-confirm:${ipHash}`, 15, 0.25)) {
+      res.status(429).json({ error: 'Too many verification attempts. Please wait a moment.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { token?: string };
+    const result = db.verifyEmailWithToken(String(body.token ?? ''));
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+
+    // Only include full account profile if caller is authenticated as this same account
+    const sessionToken = extractSessionToken(req);
+    const resolved = sessionToken ? db.resolveSession(sessionToken) : null;
+    const includeAccount = resolved?.accountId === result.account.accountId;
+
+    res.json({
+      ok: true,
+      emailVerified: true,
+      message: 'Your email address has been verified.',
+      ...(includeAccount ? { account: result.account } : {}),
+    });
+  });
+
+  router.post('/auth/password-reset/request', async (req, res) => {
+    const ipHash = getClientIpHash(req);
+    if (!limiter.consume(`pw-reset:${ipHash}`, 6, 0.05)) {
+      res.status(429).json({ error: 'Too many password reset requests. Please try again later.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { email?: string };
+    const rawEmail = String(body.email ?? '').trim().toLowerCase();
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const match = db.findAccountForPasswordReset(rawEmail);
+    if (match) {
+      const { token: resetToken } = db.createEmailToken({
+        accountId: match.accountId,
+        purpose: 'password_reset',
+        targetEmail: match.email,
+      });
+      await emailService.sendPasswordResetEmail({
+        to: match.email,
+        displayName: match.displayName,
+        token: resetToken,
+      });
+    }
+
+    // Always return the same response to avoid leaking whether an email is registered
+    res.json({
+      ok: true,
+      message: 'If an account matches that email, a password reset link has been sent.',
+    });
+  });
+
+  router.post('/auth/password-reset/confirm', (req, res) => {
+    const ipHash = getClientIpHash(req);
+    if (!limiter.consume(`pw-reset-confirm:${ipHash}`, 10, 0.1)) {
+      res.status(429).json({ error: 'Too many reset attempts. Please wait a moment.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { token?: string; newPassword?: string };
+    const result = db.resetPasswordWithToken(
+      String(body.token ?? ''),
+      String(body.newPassword ?? ''),
+    );
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+
+    clearSessionCookie(res);
+    void emailService.sendSecurityAlertEmail({
+      to: result.email,
+      displayName: result.displayName,
+      event: 'password_reset_completed',
+    });
+
+    res.json({
+      ok: true,
+      message: 'Your password has been updated and all previous sessions were signed out.',
+    });
   });
 
   router.get('/auth/sessions', (req, res) => {
@@ -751,8 +905,19 @@ export function createPlatformApiRouter(db: PlatformDatabase): Router {
       res.status(400).json({ error: 'Type DELETE to confirm account deletion.' });
       return;
     }
+    const profileBeforeDelete = db.getAccountProfile(auth.accountId);
     const result = db.deleteAccountPii(auth.accountId, Boolean(body.immediate));
     clearSessionCookie(res);
+    if (result.ok && profileBeforeDelete?.email && !profileBeforeDelete.isChildSafeMode) {
+      void emailService.sendSecurityAlertEmail({
+        to: profileBeforeDelete.email,
+        displayName: profileBeforeDelete.displayName,
+        event: 'account_deletion_requested',
+        details: body.immediate
+          ? 'Immediate personal data erasure was requested.'
+          : 'Your account is scheduled for permanent purge after the 14-day grace window.',
+      });
+    }
     res.json({
       ok: result.ok,
       purgeAfter: result.purgeAfter,
