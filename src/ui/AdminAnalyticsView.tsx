@@ -20,6 +20,7 @@ import {
 import type { AdminAnalyticsSummary, FunnelStepMetric } from '@shared/platformTypes';
 import { battleArt } from '@sprites/battleArt';
 import { getPlatformClient } from '../platform/platformClient';
+import { findBiggestDropStepId } from '../platform/adminRoutes';
 
 const SESSION_ADMIN_KEY_STORAGE = 'fortress_admin_analytics_key';
 
@@ -27,18 +28,227 @@ export interface AdminAnalyticsViewProps {
   onBack: () => void;
 }
 
-function findBiggestDropStepId(steps: FunnelStepMetric[]): string | null {
-  let maxDrop = 0;
-  let winner: string | null = null;
-  for (let i = 1; i < steps.length; i++) {
-    const step = steps[i]!;
-    if (step.dropOffFromPrevPct > maxDrop && steps[i - 1]!.count > 0) {
-      maxDrop = step.dropOffFromPrevPct;
-      winner = step.id;
-    }
-  }
-  return winner;
-}
+export const AdminAnalyticsPanels: React.FC<{ data: AdminAnalyticsSummary }> = ({ data }) => {
+  const maxDailyVal = Math.max(
+    1,
+    ...data.dailyActivity.map((d) => Math.max(d.matches, d.newAccounts, d.telemetryEvents)),
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Overview KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          {
+            label: 'Total Accounts',
+            val: data.overview.totalAccounts.toLocaleString(),
+            sub: `+${data.overview.newAccountsInWindow} in ${data.windowDays}d`,
+          },
+          {
+            label: 'Registered',
+            val: data.overview.registeredAccounts.toLocaleString(),
+            sub: `${data.overview.verifiedEmailAccounts} verified`,
+          },
+          {
+            label: 'Active Sessions',
+            val: data.overview.activeSessions.toLocaleString(),
+            sub: `${data.overview.guestAccounts} guests`,
+          },
+          {
+            label: `Matches (${data.windowDays}d)`,
+            val: data.overview.matchesInWindow.toLocaleString(),
+            sub: `${data.overview.totalMatches} all-time`,
+          },
+          {
+            label: 'Marketing Opt-In',
+            val: data.overview.marketingOptInAccounts.toLocaleString(),
+            sub: `${data.overview.analyticsOptInAccounts} analytics opt-in`,
+          },
+          {
+            label: 'Gross Checkout',
+            val: `$${(data.overview.grossRevenueUsdCents / 100).toFixed(2)}`,
+            sub: `${data.overview.totalCheckoutOrders} orders`,
+          },
+        ].map((kpi) => (
+          <div key={kpi.label} className="royal-parchment-inset p-3 text-center">
+            <div className="text-[10px] font-bold tracking-wider text-[#8ea9c9] uppercase">
+              {kpi.label}
+            </div>
+            <div className="mt-1 font-royal text-xl font-black text-[#ffe799]">{kpi.val}</div>
+            <div className="mt-0.5 text-[11px] font-semibold text-[#72e6ff]">{kpi.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* 3 Conversion & Drop-Off Funnels */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <FunnelCard
+          title="1. Onboarding & Account Funnel"
+          subtitle="100% operational accuracy (all players, even if analytics rejected)"
+          steps={data.funnels.onboarding}
+          accentColor="#3ad98b"
+        />
+        <FunnelCard
+          title="2. Gameplay Engagement Funnel"
+          subtitle={`Last ${data.windowDays} days — opted-in telemetry + recorded matches`}
+          steps={data.funnels.gameplay}
+          accentColor="#3897f0"
+        />
+        <FunnelCard
+          title="3. Royal Store & Checkout Funnel"
+          subtitle={`Last ${data.windowDays} days — store browsing to confirmed order`}
+          steps={data.funnels.store}
+          accentColor="#f0b840"
+        />
+      </div>
+
+      {/* Daily Activity Trend + Consent Breakdown */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="royal-parchment space-y-3 p-4 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+              <Activity className="h-4 w-4 text-[#72e6ff]" />
+              Daily Activity (Last {data.dailyActivity.length} Days)
+            </h3>
+            <div className="flex items-center gap-3 text-[10px] font-bold">
+              <span className="text-[#5cf2a4]">&#9632; Matches</span>
+              <span className="text-[#ffe38f]">&#9632; New Accounts</span>
+              <span className="text-[#72e6ff]">&#9632; Telemetry</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-14">
+            {data.dailyActivity.map((d) => (
+              <div key={d.day} className="flex flex-col items-center gap-1">
+                <div className="flex h-24 w-full items-end justify-center gap-0.5 rounded bg-[#071429] p-1">
+                  <div
+                    title={`${d.day}: ${d.matches} matches`}
+                    style={{ height: `${Math.max(4, Math.round((d.matches / maxDailyVal) * 100))}%` }}
+                    className="w-1.5 rounded-t bg-[#5cf2a4]"
+                  />
+                  <div
+                    title={`${d.day}: ${d.newAccounts} new accounts`}
+                    style={{ height: `${Math.max(4, Math.round((d.newAccounts / maxDailyVal) * 100))}%` }}
+                    className="w-1.5 rounded-t bg-[#ffe38f]"
+                  />
+                  <div
+                    title={`${d.day}: ${d.telemetryEvents} telemetry events`}
+                    style={{ height: `${Math.max(4, Math.round((d.telemetryEvents / maxDailyVal) * 100))}%` }}
+                    className="w-1.5 rounded-t bg-[#72e6ff]"
+                  />
+                </div>
+                <span className="font-mono text-[9px] text-[#8ea9c9]">{d.day.slice(5)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="royal-parchment space-y-3 p-4">
+          <h3 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+            <ShieldCheck className="h-4 w-4 text-[#5cf2a4]" />
+            Privacy &amp; Consent Posture
+          </h3>
+          <div className="space-y-2 text-xs">
+            {[
+              ['Analytics Opted-In', data.consentBreakdown.acceptedAnalytics, 'text-[#5cf2a4]'],
+              ['Analytics Rejected', data.consentBreakdown.rejectedAnalytics, 'text-[#ffd262]'],
+              ['Browser GPC Signals', data.consentBreakdown.gpcSignals, 'text-[#72e6ff]'],
+              ['COPPA Kid-Safe (<13)', data.consentBreakdown.childSafeAccounts, 'text-[#dcb4ff]'],
+            ].map(([label, val, cls]) => (
+              <div
+                key={String(label)}
+                className="royal-parchment-inset flex items-center justify-between px-3 py-2"
+              >
+                <span className="text-[#c6dcf2]">{label}</span>
+                <strong className={`font-mono ${cls}`}>{Number(val).toLocaleString()}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Row: Top Events, Top Screens, Modes/Maps */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="royal-parchment space-y-2.5 p-4 text-xs">
+          <h3 className="font-royal text-sm font-black text-[#ffe694]">
+            Top Tracked Events ({data.windowDays}d)
+          </h3>
+          {data.topEvents.length === 0 ? (
+            <p className="text-[#8ea9c9]">No opted-in telemetry events yet in this window.</p>
+          ) : (
+            <div className="space-y-1.5">
+              {data.topEvents.slice(0, 10).map((ev) => (
+                <div
+                  key={`${ev.category}:${ev.name}`}
+                  className="royal-parchment-inset flex items-center justify-between px-2.5 py-1.5"
+                >
+                  <div>
+                    <span className="font-mono font-bold text-[#eaf2fc]">{ev.name}</span>
+                    <span className="ml-1.5 text-[10px] text-[#8ea9c9]">({ev.category})</span>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#ffe38f]">
+                    {ev.count} ({ev.uniqueUsers}u)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="royal-parchment space-y-2.5 p-4 text-xs">
+          <h3 className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+            <Users className="h-4 w-4 text-[#72e6ff]" />
+            Screen Flow Reach ({data.windowDays}d)
+          </h3>
+          {data.topScreens.length === 0 ? (
+            <p className="text-[#8ea9c9]">No screen view events recorded yet.</p>
+          ) : (
+            <div className="space-y-1.5">
+              {data.topScreens.map((sc) => (
+                <div
+                  key={sc.screen}
+                  className="royal-parchment-inset flex items-center justify-between px-2.5 py-1.5"
+                >
+                  <span className="font-bold text-[#eaf2fc] capitalize">{sc.screen}</span>
+                  <span className="font-mono text-[11px] text-[#72e6ff]">
+                    {sc.views} views ({sc.uniqueUsers}u)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="royal-parchment space-y-2.5 p-4 text-xs">
+          <h3 className="font-royal text-sm font-black text-[#ffe694]">
+            Modes &amp; Maps ({data.windowDays}d)
+          </h3>
+          <div className="space-y-1.5">
+            {data.matchBreakdown.byMode.map((m) => (
+              <div
+                key={m.mode}
+                className="royal-parchment-inset flex items-center justify-between px-2.5 py-1.5"
+              >
+                <span className="font-bold text-[#eaf2fc]">{m.mode}</span>
+                <span className="font-mono text-[11px] text-[#5cf2a4]">
+                  {m.count} ({m.winRatePct}% W)
+                </span>
+              </div>
+            ))}
+            {data.matchBreakdown.byMap.map((m) => (
+              <div
+                key={m.mapId}
+                className="royal-parchment-inset flex items-center justify-between px-2.5 py-1.5"
+              >
+                <span className="text-[#c6dcf2]">{m.mapId}</span>
+                <span className="font-mono text-[11px] text-[#ffe38f]">{m.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const FunnelCard: React.FC<{
   title: string;

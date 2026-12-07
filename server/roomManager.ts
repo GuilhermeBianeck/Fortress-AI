@@ -95,6 +95,38 @@ export class RoomManager {
     return this.rooms.get(roomCode.toUpperCase());
   }
 
+  getLiveOverview(): {
+    liveWsConnections: number;
+    activeRooms: Array<{
+      roomCode: string;
+      mode: string;
+      mapId: string;
+      started: boolean;
+      playerCount: number;
+      maxPlayers: number;
+      players: Array<{ name: string; connected: boolean; ready: boolean; team: string }>;
+    }>;
+  } {
+    const activeRooms = Array.from(this.rooms.values()).map((r) => ({
+      roomCode: r.info.roomCode,
+      mode: r.info.mode,
+      mapId: r.info.mapId,
+      started: r.info.started,
+      playerCount: r.info.players.length,
+      maxPlayers: r.info.mode === '2v2' ? 4 : 2,
+      players: r.info.players.map((p) => ({
+        name: p.name,
+        connected: p.connected,
+        ready: p.ready,
+        team: p.team,
+      })),
+    }));
+    return {
+      liveWsConnections: this.clientsBySocket.size,
+      activeRooms,
+    };
+  }
+
   handleConnection(socket: WebSocket): void {
     const seq = this.nextPlayerNum++;
     const playerId = `p_${seq}`;

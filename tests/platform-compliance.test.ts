@@ -826,6 +826,77 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
         expect(adminSessionRes.status).toBe(200);
         const adminSummary = (await adminSessionRes.json()) as { windowDays: number };
         expect(adminSummary.windowDays).toBe(7);
+
+        // 7. Full Admin Portal APIs: system, players directory, currency grant, status guard, moderation, campaigns, purge
+        const sysRes = await fetch(`${baseUrl}/api/admin/system`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(sysRes.status).toBe(200);
+        const sysJson = (await sysRes.json()) as { version: string; adminEmailsCount: number };
+        expect(sysJson.version).toBe('2.4.0');
+        expect(sysJson.adminEmailsCount).toBe(1);
+
+        const playersRes = await fetch(`${baseUrl}/api/admin/players?q=RegularKnight`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(playersRes.status).toBe(200);
+        const playersJson = (await playersRes.json()) as {
+          total: number;
+          players: Array<{ accountId: string; displayName: string; gems: number }>;
+        };
+        expect(playersJson.total).toBe(1);
+        const targetId = playersJson.players[0]!.accountId;
+        const startGems = playersJson.players[0]!.gems;
+
+        // Grant Gems via audited ledger
+        const grantRes = await fetch(`${baseUrl}/api/admin/players/${targetId}/grant`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminData.token}` },
+          body: JSON.stringify({ currency: 'gems', amount: 250, reason: 'QA test reward' }),
+        });
+        expect(grantRes.status).toBe(200);
+        const grantJson = (await grantRes.json()) as { balance: number };
+        expect(grantJson.balance).toBe(startGems + 250);
+
+        // Suspend and reactivate player
+        const suspendRes = await fetch(`${baseUrl}/api/admin/players/${targetId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminData.token}` },
+          body: JSON.stringify({ status: 'suspended' }),
+        });
+        expect(suspendRes.status).toBe(200);
+        const reactivateRes = await fetch(`${baseUrl}/api/admin/players/${targetId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminData.token}` },
+          body: JSON.stringify({ status: 'active' }),
+        });
+        expect(reactivateRes.status).toBe(200);
+
+        // Moderation queue, campaigns test dispatch, SMTP check, retention purge
+        const modRes = await fetch(`${baseUrl}/api/admin/moderation`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(modRes.status).toBe(200);
+
+        const campRes = await fetch(`${baseUrl}/api/admin/campaigns`, {
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(campRes.status).toBe(200);
+        const campJson = (await campRes.json()) as { templates: Array<{ id: string }> };
+        expect(campJson.templates.length).toBe(6);
+
+        const testSend = await fetch(`${baseUrl}/api/admin/campaigns/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminData.token}` },
+          body: JSON.stringify({ templateId: 'weekend_event', mode: 'test' }),
+        });
+        expect(testSend.status).toBe(200);
+
+        const purgeRes = await fetch(`${baseUrl}/api/admin/system/retention-purge`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminData.token}` },
+        });
+        expect(purgeRes.status).toBe(200);
       } finally {
         if (prevAdminEmails === undefined) delete process.env.ADMIN_EMAILS;
         else process.env.ADMIN_EMAILS = prevAdminEmails;

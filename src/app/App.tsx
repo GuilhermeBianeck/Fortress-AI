@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { PolicyType } from '@shared/platformTypes';
+import type { AdminSectionId, PolicyType } from '@shared/platformTypes';
 import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
 import type { MatchInitOptions } from '@core/index';
 import { getProfileStore } from '@economy/index';
@@ -21,9 +21,13 @@ import { BattlePassView } from '@ui/BattlePassView';
 import { QuestsView } from '@ui/QuestsView';
 import { AudioMixerModal } from '@ui/AudioMixerModal';
 import { AccountAndStatsView, type AccountTab } from '@ui/AccountAndStatsView';
-import { AdminAnalyticsView } from '@ui/AdminAnalyticsView';
+import { AdminPortalView } from '@ui/AdminPortalView';
 import { LegalCenterModal, TermsAcceptanceModal } from '@ui/LegalCenterModal';
 import { RoyalCmpBanner } from '@ui/PrivacyBannerAndAgeGate';
+import {
+  ADMIN_SECTION_PATHS,
+  resolveAdminSectionFromPathname,
+} from '../platform/adminRoutes';
 import { resolvePolicyFromPathname } from '../platform/legalDocuments';
 import { getPlatformClient } from '../platform/platformClient';
 import { BattleScene } from './BattleScene';
@@ -39,12 +43,7 @@ type Screen =
   | 'quests'
   | 'account'
   | 'battle'
-  | 'admin_analytics';
-
-function isAdminAnalyticsPath(pathname: string): boolean {
-  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  return normalized === '/admin/analytics';
-}
+  | 'admin';
 
 export const App: React.FC = () => {
   const profileStore = useMemo(() => getProfileStore(), []);
@@ -56,9 +55,13 @@ export const App: React.FC = () => {
   }
 
   const [assets, setAssets] = useState<LoadedAssets | null>(null);
+  const [adminSection, setAdminSection] = useState<AdminSectionId>(() => {
+    if (typeof window === 'undefined') return 'overview';
+    return resolveAdminSectionFromPathname(window.location.pathname) ?? 'overview';
+  });
   const [screen, setScreen] = useState<Screen>(() => {
-    if (typeof window !== 'undefined' && isAdminAnalyticsPath(window.location.pathname)) {
-      return 'admin_analytics';
+    if (typeof window !== 'undefined' && resolveAdminSectionFromPathname(window.location.pathname)) {
+      return 'admin';
     }
     return 'menu';
   });
@@ -129,15 +132,17 @@ export const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platformClient]);
 
-  // Sync browser Back/Forward navigation with public legal URLs & Admin Analytics route
+  // Sync browser Back/Forward navigation with public legal URLs & Admin Portal routes
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
       const path = window.location.pathname;
-      if (isAdminAnalyticsPath(path)) {
+      const matchedAdmin = resolveAdminSectionFromPathname(path);
+      if (matchedAdmin) {
         setLegalPolicy(null);
         setLegalOpenedFromPath(false);
-        setScreen('admin_analytics');
+        setAdminSection(matchedAdmin);
+        setScreen('admin');
         return;
       }
       const matchedPolicy = resolvePolicyFromPathname(path);
@@ -151,6 +156,14 @@ export const App: React.FC = () => {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openAdminPortal = useCallback((section: AdminSectionId = 'overview') => {
+    setAdminSection(section);
+    setScreen('admin');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, document.title, ADMIN_SECTION_PATHS[section]);
+    }
   }, []);
 
   // Consent-gated funnel telemetry: app_loaded + screen_viewed (0 calls if analytics is OFF)
@@ -489,6 +502,7 @@ export const App: React.FC = () => {
             setAccountTab(tab);
             setScreen('account');
           }}
+          onOpenAdmin={() => openAdminPortal('overview')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
         />
       )}
@@ -559,12 +573,7 @@ export const App: React.FC = () => {
           onClearEmailTokens={handleClearEmailTokens}
           onBack={() => setScreen('menu')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
-          onOpenAdminAnalytics={() => {
-            if (typeof window !== 'undefined') {
-              window.history.replaceState({}, document.title, '/admin/analytics');
-            }
-            setScreen('admin_analytics');
-          }}
+          onOpenAdminAnalytics={() => openAdminPortal('overview')}
           onCallsignSynced={handleCallsignChange}
         />
       )}
@@ -598,8 +607,9 @@ export const App: React.FC = () => {
         />
       )}
 
-      {screen === 'admin_analytics' && (
-        <AdminAnalyticsView
+      {screen === 'admin' && (
+        <AdminPortalView
+          initialSection={adminSection}
           onBack={() => {
             if (typeof window !== 'undefined') {
               window.history.replaceState({}, document.title, '/');
@@ -641,7 +651,7 @@ export const App: React.FC = () => {
         platformSnap.needsPolicyReconsent &&
         !legalPolicy &&
         screen !== 'battle' &&
-        screen !== 'admin_analytics' && (
+        screen !== 'admin' && (
           <TermsAcceptanceModal
             reason="policy_updated"
             onAccept={async () => {

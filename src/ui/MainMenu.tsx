@@ -40,6 +40,7 @@ export interface MainMenuProps {
   onOpenQuests: () => void;
   onOpenAudio: () => void;
   onOpenAccount: (tab?: 'account' | 'stats' | 'fairplay' | 'privacy') => void;
+  onOpenAdmin?: () => void;
   onOpenLegal: (policy: PolicyType) => void;
 }
 
@@ -126,6 +127,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenQuests,
   onOpenAudio,
   onOpenAccount,
+  onOpenAdmin,
   onOpenLegal,
 }) => {
   const snap = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
@@ -238,6 +240,20 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Plus className="h-3 w-3 stroke-[3.2]" />
             </span>
           </button>
+
+          {pSnap.account?.isAdmin && onOpenAdmin && (
+            <button
+              type="button"
+              onClick={clickThen(onOpenAdmin)}
+              data-testid="menu-admin-btn"
+              title="Open Royal Admin Console (/admin)"
+              aria-label="Open Royal Admin Console"
+              className="royal-sq-icon-btn !border-[#5cf2a4]/70 !bg-[#0a3c29]/90"
+            >
+              <Crown className="h-4 w-4 text-[#ffe48c] sm:h-5 sm:w-5" />
+              <span className="hidden text-xs font-extrabold text-[#d4ffea] md:inline">Admin</span>
+            </button>
+          )}
 
           <button
             type="button"

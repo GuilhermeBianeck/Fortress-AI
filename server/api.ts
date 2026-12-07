@@ -4,10 +4,12 @@
 // GDPR (RGPD) & US Compliance (Age Gate, COPPA, CMP, GPC, DSAR Export/Delete, Consent-Gated Telemetry).
 
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import express, { type Request, type Response, type Router } from 'express';
 import storeConfig from '@config/store.json';
 import {
   POLICY_VERSIONS,
+  type AdminSystemStatus,
   type AgeTier,
   type ChatVisibilityMode,
   type ConsentPreferences,
@@ -16,9 +18,10 @@ import {
 } from '@shared/platformTypes';
 import type { MapId, MatchMode, StoreItem, WeaponId } from '@shared/types';
 import { resolvePrivacyContext, TokenBucketLimiter } from './antiCheat';
-import { PlatformDatabase, sha256Hex } from './db';
-import { EmailService } from './email';
+import { getAdminEmailAllowlist, PlatformDatabase, sha256Hex } from './db';
+import { EmailService, type MarketingTemplateId } from './email';
 import { escapeHtml, MARKETING_TEMPLATE_CATALOG } from './emailTemplates';
+import type { RoomManager } from './roomManager';
 import { isTurnstileEnabled, verifyTurnstileToken } from './turnstile';
 
 const SESSION_COOKIE_NAME = 'fortress_sid';
@@ -88,6 +91,7 @@ function clearSessionCookie(res: Response): void {
 export function createPlatformApiRouter(
   db: PlatformDatabase,
   emailService: EmailService = new EmailService(),
+  rooms?: RoomManager,
 ): Router {
   const router = express.Router();
   const limiter = new TokenBucketLimiter();
@@ -1024,14 +1028,21 @@ export function createPlatformApiRouter(
   });
 
   // ---------------------------------------------------------------------------
-  // ADMIN ANALYTICS & FUNNEL DROP-OFF DASHBOARD API
+  // ROYAL ADMIN COMMAND CENTER & ANALYTICS API (/api/admin/*)
   // ---------------------------------------------------------------------------
 
-  router.get('/admin/analytics', (req, res) => {
+  const VALID_MARKETING_TEMPLATE_IDS = new Set<string>(
+    MARKETING_TEMPLATE_CATALOG.map((t) => t.id),
+  );
+
+  function requireAdmin(
+    req: Request,
+    res: Response,
+  ): { accountId: string | null; email: string | null; via: 'session' | 'key' } | null {
     const ipHash = getClientIpHash(req);
-    if (!limiter.consume(`admin-analytics:${ipHash}`, 20, 0.5)) {
+    if (!limiter.consume(`admin-portal:${ipHash}`, 40, 1)) {
       res.status(429).json({ error: 'Too many admin requests. Please wait a moment.' });
-      return;
+      return null;
     }
 
     const configuredKey = (process.env.ADMIN_ANALYTICS_KEY ?? '').trim();
@@ -1041,11 +1052,12 @@ export function createPlatformApiRouter(
     const sessionToken = extractSessionToken(req);
     const sessionAuth = sessionToken ? db.resolveSession(sessionToken) : null;
     const sessionAccount = sessionAuth ? db.getAccountProfile(sessionAuth.accountId) : null;
-    const authorizedBySession = Boolean(sessionAccount?.isAdmin);
+    if (sessionAccount?.isAdmin) {
+      return { accountId: sessionAccount.accountId, email: sessionAccount.email, via: 'session' };
+    }
 
     // 2. Fallback: check break-glass X-Admin-Key / Bearer ADMIN_ANALYTICS_KEY
-    let authorizedByKey = false;
-    if (!authorizedBySession && configuredKey) {
+    if (configuredKey) {
       const headerKey = String(req.headers['x-admin-key'] ?? '').trim();
       const bearer = String(req.headers.authorization ?? '').startsWith('Bearer ')
         ? String(req.headers.authorization).slice(7).trim()
@@ -1058,33 +1070,337 @@ export function createPlatformApiRouter(
           expectedBuf.length === providedBuf.length &&
           crypto.timingSafeEqual(expectedBuf, providedBuf)
         ) {
-          authorizedByKey = true;
+          return { accountId: null, email: null, via: 'key' };
         }
       }
     }
 
-    if (!authorizedBySession && !authorizedByKey) {
-      if (!configuredKey && !configuredAdmins) {
-        res.status(503).json({
-          error: 'Neither ADMIN_EMAILS nor ADMIN_ANALYTICS_KEY is configured on this server.',
-        });
+    if (!configuredKey && !configuredAdmins) {
+      res.status(503).json({
+        error: 'Neither ADMIN_EMAILS nor ADMIN_ANALYTICS_KEY is configured on this server.',
+      });
+      return null;
+    }
+    if (sessionAccount && sessionAccount.accountType === 'registered' && !req.headers['x-admin-key']) {
+      res.status(403).json({
+        error: 'Your signed-in account does not have admin privileges.',
+      });
+      return null;
+    }
+    res.status(401).json({
+      error: 'Sign in with an authorized admin account or enter a valid Admin Analytics Key.',
+    });
+    return null;
+  }
+
+  router.get('/admin/analytics', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const days = Number(req.query.days ?? 30);
+    const summary = db.getAdminAnalyticsSummary(Number.isFinite(days) ? days : 30);
+    res.json(summary);
+  });
+
+  router.get('/admin/system', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    let dbSizeBytes = 0;
+    if (db.dbPath !== ':memory:') {
+      try {
+        dbSizeBytes = fs.statSync(db.dbPath).size;
+      } catch {
+        dbSizeBytes = 0;
+      }
+    }
+    const mem = process.memoryUsage();
+    const live = rooms?.getLiveOverview() ?? { liveWsConnections: 0, activeRooms: [] };
+    const modQueue = db.getAdminModerationQueue(1);
+    const subscribers = db.listOptedInMarketingRecipients();
+
+    const payload: AdminSystemStatus = {
+      service: 'fortress-battle',
+      version: '2.4.0',
+      uptimeSec: Math.round(process.uptime()),
+      nodeVersion: process.version,
+      memoryRssMb: Math.round((mem.rss / (1024 * 1024)) * 10) / 10,
+      memoryHeapMb: Math.round((mem.heapUsed / (1024 * 1024)) * 10) / 10,
+      dbPath: db.dbPath,
+      dbSizeBytes,
+      emailMode: emailService.getMode(),
+      turnstileEnabled: isTurnstileEnabled(),
+      adminEmailsCount: getAdminEmailAllowlist().size,
+      adminKeyConfigured: Boolean((process.env.ADMIN_ANALYTICS_KEY ?? '').trim()),
+      policyVersions: POLICY_VERSIONS,
+      liveWsConnections: live.liveWsConnections,
+      activeRooms: live.activeRooms,
+      optedInSubscribers: subscribers.length,
+      pendingAppeals: modQueue.pendingAppealsCount,
+      flaggedReports: modQueue.flaggedCount,
+      recentMatches: db.getRecentMatchesForAdmin(15),
+    };
+    res.json(payload);
+  });
+
+  router.get('/admin/players', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const q = String(req.query.q ?? '');
+    const rawFilter = String(req.query.filter ?? 'all');
+    const filter = (
+      ['all', 'registered', 'guest', 'verified', 'suspended', 'banned', 'marketing'].includes(rawFilter)
+        ? rawFilter
+        : 'all'
+    ) as 'all' | 'registered' | 'guest' | 'verified' | 'suspended' | 'banned' | 'marketing';
+    const limit = Number(req.query.limit ?? 80);
+    const result = db.listAdminPlayers({
+      query: q,
+      filter,
+      limit: Number.isFinite(limit) ? limit : 80,
+    });
+    res.json(result);
+  });
+
+  router.post('/admin/players/:accountId/status', (req, res) => {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const accountId = String(req.params.accountId ?? '').trim();
+    const status = String((req.body as { status?: string } | undefined)?.status ?? '');
+    if (status !== 'active' && status !== 'suspended' && status !== 'banned') {
+      res.status(400).json({ error: 'Status must be active, suspended, or banned.' });
+      return;
+    }
+    if (admin.accountId && admin.accountId === accountId && status !== 'active') {
+      res.status(400).json({ error: 'You cannot suspend or ban your own active admin account.' });
+      return;
+    }
+    const result = db.setAdminAccountStatus(accountId, status);
+    if (!result.ok) {
+      res.status(404).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, account: result.account });
+  });
+
+  router.post('/admin/players/:accountId/grant', (req, res) => {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const accountId = String(req.params.accountId ?? '').trim();
+    const body = (req.body ?? {}) as { currency?: string; amount?: number; reason?: string };
+    const currency = body.currency === 'gems' ? 'gems' : body.currency === 'gold' ? 'gold' : null;
+    const amount = Math.trunc(Number(body.amount ?? 0));
+    if (!currency || !Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1_000_000) {
+      res.status(400).json({
+        error: 'Currency must be gold or gems and amount must be a non-zero integer up to 1,000,000.',
+      });
+      return;
+    }
+    const note = String(body.reason ?? 'Admin adjustment').trim().slice(0, 90) || 'Admin adjustment';
+    const idempotencyKey = `admin_grant_${accountId}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const result = db.creditOrDebitCurrency({
+      accountId,
+      currency,
+      amount,
+      idempotencyKey,
+      reason: `admin(${admin.email ?? 'key'}): ${note}`,
+    });
+    if (!result.ok) {
+      res.status(400).json({ error: result.error ?? 'Could not adjust player currency.' });
+      return;
+    }
+    res.json({ ok: true, currency, amount, balance: result.balance });
+  });
+
+  router.post('/admin/players/:accountId/verify-email', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const accountId = String(req.params.accountId ?? '').trim();
+    const result = db.adminMarkEmailVerified(accountId);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, account: result.account });
+  });
+
+  router.post('/admin/players/:accountId/revoke-sessions', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const accountId = String(req.params.accountId ?? '').trim();
+    const account = db.getAccountProfile(accountId);
+    if (!account) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+    db.revokeAllSessions(accountId);
+    res.json({ ok: true, message: `All active sessions revoked for ${account.displayName}.` });
+  });
+
+  router.post('/admin/players/:accountId/send-reset', async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const accountId = String(req.params.accountId ?? '').trim();
+    const account = db.getAccountProfile(accountId);
+    if (!account || account.accountType !== 'registered' || !account.email) {
+      res.status(400).json({ error: 'Account is not a registered email account.' });
+      return;
+    }
+    const { token } = db.createEmailToken({
+      accountId: account.accountId,
+      purpose: 'password_reset',
+      targetEmail: account.email,
+    });
+    const sent = await emailService.sendPasswordResetEmail({
+      to: account.email,
+      displayName: account.displayName,
+      token,
+    });
+    if (!sent.ok) {
+      res.status(502).json({ error: sent.error ?? 'Failed sending password reset email.' });
+      return;
+    }
+    res.json({ ok: true, message: `Password reset email sent to ${account.email}.` });
+  });
+
+  router.get('/admin/moderation', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const limit = Number(req.query.limit ?? 50);
+    res.json(db.getAdminModerationQueue(Number.isFinite(limit) ? limit : 50));
+  });
+
+  router.post('/admin/moderation/anticheat/:reportId/resolve', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const reportId = String(req.params.reportId ?? '').trim();
+    const body = (req.body ?? {}) as { decision?: string; suspendAccount?: boolean };
+    if (body.decision !== 'clear' && body.decision !== 'sanction') {
+      res.status(400).json({ error: 'Decision must be clear or sanction.' });
+      return;
+    }
+    const result = db.resolveAdminAntiCheatReport(
+      reportId,
+      body.decision,
+      Boolean(body.suspendAccount),
+    );
+    if (!result.ok) {
+      res.status(404).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.get('/admin/campaigns', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const recipients = db.listOptedInMarketingRecipients();
+    res.json({
+      templates: MARKETING_TEMPLATE_CATALOG,
+      optedInCount: recipients.length,
+      emailMode: emailService.getMode(),
+      recipientsPreview: recipients.slice(0, 25).map((r) => ({
+        accountId: r.accountId,
+        email: r.email,
+        displayName: r.displayName,
+      })),
+    });
+  });
+
+  router.post('/admin/campaigns/send', async (req, res) => {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const body = (req.body ?? {}) as {
+      templateId?: string;
+      mode?: 'test' | 'broadcast';
+      testEmail?: string;
+    };
+    const templateId = String(body.templateId ?? '').trim();
+    if (!VALID_MARKETING_TEMPLATE_IDS.has(templateId)) {
+      res.status(400).json({ error: 'Unknown marketing template ID.' });
+      return;
+    }
+    const mode = body.mode === 'broadcast' ? 'broadcast' : 'test';
+
+    if (mode === 'test') {
+      const targetEmail = (body.testEmail ?? admin.email ?? '').trim().toLowerCase();
+      if (!targetEmail || !targetEmail.includes('@')) {
+        res.status(400).json({ error: 'Provide a valid test recipient email address.' });
         return;
       }
-      if (sessionAccount && sessionAccount.accountType === 'registered' && !req.headers['x-admin-key']) {
-        res.status(403).json({
-          error: 'Your signed-in account does not have admin privileges.',
-        });
+      const unsubUrl = emailService.buildUnsubscribeUrl('preview-test-token');
+      const sent = await emailService.sendMarketingEmail({
+        to: targetEmail,
+        templateId: templateId as MarketingTemplateId,
+        payload: {
+          displayName: 'Royal Admin',
+          unsubscribeUrl: unsubUrl,
+        },
+      });
+      if (!sent.ok) {
+        res.status(502).json({ error: sent.error ?? 'Failed sending test campaign email.' });
         return;
       }
-      res.status(401).json({
-        error: 'Sign in with an authorized admin account or enter a valid Admin Analytics Key.',
+      res.json({
+        ok: true,
+        mode: 'test',
+        templateId,
+        sent: 1,
+        failed: 0,
+        deliveredVia: sent.deliveredVia,
+        message: `Test "${templateId}" dispatched to ${targetEmail}.`,
       });
       return;
     }
 
-    const days = Number(req.query.days ?? 30);
-    const summary = db.getAdminAnalyticsSummary(Number.isFinite(days) ? days : 30);
-    res.json(summary);
+    const recipients = db.listOptedInMarketingRecipients();
+    if (recipients.length === 0) {
+      res.json({
+        ok: true,
+        mode: 'broadcast',
+        templateId,
+        sent: 0,
+        failed: 0,
+        message: 'No verified opted-in marketing subscribers found.',
+      });
+      return;
+    }
+
+    let sentCount = 0;
+    let failedCount = 0;
+    const errors: string[] = [];
+    for (const r of recipients) {
+      const { token } = db.createEmailToken({
+        accountId: r.accountId,
+        purpose: 'unsubscribe_marketing',
+        targetEmail: r.email,
+      });
+      const unsubUrl = emailService.buildUnsubscribeUrl(token);
+      const outcome = await emailService.sendMarketingEmail({
+        to: r.email,
+        templateId: templateId as MarketingTemplateId,
+        payload: {
+          displayName: r.displayName,
+          unsubscribeUrl: unsubUrl,
+        },
+      });
+      if (outcome.ok) sentCount++;
+      else {
+        failedCount++;
+        if (errors.length < 5) errors.push(`${r.email}: ${outcome.error ?? 'send failed'}`);
+      }
+    }
+
+    res.json({
+      ok: failedCount === 0,
+      mode: 'broadcast',
+      templateId,
+      sent: sentCount,
+      failed: failedCount,
+      errors,
+      message: `Broadcast "${templateId}" completed: ${sentCount} sent, ${failedCount} failed.`,
+    });
+  });
+
+  router.post('/admin/system/verify-smtp', async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const check = await emailService.verifyConnection();
+    res.json(check);
+  });
+
+  router.post('/admin/system/retention-purge', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const purged = db.runRetentionPurge();
+    res.json({ ok: true, ...purged });
   });
 
   return router;

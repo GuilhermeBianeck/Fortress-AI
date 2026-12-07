@@ -87,6 +87,124 @@ export interface AdminAnalyticsSummary {
   };
 }
 
+export type AdminSectionId =
+  | 'overview'
+  | 'analytics'
+  | 'players'
+  | 'moderation'
+  | 'campaigns'
+  | 'system';
+
+export interface AdminLiveRoomSummary {
+  roomCode: string;
+  mode: string;
+  mapId: string;
+  started: boolean;
+  playerCount: number;
+  maxPlayers: number;
+  players: Array<{ name: string; connected: boolean; ready: boolean; team: string }>;
+}
+
+export interface AdminPlayerRow {
+  accountId: string;
+  displayName: string;
+  discriminator: string;
+  email: string | null;
+  emailVerified: boolean;
+  accountType: AccountType;
+  status: AccountStatus;
+  isAdmin: boolean;
+  ageTier: AgeTier;
+  jurisdiction: LegalJurisdiction;
+  countryCode: string;
+  gold: number;
+  gems: number;
+  mmr: number;
+  matchesPlayed: number;
+  wins: number;
+  activeSessions: number;
+  marketingOptIn: boolean;
+  analyticsOptIn: boolean;
+  createdAt: number;
+  lastSeenAt: number;
+}
+
+export interface AdminAntiCheatItem {
+  reportId: string;
+  accountId: string;
+  displayName: string;
+  email: string | null;
+  accountStatus: AccountStatus;
+  matchId: string;
+  riskScore: number;
+  flags: string[];
+  status: 'flagged' | 'under_review' | 'cleared' | 'sanctioned';
+  appealStatus: 'none' | 'submitted' | 'approved' | 'denied';
+  appealText: string | null;
+  createdAt: number;
+  reviewedAt: number | null;
+}
+
+export interface AdminAbuseReportItem {
+  id: string;
+  reporterId: string | null;
+  reporterName: string | null;
+  targetId: string;
+  targetName: string | null;
+  reason: string;
+  excerpt: string;
+  createdAt: number;
+}
+
+export interface AdminModerationQueue {
+  antiCheatReports: AdminAntiCheatItem[];
+  abuseReports: AdminAbuseReportItem[];
+  pendingAppealsCount: number;
+  flaggedCount: number;
+}
+
+export interface AdminRecentMatchItem {
+  id: string;
+  displayName: string | null;
+  mode: string;
+  mapId: string;
+  won: boolean;
+  turns: number;
+  damageDealt: number;
+  durationSec: number;
+  createdAt: number;
+}
+
+export interface AdminSystemStatus {
+  service: string;
+  version: string;
+  uptimeSec: number;
+  nodeVersion: string;
+  memoryRssMb: number;
+  memoryHeapMb: number;
+  dbPath: string;
+  dbSizeBytes: number;
+  emailMode: 'smtp' | 'memory';
+  turnstileEnabled: boolean;
+  adminEmailsCount: number;
+  adminKeyConfigured: boolean;
+  policyVersions: typeof POLICY_VERSIONS;
+  liveWsConnections: number;
+  activeRooms: AdminLiveRoomSummary[];
+  optedInSubscribers: number;
+  pendingAppeals: number;
+  flaggedReports: number;
+  recentMatches: AdminRecentMatchItem[];
+}
+
+export interface AdminCampaignTemplateInfo {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  defaultSubject: string;
+}
+
 export interface AccountProfile {
   accountId: string;
   accountType: AccountType;

@@ -60,18 +60,24 @@ export function startFortressServer(
       }),
     );
 
+    const rooms = new RoomManager({
+      turnTimerLimitSec: opts.turnTimerSec,
+      db,
+      requireAuthTicket: opts.requireWsAuth ?? process.env.REQUIRE_WS_AUTH === 'true',
+    });
+
     app.get('/health', (_req, res) => {
       res.status(200).json({
         status: 'ok',
         service: 'fortress-battle',
-        version: '2.3.0',
+        version: '2.4.0',
         emailMode: email.getMode(),
         turnstileEnabled: isTurnstileEnabled(),
-        features: ['auth', 'email', 'analytics', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
+        features: ['auth', 'email', 'admin-portal', 'analytics', 'stats', 'anticheat', 'gdpr', 'us-compliance'],
       });
     });
 
-    app.use('/api', createPlatformApiRouter(db, email));
+    app.use('/api', createPlatformApiRouter(db, email, rooms));
 
     const httpServer = http.createServer(app);
     const wss = new WebSocketServer({
@@ -89,12 +95,6 @@ export function startFortressServer(
           done(false, 403, 'Origin not allowed');
         }
       },
-    });
-
-    const rooms = new RoomManager({
-      turnTimerLimitSec: opts.turnTimerSec,
-      db,
-      requireAuthTicket: opts.requireWsAuth ?? process.env.REQUIRE_WS_AUTH === 'true',
     });
 
     wss.on('connection', (socket) => {

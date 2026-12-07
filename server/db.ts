@@ -26,7 +26,12 @@ import {
   type AccountProfile,
   type AccountStatus,
   type AccountType,
+  type AdminAbuseReportItem,
   type AdminAnalyticsSummary,
+  type AdminAntiCheatItem,
+  type AdminModerationQueue,
+  type AdminPlayerRow,
+  type AdminRecentMatchItem,
   type AgeTier,
   type AntiCheatReportSummary,
   type AuthSessionSummary,
@@ -1695,6 +1700,267 @@ export class PlatformDatabase {
         childSafeAccounts,
       },
     };
+  }
+
+  // ---------------------------------------------------------------------------
+  // ADMIN PORTAL OPERATIONS: PLAYERS, MODERATION & RECENT ACTIVITY
+  // ---------------------------------------------------------------------------
+
+  listAdminPlayers(opts?: {
+    query?: string;
+    filter?: 'all' | 'registered' | 'guest' | 'verified' | 'suspended' | 'banned' | 'marketing';
+    limit?: number;
+  }): { total: number; players: AdminPlayerRow[] } {
+    const query = (opts?.query ?? '').trim().toLowerCase();
+    const filter = opts?.filter ?? 'all';
+    const limit = Math.max(1, Math.min(200, Math.round(opts?.limit ?? 80)));
+    const now = Date.now();
+
+    const rows = this.db
+      .prepare(
+        `SELECT a.id, a.account_type, a.status, a.email_normalized, a.email_verified,
+                a.age_tier, a.jurisdiction, a.country_code, a.created_at, a.last_seen_at,
+                p.display_name, p.discriminator, p.gold, p.gems, p.consent_json,
+                COALESCE(c.mmr, 1000) AS mmr,
+                COALESCE(c.matches_played, 0) AS matches_played,
+                COALESCE(c.wins, 0) AS wins,
+                (SELECT COUNT(*) FROM f2_sessions s
+                  WHERE s.account_id = a.id AND s.revoked_at IS NULL AND s.expires_at > ?) AS active_sessions
+         FROM f2_accounts a
+         JOIN f2_profiles p ON p.account_id = a.id
+         LEFT JOIN f2_career_stats c ON c.account_id = a.id
+         ORDER BY a.last_seen_at DESC`,
+      )
+      .all(now) as Array<Record<string, unknown>>;
+
+    const mapped: AdminPlayerRow[] = [];
+    for (const r of rows) {
+      const accountType = r.account_type as AccountType;
+      const status = r.status as AccountStatus;
+      const email = (r.email_normalized as string | null) ?? null;
+      const emailVerified = Boolean(r.email_verified);
+      const ageTier = (r.age_tier as AgeTier) ?? 'unknown';
+      const displayName = String(r.display_name ?? 'Commander');
+      const accountId = String(r.id);
+
+      let marketingOptIn = false;
+      let analyticsOptIn = false;
+      try {
+        const c = JSON.parse(String(r.consent_json || '{}')) as Partial<ConsentPreferences>;
+        marketingOptIn = ageTier !== 'child_under_13' && c.marketingEmails === true;
+        analyticsOptIn = ageTier !== 'child_under_13' && c.analytics === true;
+      } catch {
+        // ignore
+      }
+
+      if (filter === 'registered' && accountType !== 'registered') continue;
+      if (filter === 'guest' && accountType !== 'guest') continue;
+      if (filter === 'verified' && !emailVerified) continue;
+      if (filter === 'suspended' && status !== 'suspended') continue;
+      if (filter === 'banned' && status !== 'banned') continue;
+      if (filter === 'marketing' && (!marketingOptIn || !emailVerified || !email)) continue;
+
+      if (query) {
+        const hay = `${accountId} ${displayName} ${email ?? ''}`.toLowerCase();
+        if (!hay.includes(query)) continue;
+      }
+
+      mapped.push({
+        accountId,
+        displayName,
+        discriminator: String(r.discriminator ?? '0000'),
+        email,
+        emailVerified,
+        accountType,
+        status,
+        isAdmin: accountType === 'registered' && status === 'active' && emailVerified && isAdminEmail(email),
+        ageTier,
+        jurisdiction: (r.jurisdiction as LegalJurisdiction) ?? 'GLOBAL',
+        countryCode: String(r.country_code || 'ZZ'),
+        gold: Number(r.gold ?? 0),
+        gems: Number(r.gems ?? 0),
+        mmr: Number(r.mmr ?? 1000),
+        matchesPlayed: Number(r.matches_played ?? 0),
+        wins: Number(r.wins ?? 0),
+        activeSessions: Number(r.active_sessions ?? 0),
+        marketingOptIn,
+        analyticsOptIn,
+        createdAt: Number(r.created_at ?? 0),
+        lastSeenAt: Number(r.last_seen_at ?? 0),
+      });
+    }
+
+    return {
+      total: mapped.length,
+      players: mapped.slice(0, limit),
+    };
+  }
+
+  setAdminAccountStatus(
+    accountId: string,
+    status: 'active' | 'suspended' | 'banned',
+  ): { ok: true; account: AccountProfile } | { ok: false; error: string } {
+    const existing = this.getAccountProfile(accountId);
+    if (!existing) return { ok: false, error: 'Account not found.' };
+    this.db
+      .prepare(`UPDATE f2_accounts SET status = ?, last_seen_at = ? WHERE id = ?`)
+      .run(status, Date.now(), accountId);
+    if (status === 'suspended' || status === 'banned') {
+      this.revokeAllSessions(accountId);
+    }
+    return { ok: true, account: this.getAccountProfile(accountId)! };
+  }
+
+  adminMarkEmailVerified(
+    accountId: string,
+  ): { ok: true; account: AccountProfile } | { ok: false; error: string } {
+    const existing = this.getAccountProfile(accountId);
+    if (!existing) return { ok: false, error: 'Account not found.' };
+    if (existing.accountType !== 'registered' || !existing.email) {
+      return { ok: false, error: 'Only registered accounts with an email address can be verified.' };
+    }
+    this.db
+      .prepare(`UPDATE f2_accounts SET email_verified = 1, last_seen_at = ? WHERE id = ?`)
+      .run(Date.now(), accountId);
+    return { ok: true, account: this.getAccountProfile(accountId)! };
+  }
+
+  getAdminModerationQueue(limit = 50): AdminModerationQueue {
+    const safeLimit = Math.max(1, Math.min(200, Math.round(limit)));
+    const acRows = this.db
+      .prepare(
+        `SELECT r.id, r.account_id, r.match_id, r.risk_score, r.flags_json,
+                r.status, r.appeal_status, r.appeal_text, r.created_at, r.reviewed_at,
+                a.email_normalized, a.status AS account_status, p.display_name
+         FROM f2_anticheat_reports r
+         JOIN f2_accounts a ON a.id = r.account_id
+         JOIN f2_profiles p ON p.account_id = r.account_id
+         ORDER BY
+           CASE WHEN r.appeal_status = 'submitted' THEN 0
+                WHEN r.status IN ('flagged', 'under_review') THEN 1
+                ELSE 2 END,
+           r.created_at DESC
+         LIMIT ?`,
+      )
+      .all(safeLimit) as Array<Record<string, unknown>>;
+
+    const antiCheatReports: AdminAntiCheatItem[] = acRows.map((r) => ({
+      reportId: String(r.id),
+      accountId: String(r.account_id),
+      displayName: String(r.display_name ?? 'Commander'),
+      email: (r.email_normalized as string | null) ?? null,
+      accountStatus: r.account_status as AccountStatus,
+      matchId: String(r.match_id),
+      riskScore: Number(r.risk_score),
+      flags: JSON.parse(String(r.flags_json || '[]')),
+      status: r.status as AdminAntiCheatItem['status'],
+      appealStatus: r.appeal_status as AdminAntiCheatItem['appealStatus'],
+      appealText: (r.appeal_text as string | null) ?? null,
+      createdAt: Number(r.created_at),
+      reviewedAt: (r.reviewed_at as number | null) ?? null,
+    }));
+
+    const abuseRows = this.db
+      .prepare(
+        `SELECT ab.id, ab.reporter_id, ab.target_id, ab.reason, ab.excerpt, ab.created_at,
+                rp.display_name AS reporter_name, tp.display_name AS target_name
+         FROM f2_abuse_reports ab
+         LEFT JOIN f2_profiles rp ON rp.account_id = ab.reporter_id
+         LEFT JOIN f2_profiles tp ON tp.account_id = ab.target_id
+         ORDER BY ab.created_at DESC
+         LIMIT ?`,
+      )
+      .all(safeLimit) as Array<Record<string, unknown>>;
+
+    const abuseReports: AdminAbuseReportItem[] = abuseRows.map((r) => ({
+      id: String(r.id),
+      reporterId: (r.reporter_id as string | null) ?? null,
+      reporterName: (r.reporter_name as string | null) ?? null,
+      targetId: String(r.target_id),
+      targetName: (r.target_name as string | null) ?? null,
+      reason: String(r.reason),
+      excerpt: String(r.excerpt),
+      createdAt: Number(r.created_at),
+    }));
+
+    const pendingAppealsRow = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM f2_anticheat_reports WHERE appeal_status = 'submitted'`)
+      .get() as { n: number };
+    const flaggedRow = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM f2_anticheat_reports WHERE status IN ('flagged', 'under_review')`)
+      .get() as { n: number };
+
+    return {
+      antiCheatReports,
+      abuseReports,
+      pendingAppealsCount: Number(pendingAppealsRow?.n ?? 0),
+      flaggedCount: Number(flaggedRow?.n ?? 0),
+    };
+  }
+
+  resolveAdminAntiCheatReport(
+    reportId: string,
+    decision: 'clear' | 'sanction',
+    suspendAccount = false,
+  ): { ok: true } | { ok: false; error: string } {
+    const row = this.db
+      .prepare(`SELECT id, account_id, appeal_status FROM f2_anticheat_reports WHERE id = ?`)
+      .get(reportId) as { id: string; account_id: string; appeal_status: string } | undefined;
+    if (!row) return { ok: false, error: 'Anti-cheat report not found.' };
+
+    const now = Date.now();
+    const nextStatus = decision === 'clear' ? 'cleared' : 'sanctioned';
+    const nextAppealStatus =
+      row.appeal_status === 'submitted'
+        ? decision === 'clear'
+          ? 'approved'
+          : 'denied'
+        : row.appeal_status;
+
+    this.db
+      .prepare(
+        `UPDATE f2_anticheat_reports
+         SET status = ?, appeal_status = ?, reviewed_at = ?
+         WHERE id = ?`,
+      )
+      .run(nextStatus, nextAppealStatus, now, reportId);
+
+    if (decision === 'sanction' && suspendAccount) {
+      this.setAdminAccountStatus(row.account_id, 'suspended');
+    } else if (decision === 'clear') {
+      const acc = this.getAccountProfile(row.account_id);
+      if (acc && acc.status === 'suspended') {
+        this.setAdminAccountStatus(row.account_id, 'active');
+      }
+    }
+
+    return { ok: true };
+  }
+
+  getRecentMatchesForAdmin(limit = 15): AdminRecentMatchItem[] {
+    const safeLimit = Math.max(1, Math.min(50, Math.round(limit)));
+    const rows = this.db
+      .prepare(
+        `SELECT m.id, m.mode, m.map_id, m.won, m.turns, m.damage_dealt, m.duration_sec, m.created_at,
+                p.display_name
+         FROM f2_matches m
+         LEFT JOIN f2_profiles p ON p.account_id = m.account_id
+         ORDER BY m.created_at DESC
+         LIMIT ?`,
+      )
+      .all(safeLimit) as Array<Record<string, unknown>>;
+
+    return rows.map((r) => ({
+      id: String(r.id),
+      displayName: (r.display_name as string | null) ?? null,
+      mode: String(r.mode),
+      mapId: String(r.map_id),
+      won: Boolean(r.won),
+      turns: Number(r.turns ?? 0),
+      damageDealt: Number(r.damage_dealt ?? 0),
+      durationSec: Number(r.duration_sec ?? 0),
+      createdAt: Number(r.created_at ?? 0),
+    }));
   }
 
   // ---------------------------------------------------------------------------

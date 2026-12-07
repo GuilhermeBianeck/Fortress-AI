@@ -368,7 +368,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
               className="royal-btn-emerald !min-h-[36px] text-xs"
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              Admin Analytics
+              Admin Console
             </button>
           )}
           {snap.gpcDetected && (

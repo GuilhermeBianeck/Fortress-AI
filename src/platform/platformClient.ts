@@ -9,6 +9,10 @@ import {
   POLICY_VERSIONS,
   type AccountProfile,
   type AdminAnalyticsSummary,
+  type AdminCampaignTemplateInfo,
+  type AdminModerationQueue,
+  type AdminPlayerRow,
+  type AdminSystemStatus,
   type AuthSessionSummary,
   type CareerStats,
   type ChatVisibilityMode,
@@ -754,23 +758,193 @@ class PlatformClientStore {
     this.trackEvent('tos_accepted', 'navigation', { source, version: POLICY_VERSIONS.terms });
   }
 
+  private async adminFetch<T>(
+    path: string,
+    adminKey?: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: true; data: T } | { ok: false; status: number; error: string }> {
+    const trimmedKey = (adminKey ?? '').trim();
+    const headers: Record<string, string> = {
+      ...((init.headers as Record<string, string>) ?? {}),
+    };
+    if (trimmedKey) headers['X-Admin-Key'] = trimmedKey;
+    const res = await this.apiFetch<T>(path, { ...init, headers });
+    if (!res.ok) return { ok: false, status: res.status, error: res.error };
+    return { ok: true, data: res.data };
+  }
+
   async fetchAdminAnalytics(
     adminKey?: string,
     days = 30,
   ): Promise<{ ok: true; data: AdminAnalyticsSummary } | { ok: false; status: number; error: string }> {
-    const trimmedKey = (adminKey ?? '').trim();
-    const res = await this.apiFetch<AdminAnalyticsSummary>(
+    return this.adminFetch<AdminAnalyticsSummary>(
       `/api/admin/analytics?days=${encodeURIComponent(String(days))}`,
-      trimmedKey
-        ? {
-            headers: {
-              'X-Admin-Key': trimmedKey,
-            },
-          }
-        : undefined,
+      adminKey,
     );
-    if (!res.ok) return { ok: false, status: res.status, error: res.error };
-    return { ok: true, data: res.data };
+  }
+
+  async fetchAdminSystem(
+    adminKey?: string,
+  ): Promise<{ ok: true; data: AdminSystemStatus } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<AdminSystemStatus>('/api/admin/system', adminKey);
+  }
+
+  async fetchAdminPlayers(
+    opts: { query?: string; filter?: string; limit?: number } = {},
+    adminKey?: string,
+  ): Promise<
+    { ok: true; data: { total: number; players: AdminPlayerRow[] } } | { ok: false; status: number; error: string }
+  > {
+    const params = new URLSearchParams();
+    if (opts.query) params.set('q', opts.query);
+    if (opts.filter) params.set('filter', opts.filter);
+    if (opts.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return this.adminFetch<{ total: number; players: AdminPlayerRow[] }>(
+      `/api/admin/players${qs ? `?${qs}` : ''}`,
+      adminKey,
+    );
+  }
+
+  async adminSetPlayerStatus(
+    accountId: string,
+    status: 'active' | 'suspended' | 'banned',
+    adminKey?: string,
+  ): Promise<{ ok: true; data: { ok: true; account: AccountProfile } } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<{ ok: true; account: AccountProfile }>(
+      `/api/admin/players/${encodeURIComponent(accountId)}/status`,
+      adminKey,
+      { method: 'POST', body: JSON.stringify({ status }) },
+    );
+  }
+
+  async adminGrantCurrency(
+    accountId: string,
+    currency: 'gold' | 'gems',
+    amount: number,
+    reason: string,
+    adminKey?: string,
+  ): Promise<
+    { ok: true; data: { ok: true; currency: 'gold' | 'gems'; amount: number; balance: number } }
+    | { ok: false; status: number; error: string }
+  > {
+    return this.adminFetch<{ ok: true; currency: 'gold' | 'gems'; amount: number; balance: number }>(
+      `/api/admin/players/${encodeURIComponent(accountId)}/grant`,
+      adminKey,
+      { method: 'POST', body: JSON.stringify({ currency, amount, reason }) },
+    );
+  }
+
+  async adminVerifyPlayerEmail(
+    accountId: string,
+    adminKey?: string,
+  ): Promise<{ ok: true; data: { ok: true; account: AccountProfile } } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<{ ok: true; account: AccountProfile }>(
+      `/api/admin/players/${encodeURIComponent(accountId)}/verify-email`,
+      adminKey,
+      { method: 'POST' },
+    );
+  }
+
+  async adminRevokePlayerSessions(
+    accountId: string,
+    adminKey?: string,
+  ): Promise<{ ok: true; data: { ok: true; message: string } } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<{ ok: true; message: string }>(
+      `/api/admin/players/${encodeURIComponent(accountId)}/revoke-sessions`,
+      adminKey,
+      { method: 'POST' },
+    );
+  }
+
+  async adminSendPlayerPasswordReset(
+    accountId: string,
+    adminKey?: string,
+  ): Promise<{ ok: true; data: { ok: true; message: string } } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<{ ok: true; message: string }>(
+      `/api/admin/players/${encodeURIComponent(accountId)}/send-reset`,
+      adminKey,
+      { method: 'POST' },
+    );
+  }
+
+  async fetchAdminModeration(
+    adminKey?: string,
+  ): Promise<{ ok: true; data: AdminModerationQueue } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<AdminModerationQueue>('/api/admin/moderation', adminKey);
+  }
+
+  async adminResolveAntiCheat(
+    reportId: string,
+    decision: 'clear' | 'sanction',
+    suspendAccount = false,
+    adminKey?: string,
+  ): Promise<{ ok: true; data: { ok: true } } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<{ ok: true }>(
+      `/api/admin/moderation/anticheat/${encodeURIComponent(reportId)}/resolve`,
+      adminKey,
+      { method: 'POST', body: JSON.stringify({ decision, suspendAccount }) },
+    );
+  }
+
+  async fetchAdminCampaigns(
+    adminKey?: string,
+  ): Promise<
+    {
+      ok: true;
+      data: {
+        templates: AdminCampaignTemplateInfo[];
+        optedInCount: number;
+        emailMode: 'smtp' | 'memory';
+        recipientsPreview: Array<{ accountId: string; email: string; displayName: string }>;
+      };
+    }
+    | { ok: false; status: number; error: string }
+  > {
+    return this.adminFetch('/api/admin/campaigns', adminKey);
+  }
+
+  async adminSendCampaign(
+    payload: { templateId: string; mode: 'test' | 'broadcast'; testEmail?: string },
+    adminKey?: string,
+  ): Promise<
+    {
+      ok: true;
+      data: { ok: boolean; mode: string; sent: number; failed: number; message: string; errors?: string[] };
+    }
+    | { ok: false; status: number; error: string }
+  > {
+    return this.adminFetch('/api/admin/campaigns/send', adminKey, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async adminVerifySmtp(
+    adminKey?: string,
+  ): Promise<
+    { ok: true; data: { ok: boolean; mode: 'smtp' | 'memory'; error?: string } }
+    | { ok: false; status: number; error: string }
+  > {
+    return this.adminFetch('/api/admin/system/verify-smtp', adminKey, { method: 'POST' });
+  }
+
+  async adminRunRetentionPurge(
+    adminKey?: string,
+  ): Promise<
+    {
+      ok: true;
+      data: {
+        ok: true;
+        purgedSessions: number;
+        purgedTickets: number;
+        purgedTelemetry: number;
+        purgedDeletedAccounts: number;
+      };
+    }
+    | { ok: false; status: number; error: string }
+  > {
+    return this.adminFetch('/api/admin/system/retention-purge', adminKey, { method: 'POST' });
   }
 
   /**
