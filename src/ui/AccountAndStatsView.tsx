@@ -30,7 +30,7 @@ import {
   formatDurationSec,
   listLocalBattleRecaps,
 } from '../platform/matchPerformanceTracker';
-import { battleArt } from '@sprites/battleArt';
+import { PAGE_BACKDROPS } from '@sprites/aaaArt';
 import { getPlatformClient } from '../platform/platformClient';
 import { BattleReviewModal } from './BattleReviewModal';
 import { NeutralAgeGateModal } from './PrivacyBannerAndAgeGate';
@@ -391,7 +391,7 @@ export const AccountAndStatsView: React.FC<AccountAndStatsViewProps> = ({
 
   return (
     <div className="royal-screen" data-testid="account-stats-view">
-      <img src={battleArt.url('valley')} alt="" className="royal-screen-backdrop" />
+      <img src={PAGE_BACKDROPS.account} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       {/* Header */}

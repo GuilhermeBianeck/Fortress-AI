@@ -79,9 +79,9 @@ body,
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 35%;
-  opacity: 0.42;
-  filter: saturate(1.1) contrast(1.04);
+  object-position: center 42%;
+  opacity: 0.84;
+  filter: saturate(1.12) contrast(1.04);
   pointer-events: none;
   user-select: none;
 }
@@ -90,13 +90,48 @@ body,
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 18%, rgba(30, 96, 178, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse at 50% 35%, rgba(8, 22, 48, 0.14) 0%, rgba(5, 13, 28, 0.56) 82%),
     linear-gradient(
       180deg,
-      rgba(9, 22, 46, 0.52) 0%,
-      rgba(8, 19, 40, 0.78) 42%,
-      rgba(5, 13, 28, 0.92) 100%
+      rgba(6, 16, 36, 0.34) 0%,
+      rgba(6, 15, 34, 0.42) 52%,
+      rgba(4, 10, 24, 0.72) 100%
     );
+  pointer-events: none;
+}
+
+/* Reusable AAA Painted Hero Key-Art Banner Shell */
+.royal-hero-banner {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #eab84b;
+  border-radius: 16px;
+  background: #08152c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 210, 0.6),
+    0 4px 0 #5b3609,
+    0 14px 32px rgba(3, 9, 22, 0.7);
+}
+
+.royal-hero-banner-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.royal-hero-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 15, 34, 0.16) 0%,
+    rgba(6, 15, 34, 0.28) 42%,
+    rgba(5, 12, 28, 0.88) 100%
+  );
   pointer-events: none;
 }
 
@@ -143,7 +178,8 @@ body,
   position: relative;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(62, 152, 255, 0.2) 0%, transparent 58%),
-    linear-gradient(180deg, #19325e 0%, #0e2042 52%, #071228 100%);
+    linear-gradient(180deg, rgba(25, 50, 94, 0.92) 0%, rgba(14, 32, 66, 0.93) 52%, rgba(7, 18, 40, 0.95) 100%);
+  backdrop-filter: blur(8px);
   border: 2px solid #e7b546;
   border-radius: 15px;
   box-shadow:
@@ -768,7 +804,7 @@ body,
   pointer-events: none;
 }
 
-/* 2x2 Mode Cards (Sleek Midnight Navy vs Electric Royal Sapphire Glow!) */
+/* 2x2 Painted Key-Art Mode Cards (AAA Supercell Mode Showcase!) */
 .royal-mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -777,34 +813,84 @@ body,
 
 .royal-mode-tab {
   position: relative;
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 48px;
-  padding: 8px 12px;
+  align-items: flex-end;
+  justify-content: flex-start;
+  min-height: 68px;
+  padding: 8px 10px;
   border: 1.5px solid #d9a742;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #273957 0%, #17253d 56%, #0f1b2f 100%);
+  border-radius: 13px;
+  background: #0d1d38;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 246, 206, 0.36),
     0 3px 0 #071020,
-    0 5px 12px rgba(2, 8, 20, 0.45);
+    0 6px 14px rgba(2, 8, 20, 0.52);
   color: #f4f8ff;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  text-align: left;
   cursor: pointer;
-  transition: filter 130ms ease, transform 110ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  transition: filter 140ms ease, transform 110ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.royal-mode-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
+  opacity: 0.78;
+  transition: transform 260ms ease, opacity 180ms ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.royal-mode-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 16, 36, 0.14) 0%,
+    rgba(7, 16, 36, 0.52) 48%,
+    rgba(5, 12, 28, 0.93) 100%
+  );
+  pointer-events: none;
+}
+
+.royal-mode-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.royal-mode-sub {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #c2daf6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 .royal-mode-tab svg {
   color: #ffd76b;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
 }
 
 .royal-mode-tab:hover {
-  filter: brightness(1.12);
+  border-color: #ffe38f;
+}
+
+.royal-mode-tab:hover .royal-mode-art {
+  transform: scale(1.07);
+  opacity: 0.92;
 }
 
 .royal-mode-tab:active {
@@ -813,21 +899,32 @@ body,
 
 .royal-mode-tab[aria-pressed='true'] {
   border: 2px solid #7ce3ff;
-  background:
-    radial-gradient(ellipse at 50% 15%, rgba(154, 232, 255, 0.36) 0%, transparent 62%),
-    linear-gradient(180deg, #2897ff 0%, #1562d4 52%, #0b3c96 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(236, 251, 255, 0.72),
+    inset 0 1.5px 0 rgba(236, 251, 255, 0.78),
     inset 0 -2px 0 rgba(7, 36, 94, 0.72),
-    0 0 20px rgba(42, 160, 255, 0.72),
+    0 0 22px rgba(42, 160, 255, 0.78),
     0 3px 0 #072663;
   color: #ffffff;
-  text-shadow: 0 2px 3px rgba(6, 28, 72, 0.85);
+  text-shadow: 0 2px 4px rgba(4, 18, 48, 0.95);
+}
+
+.royal-mode-tab[aria-pressed='true'] .royal-mode-art {
+  opacity: 0.96;
+  transform: scale(1.04);
+}
+
+.royal-mode-tab[aria-pressed='true'] .royal-mode-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 122, 232, 0.14) 0%,
+    rgba(10, 48, 122, 0.5) 50%,
+    rgba(7, 29, 82, 0.92) 100%
+  );
 }
 
 .royal-mode-tab[aria-pressed='true'] svg {
   color: #b8f1ff;
-  filter: drop-shadow(0 0 8px rgba(128, 228, 255, 0.9));
+  filter: drop-shadow(0 0 8px rgba(128, 228, 255, 0.95));
 }
 
 /* ============================================================================
@@ -1127,10 +1224,12 @@ body,
     height: 44px;
   }
   .royal-mode-tab {
-    min-height: 44px;
-    font-size: 13px;
-    gap: 7px;
+    min-height: 54px;
+    font-size: 12.5px;
     padding: 6px 8px;
+  }
+  .royal-mode-sub {
+    font-size: 8.5px;
   }
   .royal-emerald-cta-core {
     min-height: 60px;
@@ -1200,10 +1299,12 @@ body,
     gap: 5px;
   }
   .royal-mode-tab {
-    min-height: 34px;
+    min-height: 40px;
     font-size: 11px;
-    gap: 4px;
     padding: 4px 6px;
+  }
+  .royal-mode-sub {
+    display: none;
   }
   .royal-emerald-cta-core {
     min-height: 44px;

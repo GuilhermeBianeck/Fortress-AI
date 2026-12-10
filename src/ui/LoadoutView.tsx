@@ -4,7 +4,7 @@ import type { AIArchetype, AIDifficulty, MapId, WeaponClass, WeaponId } from '@s
 import { getAllMaps, getAllWeapons } from '@core/index';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { PAGE_BACKDROPS, resolveMapRealmArt } from '@sprites/aaaArt';
 import { getAudioEngine } from '@audio/index';
 
 export interface LoadoutConfig {
@@ -79,7 +79,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
     weapons.find((w) => w.id === config.weaponId) ??
     weapons[0]!;
   const inspectedUnlocked = unlockedSet.has(inspectedWeapon.id);
-  const courtyard = resolveCourtyardTheme(snap?.loadout.courtyardThemeId);
+  const selectedMapObj = config.mapId === 'random' ? null : (maps.find((m) => m.id === config.mapId) ?? null);
   const goldBalance = snap?.balances.gold ?? 0;
 
   const handleWeaponClick = (weaponId: WeaponId) => {
@@ -110,7 +110,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
 
   return (
     <div className="royal-screen" data-testid="loadout-view">
-      <img src={courtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={PAGE_BACKDROPS.armory} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">
@@ -296,31 +296,67 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
         <section className="flex flex-col gap-4 overflow-y-auto pr-1 lg:col-span-5">
           {/* Map Picker */}
           <div className="royal-parchment p-4">
-            <div className="mb-2.5 flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
-              <MapIcon className="h-4 w-4 text-[#72dcff]" />
-              <span>Battlefield Realm ({maps.length} Destructible Maps)</span>
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
+                <MapIcon className="h-4 w-4 text-[#72dcff]" />
+                <span>Battlefield Realm ({maps.length} Destructible Maps)</span>
+              </div>
+              <span className="rounded border border-[#e3b046]/65 bg-[#071429] px-2 py-0.5 text-[10px] font-black uppercase text-[#ffe492]">
+                {selectedMapObj ? selectedMapObj.hazardType : 'ALL 9 REALMS'}
+              </span>
             </div>
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+
+            {/* Active Realm Painted Panoramic Hero Preview */}
+            <div className="relative mb-3 h-28 w-full overflow-hidden rounded-xl border-2 border-[#e7b546]/80 bg-[#071326] shadow-[0_6px_18px_rgba(0,0,0,0.55)]">
+              <img
+                src={resolveMapRealmArt(config.mapId)}
+                alt={selectedMapObj ? selectedMapObj.name : 'Random Realm'}
+                className="h-full w-full object-cover transition-transform duration-500"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050f22]/92 via-[#061228]/30 to-transparent" />
+              <div className="absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-royal text-sm font-black text-[#fff3cc] drop-shadow">
+                    {selectedMapObj ? selectedMapObj.name : 'Random Realm (Quick Battle)'}
+                  </div>
+                  <div className="truncate text-[11px] font-semibold text-[#cfe4fb]">
+                    {selectedMapObj
+                      ? selectedMapObj.description
+                      : `Cycles through all ${maps.length} handcrafted destructible realms with no repeats.`}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
               <button
                 type="button"
                 onClick={() => onChange({ ...config, mapId: 'random' })}
                 data-testid="map-card-random"
-                className={`flex w-full items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition ${
+                className={`group flex w-full items-center gap-2.5 rounded-xl border-2 p-1.5 pr-2.5 text-left transition ${
                   config.mapId === 'random'
-                    ? 'border-[#5cf2a4] bg-gradient-to-b from-[#0f6b47] to-[#083f2b] shadow-[0_0_16px_rgba(78,232,157,0.42)]'
+                    ? 'border-[#5cf2a4] bg-gradient-to-r from-[#0f6b47] to-[#083f2b] shadow-[0_0_16px_rgba(78,232,157,0.42)]'
                     : 'border-[#e0ae46]/50 bg-[#0a1b37]/90 hover:border-[#ffe28a] hover:bg-[#13294d]'
                 }`}
               >
-                <div className="min-w-0">
+                <div className="relative h-11 w-20 shrink-0 overflow-hidden rounded-lg border border-[#5cf2a4]/70 bg-[#051b14]">
+                  <img
+                    src={resolveMapRealmArt('random')}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-black text-[#f8fbff]">
-                    <Shuffle className="h-3.5 w-3.5 text-[#72f5b4]" />
-                    <span>Random Realm (Quick Battle)</span>
+                    <Shuffle className="h-3.5 w-3.5 shrink-0 text-[#72f5b4]" />
+                    <span className="truncate">Random Realm (Quick Battle)</span>
                   </div>
-                  <div className="text-[11px] text-[#cfead9]">
-                    Automatically picks a fresh random map from all {maps.length} realms every match.
+                  <div className="truncate text-[10.5px] text-[#cfead9]">
+                    Fresh random map from all {maps.length} realms every match.
                   </div>
                 </div>
-                <span className="ml-2 shrink-0 rounded-md border border-[#5cf2a4]/70 bg-[#052418] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8effca]">
+                <span className="shrink-0 rounded-md border border-[#5cf2a4]/70 bg-[#052418] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8effca]">
                   RANDOM
                 </span>
               </button>
@@ -332,17 +368,26 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
                     type="button"
                     onClick={() => onChange({ ...config, mapId: m.id })}
                     data-testid={`map-card-${m.id}`}
-                    className={`flex w-full items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition ${
+                    className={`group flex w-full items-center gap-2.5 rounded-xl border-2 p-1.5 pr-2.5 text-left transition ${
                       active
-                        ? 'border-[#7ce3ff] bg-gradient-to-b from-[#1e74d9] to-[#0d3f94] shadow-[0_0_16px_rgba(40,152,255,0.48)]'
+                        ? 'border-[#7ce3ff] bg-gradient-to-r from-[#1e74d9] to-[#0d3f94] shadow-[0_0_16px_rgba(40,152,255,0.48)]'
                         : 'border-[#e0ae46]/50 bg-[#0a1b37]/90 hover:border-[#ffe28a] hover:bg-[#13294d]'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs font-black text-[#f8fbff]">{m.name}</div>
-                      <div className="text-[11px] text-[#bfd4ee]">{m.description}</div>
+                    <div className="relative h-11 w-20 shrink-0 overflow-hidden rounded-lg border border-[#e3b046]/60 bg-[#061226]">
+                      <img
+                        src={resolveMapRealmArt(m.id)}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
                     </div>
-                    <span className="ml-2 shrink-0 rounded-md border border-[#e3b046]/70 bg-[#061328] px-2 py-0.5 text-[10px] font-bold uppercase text-[#ffe59e]">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-black text-[#f8fbff]">{m.name}</div>
+                      <div className="truncate text-[10.5px] text-[#bfd4ee]">{m.description}</div>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-[#e3b046]/70 bg-[#061328] px-2 py-0.5 text-[10px] font-bold uppercase text-[#ffe59e]">
                       {m.hazardType}
                     </span>
                   </button>

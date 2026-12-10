@@ -26,7 +26,7 @@ import type {
   RewardComponentBreakdown,
 } from '@economy/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { HERO_BANNER_ART } from '@sprites/aaaArt';
 import type { QuestDefinition, RarityTier, StoreItem, TeamId } from '@shared/types';
 import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
 import { BattleReviewModal } from './BattleReviewModal';
@@ -36,7 +36,6 @@ import {
   RoyalCoinStackIcon,
   RoyalGoldCoinIcon,
   RoyalLaurelWreath,
-  RoyalSpearDivider,
   RoyalTreasureChestGraphic,
   RoyalXpShieldCrest,
 } from './RoyalOrnament';
@@ -249,22 +248,27 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
   const bpPct = Math.round(bp.progressToNextTier * 100);
   const goldChips = rewards ? collectBreakdownChips(rewards.goldBreakdown) : [];
   const xpChips = rewards ? collectBreakdownChips(rewards.xpBreakdown) : [];
+  const outcomeArtUrl = isBossSlain
+    ? HERO_BANNER_ART.postmatchBoss
+    : isVictory
+      ? HERO_BANNER_ART.postmatchVictory
+      : HERO_BANNER_ART.postmatchDefeat;
 
   return (
     <div
       data-testid="postmatch-modal"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#061124]/82 px-3 pb-4 pt-11 backdrop-blur-md sm:px-6 sm:pt-12"
     >
-      {/* Atmospheric Blurred Equippable Castle Backdrop Behind Plaque */}
+      {/* Atmospheric Painted Victory / Defeat / Boss-Slain Backdrop Behind Plaque */}
       <img
-        src={resolveCourtyardTheme(snapshot.loadout.courtyardThemeId).imageUrl}
+        src={outcomeArtUrl}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-32 blur-[3px] saturate-110"
+        className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-42 blur-[2px] saturate-110"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#07152c]/55 via-[#071328]/72 to-[#040a18]/92"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#07152c]/52 via-[#071328]/70 to-[#040a18]/92"
       />
 
       {/* Tall Sculpted Forged-Gold & Midnight Navy Royal Plaque */}
@@ -281,12 +285,20 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
 
             {/* Scrollable Interior Plaque Stack */}
             <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 pb-2.5 pt-0.5 sm:space-y-2.5 sm:px-5">
-              {/* Tapered Gold-Spear Subtitle & Optional Boss Seal */}
-              <RoyalSpearDivider>
-                <p className="max-w-[340px] text-[11.5px] font-semibold leading-snug text-[#e2eefb] sm:text-xs">
-                  {subtitle}
-                </p>
-              </RoyalSpearDivider>
+              {/* AAA Painted Cinematic Outcome Vignette */}
+              <div className="relative h-24 w-full overflow-hidden rounded-xl border-2 border-[#e7b546]/70 bg-[#061226] shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+                <img
+                  src={outcomeArtUrl}
+                  alt={headline}
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061226]/92 via-[#061226]/25 to-transparent" />
+                <div className="absolute inset-x-3 bottom-1.5 text-center">
+                  <p className="text-[11.5px] font-bold leading-snug text-[#f2f7ff] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] sm:text-xs">
+                    {subtitle}
+                  </p>
+                </div>
+              </div>
 
               {bossDefeated && (
                 <div className="flex justify-center">

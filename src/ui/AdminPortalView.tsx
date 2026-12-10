@@ -49,7 +49,7 @@ import type {
   BattleReviewDetail,
 } from '@shared/platformTypes';
 import { formatDurationSec } from '../platform/matchPerformanceTracker';
-import { battleArt } from '@sprites/battleArt';
+import { PAGE_BACKDROPS } from '@sprites/aaaArt';
 import { ADMIN_SECTION_PATHS, findBiggestDropStepId } from '../platform/adminRoutes';
 import { getPlatformClient } from '../platform/platformClient';
 import { AdminAnalyticsPanels } from './AdminAnalyticsView';
@@ -515,7 +515,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   if (!isAuthorized) {
     return (
       <div className="royal-screen" data-testid="admin-portal-view">
-        <img src={battleArt.url('valley')} alt="" className="royal-screen-backdrop" />
+        <img src={PAGE_BACKDROPS.admin} alt="" aria-hidden="true" className="royal-screen-backdrop" />
         <div className="royal-screen-vignette" />
 
         <header className="royal-header">
@@ -656,7 +656,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   // =========================================================================
   return (
     <div className="royal-screen" data-testid="admin-portal-view">
-      <img src={battleArt.url('valley')} alt="" className="royal-screen-backdrop" />
+      <img src={PAGE_BACKDROPS.admin} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <div className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">

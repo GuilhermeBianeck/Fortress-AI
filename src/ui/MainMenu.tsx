@@ -21,6 +21,7 @@ import type { WeaponId } from '@shared/types';
 import type { ProfileStore } from '@economy/index';
 import type { LoadedAssets } from '@render/assetLoader';
 import { getAudioEngine } from '@audio/index';
+import { BATTLE_MODE_ART } from '@sprites/aaaArt';
 import { getPlatformClient } from '../platform/platformClient';
 import { RoyalMenuStage } from '../components/CartoonMenuScene';
 
@@ -329,7 +330,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
 
-        {/* 2x2 Royal Mode Cards (Active Electric Sapphire Glow!) */}
+        {/* 2x2 Painted Key-Art Royal Mode Cards */}
         <div className="royal-mode-grid" role="group" aria-label="Battle Modes">
           <button
             type="button"
@@ -344,8 +345,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-testid="menu-quick-skirmish-btn"
             className="royal-mode-tab"
           >
-            <Swords className="h-5 w-5 shrink-0" />
-            <span>1v1 Duel</span>
+            <img src={BATTLE_MODE_ART.skirmish_1v1} alt="" aria-hidden="true" className="royal-mode-art" />
+            <span className="royal-mode-scrim" aria-hidden="true" />
+            <span className="royal-mode-content">
+              <Swords className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">1v1 Duel</span>
+                <span className="royal-mode-sub">9 Random Realms</span>
+              </span>
+            </span>
           </button>
 
           <button
@@ -361,8 +369,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-testid="menu-skirmish-2v2-btn"
             className="royal-mode-tab"
           >
-            <Users className="h-5 w-5 shrink-0" />
-            <span>2v2 Squad</span>
+            <img src={BATTLE_MODE_ART.skirmish_2v2} alt="" aria-hidden="true" className="royal-mode-art" />
+            <span className="royal-mode-scrim" aria-hidden="true" />
+            <span className="royal-mode-content">
+              <Users className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">2v2 Squad</span>
+                <span className="royal-mode-sub">Allied Artillery</span>
+              </span>
+            </span>
           </button>
 
           <button
@@ -372,8 +387,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-testid="menu-boss-raid-btn"
             className="royal-mode-tab"
           >
-            <Flame className="h-5 w-5 shrink-0" />
-            <span>Boss Raid</span>
+            <img src={BATTLE_MODE_ART.boss_raid} alt="" aria-hidden="true" className="royal-mode-art" />
+            <span className="royal-mode-scrim" aria-hidden="true" />
+            <span className="royal-mode-content">
+              <Flame className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">Boss Raid</span>
+                <span className="royal-mode-sub">Ironclad Dreadnought</span>
+              </span>
+            </span>
           </button>
 
           <button
@@ -383,8 +405,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-testid="menu-pvp-lobby-btn"
             className="royal-mode-tab"
           >
-            <Crown className="h-5 w-5 shrink-0" />
-            <span>PvP Lobby</span>
+            <img src={BATTLE_MODE_ART.lobby} alt="" aria-hidden="true" className="royal-mode-art" />
+            <span className="royal-mode-scrim" aria-hidden="true" />
+            <span className="royal-mode-content">
+              <Crown className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">PvP Lobby</span>
+                <span className="royal-mode-sub">Online War Rooms</span>
+              </span>
+            </span>
           </button>
         </div>
 

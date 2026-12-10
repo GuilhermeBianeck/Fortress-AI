@@ -22,6 +22,7 @@ import {
   drawBossRig,
   drawCharacterRig,
 } from '@animation/index';
+import { getRealmVistaImage, preloadRealmVista } from '@sprites/aaaArt';
 import { battleArt } from '@sprites/battleArt';
 import { VfxEngine } from '@vfx/vfxEngine';
 import type { LoadedAssets } from './assetLoader';
@@ -106,6 +107,7 @@ export class BattleRenderer {
     if (this.assets) {
       this.terrainRenderer.bindMap(engine.state.mapId, this.assets, engine.terrain);
     }
+    preloadRealmVista(engine.state.mapId);
 
     const active = engine.getActiveUnit();
     this.camera.reset(active?.x ?? WORLD_WIDTH * 0.5, active?.y ?? WORLD_HEIGHT * 0.5, 1.0);
@@ -519,6 +521,7 @@ export class BattleRenderer {
     vw: number,
     vh: number,
   ): void {
+    const realmVista = getRealmVistaImage(mapId);
     const paintedSky = battleArt.get('sky');
     const paintedValley = battleArt.get('valley');
     const paintedCloud = battleArt.get('cloud');
@@ -526,6 +529,49 @@ export class BattleRenderer {
 
     const camOffsetX = this.camera.x - WORLD_WIDTH * 0.5;
     const camOffsetY = this.camera.y - WORLD_HEIGHT * 0.5;
+
+    // 0. Dedicated Nano Banana AAA painted realm vista (unique per map!) with cover parallax & soft atmosphere
+    if (realmVista) {
+      ctx.save();
+      const coverScale = Math.max(
+        (vw * 1.18) / Math.max(1, realmVista.width),
+        (vh * 1.08) / Math.max(1, realmVista.height),
+      );
+      const vistaW = realmVista.width * coverScale;
+      const vistaH = realmVista.height * coverScale;
+      const maxShiftX = Math.max(0, vistaW - vw);
+      const maxShiftY = Math.max(0, vistaH - vh);
+      const baseVx = -maxShiftX * 0.5 - camOffsetX * 0.14;
+      const baseVy = -maxShiftY * 0.5 - camOffsetY * 0.08;
+      const vx = Math.max(-maxShiftX, Math.min(0, baseVx));
+      const vy = Math.max(-maxShiftY, Math.min(0, baseVy));
+      ctx.drawImage(realmVista, vx, vy, vistaW, vistaH);
+      ctx.restore();
+
+      // Gentle wind-driven painted clouds across open-sky realms (skip underground cavern)
+      if (paintedCloud && mapId !== 'destructible_cavern') {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        const cloudW = Math.max(360, vw * 0.4);
+        const cloudH = cloudW * (paintedCloud.height / Math.max(1, paintedCloud.width));
+        const span = vw + cloudW + 240;
+        const x1 = (((this.cloudScrollPx * 0.85 - camOffsetX * 0.08) % span) + span) % span - cloudW;
+        const x2 = (((this.cloudScrollPx * 0.52 + span * 0.52 - camOffsetX * 0.05) % span) + span) % span - cloudW;
+        ctx.drawImage(paintedCloud, x1, vh * 0.03, cloudW, cloudH);
+        ctx.globalAlpha = 0.18;
+        ctx.drawImage(paintedCloud, x2, vh * 0.12, cloudW * 0.78, cloudH * 0.78);
+        ctx.restore();
+      }
+
+      // Subtle contrast haze so destructible terrain, Kings, and aiming trajectories pop sharply
+      const hazeGrad = ctx.createLinearGradient(0, 0, 0, vh);
+      hazeGrad.addColorStop(0, 'rgba(8, 20, 42, 0.08)');
+      hazeGrad.addColorStop(0.55, 'rgba(10, 24, 48, 0.12)');
+      hazeGrad.addColorStop(1, 'rgba(6, 16, 34, 0.28)');
+      ctx.fillStyle = hazeGrad;
+      ctx.fillRect(0, 0, vw, vh);
+      return;
+    }
 
     if (paintedSky && paintedValley) {
       // 1. Hand-painted daylight royal sky

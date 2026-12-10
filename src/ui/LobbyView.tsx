@@ -17,7 +17,7 @@ import type { RoomInfo } from '@shared/protocol';
 import type { CosmeticLoadout, EmoteId, MapId, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
 import { getAssetUrl } from '@render/assetLoader';
-import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { PAGE_BACKDROPS, resolveMapRealmArt } from '@sprites/aaaArt';
 import type { MultiplayerClient } from '../app/multiplayerClient';
 import { getPlatformClient } from '../platform/platformClient';
 
@@ -97,6 +97,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   const maps = getAllMaps();
   const weapons = getAllWeapons();
+  const selectedHostMap = maps.find((m) => m.id === mapId) ?? maps[0];
+  const activeRoomMap = room ? maps.find((m) => m.id === room.mapId) : null;
   const chatDisabled = pSnap.isChildSafeMode || pSnap.account?.chatMode === 'emotes_only';
 
   const connectWithAuthTicket = useCallback(
@@ -133,7 +135,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   return (
     <div className="royal-screen" data-testid="pvp-lobby-view">
       <img
-        src={resolveCourtyardTheme(cosmetics.courtyardThemeId).imageUrl}
+        src={PAGE_BACKDROPS.lobby}
         alt=""
         aria-hidden="true"
         className="royal-screen-backdrop"
@@ -190,7 +192,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 lg:grid-cols-12 lg:overflow-hidden lg:p-5">
+      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-1 content-start items-start gap-5 overflow-y-auto p-4 lg:grid-cols-12 lg:p-6">
         {!room ? (
           <>
             {/* Create Authoritative Room */}
@@ -296,12 +298,37 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 </div>
               </div>
 
+              {/* Painted Selected Battlefield Preview */}
+              {selectedHostMap && (
+                <div className="relative h-28 w-full overflow-hidden rounded-xl border-2 border-[#e7b546]/75 bg-[#071326] shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
+                  <img
+                    src={resolveMapRealmArt(selectedHostMap.id)}
+                    alt={selectedHostMap.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050f22]/90 via-[#061228]/25 to-transparent" />
+                  <div className="absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-royal text-sm font-black text-[#fff3cc] drop-shadow">
+                        {selectedHostMap.name}
+                      </div>
+                      <div className="truncate text-[11px] font-semibold text-[#cfe4fb]">
+                        {selectedHostMap.description}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-[#e3b046]/75 bg-[#061328]/90 px-2 py-0.5 text-[10px] font-black uppercase text-[#ffe59e]">
+                      {selectedHostMap.hazardType}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
                 disabled={status !== 'connected'}
                 onClick={() => client.createRoom(mode, mapId, weaponId)}
                 data-testid="lobby-create-room-btn"
-                className="royal-btn-emerald mt-2 w-full py-3 text-sm uppercase"
+                className="royal-btn-emerald mt-1 w-full py-3 text-sm uppercase"
               >
                 Create {mode} War Room
               </button>
@@ -344,6 +371,29 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <>
             {/* Active Room Roster */}
             <section className="royal-parchment flex flex-col gap-4 p-5 lg:col-span-7">
+              {activeRoomMap && (
+                <div className="relative h-24 w-full overflow-hidden rounded-xl border border-[#e7b546]/70 bg-[#071326]">
+                  <img
+                    src={resolveMapRealmArt(activeRoomMap.id)}
+                    alt={activeRoomMap.name}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050f22]/90 via-[#061228]/45 to-[#050f22]/85" />
+                  <div className="absolute inset-0 flex items-center justify-between px-4">
+                    <div>
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#9be4ff]">
+                        Selected Realm • {room.mode.toUpperCase()}
+                      </div>
+                      <div className="font-royal text-base font-black text-[#fff3cc]">
+                        {activeRoomMap.name}
+                      </div>
+                    </div>
+                    <span className="rounded-md border border-[#e3b046]/75 bg-[#061328]/90 px-2.5 py-1 text-[10px] font-black uppercase text-[#ffe59e]">
+                      {activeRoomMap.hazardType}
+                    </span>
+                  </div>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4b144]/40 pb-3">
                 <div>
                   <div className="text-[11px] font-extrabold uppercase text-[#9db8d6]">Room Code</div>

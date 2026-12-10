@@ -20,7 +20,7 @@ import {
 import { getAudioEngine } from '@audio/index';
 import type { ProfileStore, QuestMetric, QuestWithProgress } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { PAGE_BACKDROPS } from '@sprites/aaaArt';
 import treasureChestArt from '../assets/art/royal-treasure-chest.webp';
 import { RoyalTreasureChestGraphic, RoyalXpShieldCrest } from './RoyalOrnament';
 
@@ -267,7 +267,7 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
   return (
     <div data-testid="quests-view" className="royal-screen">
       <img
-        src={resolveCourtyardTheme(snapshot.loadout.courtyardThemeId).imageUrl}
+        src={PAGE_BACKDROPS.quests}
         alt=""
         aria-hidden="true"
         className="royal-screen-backdrop"
@@ -372,7 +372,45 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
       )}
 
       <main className="relative z-10 min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-6">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4">
+          {/* Royal Guild Bounty Progress Strip */}
+          <div className="royal-parchment flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+            <div className="flex min-w-[220px] flex-1 items-center gap-3">
+              <RoyalTreasureChestGraphic imageUrl={treasureChestArt} className="h-12 w-14 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-royal font-black uppercase text-[#ffe694]">
+                    Royal Guild Decrees Progress
+                  </span>
+                  <span className="font-mono font-black text-[#78e8ff]">
+                    {completedCount}/{quests.length} Completed (
+                    {quests.length > 0 ? Math.round((completedCount / quests.length) * 100) : 0}%)
+                  </span>
+                </div>
+                <div className="royal-xp-bar-track mt-1.5">
+                  <div
+                    className="royal-xp-bar-fill"
+                    style={{
+                      width: `${Math.max(
+                        completedCount > 0 ? 8 : 0,
+                        quests.length > 0 ? Math.round((completedCount / quests.length) * 100) : 0,
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="royal-chip-pill font-mono text-[#ffe692]">
+                {quests.reduce((s, q) => s + q.rewardGold, 0).toLocaleString()} Total Gold
+              </span>
+              <span className="royal-chip-pill is-sapphire font-mono text-[#8ce8ff]">
+                {quests.reduce((s, q) => s + q.rewardXp, 0).toLocaleString()} Total BP XP
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Daily Quests */}
           <section className="flex flex-col gap-3">
             <div className="royal-card-sapphire flex items-center justify-between px-4 py-2.5">
@@ -416,6 +454,7 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
             </div>
             <div className="flex flex-col gap-3">{weeklyQuests.map(renderQuestCard)}</div>
           </section>
+        </div>
         </div>
       </main>
     </div>

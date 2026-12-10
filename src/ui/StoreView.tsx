@@ -19,6 +19,7 @@ import { getAudioEngine } from '@audio/index';
 import type { CheckoutResult, CheckoutSession, ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { PAGE_BACKDROPS, resolveGemBundleArt } from '@sprites/aaaArt';
 import type {
   CosmeticCategory,
   CosmeticLoadout,
@@ -29,7 +30,6 @@ import type {
 } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
 import { getPlatformClient } from '../platform/platformClient';
-import gemChestArt from '../assets/art/royal-gem-chest.webp';
 import { RoyalTreasureChestGraphic } from './RoyalOrnament';
 
 export interface StoreViewProps {
@@ -397,10 +397,14 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
   const selectedEquipped = selectedItem ? profileStore.isEquipped(selectedItem.id) : false;
   const selectedCanAfford = selectedItem ? profileStore.store.canAfford(selectedItem.id) : false;
   const activeCourtyard = resolveCourtyardTheme(previewLoadout.courtyardThemeId);
+  const storeBackdropUrl =
+    activeTab === 'courtyard_theme' || selectedItem?.category === 'courtyard_theme'
+      ? activeCourtyard.imageUrl
+      : PAGE_BACKDROPS.store;
 
   return (
     <div data-testid="store-view" className="royal-screen">
-      <img src={activeCourtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={storeBackdropUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       {/* Royal Navy & Gold Header */}
@@ -540,8 +544,8 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
             <div className="royal-card-sapphire flex flex-wrap items-center justify-between gap-3 p-4">
               <div className="flex items-center gap-3.5">
                 <RoyalTreasureChestGraphic
-                  imageUrl={gemChestArt}
-                  className="h-14 w-16 shrink-0"
+                  imageUrl={resolveGemBundleArt('gems_sovereign')}
+                  className="h-16 w-16 shrink-0"
                 />
                 <div>
                   <div className="flex items-center gap-2">
@@ -561,11 +565,12 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
               {gemBundles.map((bundle) => {
                 const totalGems = bundle.gems + bundle.bonusGems;
                 const isBest = bundle.badge === 'BEST VALUE';
+                const bundleArtUrl = resolveGemBundleArt(bundle.id);
                 return (
                   <div
                     key={bundle.id}
                     data-testid={`gem-bundle-${bundle.id}`}
-                    className={`${isBest ? 'royal-card-gold' : 'royal-card-sapphire'} relative flex flex-col justify-between p-4 transition hover:-translate-y-0.5`}
+                    className={`${isBest ? 'royal-card-gold' : 'royal-card-sapphire'} group relative flex flex-col justify-between p-4 transition hover:-translate-y-1`}
                   >
                     {bundle.badge && (
                       <span
@@ -580,10 +585,14 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                     )}
 
                     <div className="flex flex-col items-center text-center">
-                      <RoyalTreasureChestGraphic
-                        imageUrl={gemChestArt}
-                        className="mt-5 h-22 w-24"
-                      />
+                      <div className="relative mt-4 h-32 w-32 overflow-hidden rounded-2xl border-2 border-[#f0c050]/75 bg-[#071429] shadow-[0_8px_24px_rgba(40,172,255,0.34)] transition-transform duration-300 group-hover:scale-105">
+                        <img
+                          src={bundleArtUrl}
+                          alt={bundle.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/20" />
+                      </div>
 
                       <h3 className="mt-3 font-royal text-sm font-black uppercase text-[#ffe694]">
                         {bundle.name}

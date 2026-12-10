@@ -20,6 +20,7 @@ import { getAudioEngine } from '@audio/index';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
+import { PAGE_BACKDROPS } from '@sprites/aaaArt';
 import type { CosmeticCategory, RarityTier, StoreItem, WeaponId } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
 
@@ -190,9 +191,12 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
   const activeCompanionName =
     profileStore.store.getItem(snapshot.loadout.companionId ?? 'pet_none')?.name ?? 'No Companion';
 
+  const wardrobeBackdropUrl =
+    activeSlot === 'courtyard_theme' ? activeCourtyard.imageUrl : PAGE_BACKDROPS.wardrobe;
+
   return (
     <div data-testid="wardrobe-view" className="royal-screen">
-      <img src={activeCourtyard.imageUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={wardrobeBackdropUrl} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">

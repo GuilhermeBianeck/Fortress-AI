@@ -20,6 +20,8 @@ import {
   Zap,
 } from 'lucide-react';
 import type { BattleReviewDetail, PerformanceGrade } from '@shared/platformTypes';
+import type { MapId } from '@shared/types';
+import { resolveMapRealmArt } from '@sprites/aaaArt';
 import { formatDurationSec } from '../platform/matchPerformanceTracker';
 
 export interface BattleReviewModalProps {
@@ -84,9 +86,19 @@ export const BattleReviewModal: React.FC<BattleReviewModalProps> = ({
         <span className="royal-plaque-corner is-br" aria-hidden="true" />
 
         <div className="royal-plaque-body flex max-h-[90dvh] w-full flex-col overflow-hidden">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-3 border-b-2 border-[#c6933d] bg-gradient-to-b from-[#173f68] to-[#0e2a4a] px-4 py-3 text-[#fff3cd]">
-            <div className="min-w-0">
+          {/* Header with Painted Realm Art Backdrop */}
+          <div className="relative flex items-center justify-between gap-3 overflow-hidden border-b-2 border-[#c6933d] bg-[#0e2a4a] px-4 py-3.5 text-[#fff3cd]">
+            <img
+              src={resolveMapRealmArt((battle.mapId as MapId) || 'floating_islands')}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#07162e]/95 via-[#0b2347]/78 to-[#07162e]/92"
+            />
+            <div className="relative z-10 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`rounded-md border px-2 py-0.5 font-royal text-[11px] font-black uppercase ${
@@ -120,7 +132,7 @@ export const BattleReviewModal: React.FC<BattleReviewModalProps> = ({
               onClick={onClose}
               aria-label="Close Battle Review"
               data-testid="battle-review-close-btn"
-              className="royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0"
+              className="royal-btn-brass relative z-10 !min-h-[36px] !min-w-[36px] !p-0"
             >
               <X className="h-4 w-4" />
             </button>
