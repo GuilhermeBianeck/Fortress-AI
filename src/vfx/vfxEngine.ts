@@ -4,6 +4,7 @@
 
 import vfxConfigJson from '@config/vfx.json';
 import type { ElementType, MapConfig, TeamId } from '@shared/types';
+import { getVfxBurstImage, type VfxBurstArtId } from '@sprites/aaaArt';
 
 export interface VfxConfig {
   particlePoolSize: number;
@@ -69,6 +70,20 @@ export interface VfxShockwave {
   lineWidth: number;
   style: ShockwaveStyle;
   isUltimate: boolean;
+}
+
+export interface VfxPaintedBurst {
+  active: boolean;
+  artId: VfxBurstArtId;
+  x: number;
+  y: number;
+  size: number;
+  endSize: number;
+  age: number;
+  maxAge: number;
+  rotation: number;
+  vRot: number;
+  alpha: number;
 }
 
 export interface VfxFloatingText {
@@ -291,10 +306,12 @@ export class VfxEngine {
   public readonly config: VfxConfig;
   private readonly particles: VfxParticle[];
   private readonly shockwaves: VfxShockwave[];
+  private readonly paintedBursts: VfxPaintedBurst[];
   private readonly floatingTexts: VfxFloatingText[];
   private readonly ambient: AmbientParticle[];
   private particleCursor = 0;
   private shockwaveCursor = 0;
+  private paintedBurstCursor = 0;
   private textCursor = 0;
   private rngState = 0x517cc1b7;
   private currentAmbientKind: MapConfig['ambientKind'] | null = null;
@@ -347,6 +364,23 @@ export class VfxEngine {
         lineWidth: 4,
         style: 'standard',
         isUltimate: false,
+      };
+    }
+
+    this.paintedBursts = new Array<VfxPaintedBurst>(24);
+    for (let i = 0; i < this.paintedBursts.length; i++) {
+      this.paintedBursts[i] = {
+        active: false,
+        artId: 'fire_nova',
+        x: 0,
+        y: 0,
+        size: 64,
+        endSize: 140,
+        age: 0,
+        maxAge: 0.42,
+        rotation: 0,
+        vRot: 0,
+        alpha: 0.95,
       };
     }
 
@@ -437,6 +471,43 @@ export class VfxEngine {
     return slot;
   }
 
+  private acquirePaintedBurst(): VfxPaintedBurst {
+    const len = this.paintedBursts.length;
+    for (let i = 0; i < len; i++) {
+      const idx = (this.paintedBurstCursor + i) % len;
+      if (!this.paintedBursts[idx].active) {
+        this.paintedBurstCursor = (idx + 1) % len;
+        return this.paintedBursts[idx];
+      }
+    }
+    const slot = this.paintedBursts[this.paintedBurstCursor];
+    this.paintedBurstCursor = (this.paintedBurstCursor + 1) % len;
+    return slot;
+  }
+
+  /** Spawns a Nano Banana hand-painted additive VFX burst stamp (zero hot-loop allocation). */
+  public spawnPaintedBurst(
+    x: number,
+    y: number,
+    radius: number,
+    artId: VfxBurstArtId,
+    isUltimate = false,
+  ): void {
+    const b = this.acquirePaintedBurst();
+    const baseDiam = Math.max(72, radius * (isUltimate ? 2.8 : 2.25));
+    b.active = true;
+    b.artId = artId;
+    b.x = x;
+    b.y = y;
+    b.size = baseDiam * 0.42;
+    b.endSize = baseDiam * 1.24;
+    b.age = 0;
+    b.maxAge = isUltimate ? 0.56 : 0.4;
+    b.rotation = this.randRange(0, Math.PI * 2);
+    b.vRot = this.randRange(-1.4, 1.4);
+    b.alpha = isUltimate ? 1.0 : 0.92;
+  }
+
   private acquireFloatingText(): VfxFloatingText {
     const len = this.floatingTexts.length;
     for (let i = 0; i < len; i++) {
@@ -469,6 +540,30 @@ export class VfxEngine {
   ): void {
     const theme = resolveExplosionTheme(element, explosionCosmeticId);
     const scale = Math.max(0.55, radius / 64) * (isUltimate ? 1.38 : 1.0);
+
+    // STAGE 0: Nano Banana hand-painted additive elemental VFX burst
+    const burstArtId: VfxBurstArtId =
+      explosionCosmeticId === 'exp_emerald_alchemy'
+        ? 'alchemy_splash'
+        : explosionCosmeticId === 'exp_frost_shatter'
+          ? 'frost_shatter'
+          : explosionCosmeticId === 'exp_cyber_nova'
+            ? 'arcane_void'
+            : explosionCosmeticId === 'exp_supernova_gold' || explosionCosmeticId === 'exp_valkyrie_smite'
+              ? 'royal_crown_burst'
+              : element === 'ice'
+                ? 'frost_shatter'
+                : element === 'lightning'
+                  ? 'lightning_arc'
+                  : element === 'gravity'
+                    ? 'arcane_void'
+                    : element === 'oil'
+                      ? 'alchemy_splash'
+                      : 'fire_nova';
+    this.spawnPaintedBurst(x, y, radius, burstArtId, isUltimate);
+    if (isUltimate && burstArtId !== 'royal_crown_burst') {
+      this.spawnPaintedBurst(x, y, radius * 1.1, 'royal_crown_burst', true);
+    }
 
     // STAGE 1: Instant bright flash + expanding shockwave ring(s)
     const flash = this.acquireParticle();
@@ -1087,6 +1182,18 @@ export class VfxEngine {
       sw.radius = sw.maxRadius * eased;
     }
 
+    // 2b. Nano Banana additive painted bursts
+    for (let i = 0; i < this.paintedBursts.length; i++) {
+      const b = this.paintedBursts[i];
+      if (!b.active) continue;
+      b.age += dt;
+      if (b.age >= b.maxAge) {
+        b.active = false;
+        continue;
+      }
+      b.rotation += b.vRot * dt;
+    }
+
     // 3. Floating combat texts
     for (let i = 0; i < this.floatingTexts.length; i++) {
       const ft = this.floatingTexts[i];
@@ -1150,9 +1257,26 @@ export class VfxEngine {
       this.drawShockwave(ctx, sw);
     }
 
-    // 4. Additive bloom, flashes, sparks, embers, cosmetic stars
+    // 4. Additive bloom, painted Nano Banana elemental bursts, flashes, sparks, embers, cosmetic stars
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < this.paintedBursts.length; i++) {
+      const b = this.paintedBursts[i];
+      if (!b.active) continue;
+      const img = getVfxBurstImage(b.artId);
+      if (!img) continue;
+      const t = b.age / b.maxAge;
+      const easeOut = 1 - Math.pow(1 - t, 2.5);
+      const size = b.size + (b.endSize - b.size) * easeOut;
+      const alpha = b.alpha * (t < 0.16 ? 0.55 + (t / 0.16) * 0.45 : Math.pow(1 - (t - 0.16) / 0.84, 1.35));
+      if (alpha <= 0.01) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rotation);
+      ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
+      ctx.restore();
+    }
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
       if (!p.active || !p.additive) continue;
@@ -1410,6 +1534,7 @@ export class VfxEngine {
   public clear(): void {
     for (const p of this.particles) p.active = false;
     for (const sw of this.shockwaves) sw.active = false;
+    for (const b of this.paintedBursts) b.active = false;
     for (const ft of this.floatingTexts) ft.active = false;
     for (const a of this.ambient) a.active = false;
     this.ultimateCutIn.active = false;

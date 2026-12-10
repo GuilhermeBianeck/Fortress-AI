@@ -893,7 +893,10 @@ export function createPlatformApiRouter(
     }
     const b = (req.body ?? {}) as Record<string, unknown>;
     const mode =
-      b.mode === 'skirmish_1v1' || b.mode === 'skirmish_2v2' || b.mode === 'boss_raid'
+      b.mode === 'skirmish_1v1' ||
+      b.mode === 'skirmish_2v2' ||
+      b.mode === 'boss_raid' ||
+      b.mode === 'story'
         ? (b.mode as MatchMode)
         : 'skirmish_1v1';
     const matchId =

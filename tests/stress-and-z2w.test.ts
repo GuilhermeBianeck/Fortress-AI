@@ -26,9 +26,13 @@ describe('Phase 5 — Zero-P2W Paired-Seed Audit & Stress Edge-Case Hardening', 
       'frostpeak_glacier',
       'sunken_colosseum',
       'obsidian_crater',
+      'bramble_hollow',
+      'whispering_mire',
+      'shadow_spire',
+      'sovereign_citadel',
     ];
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 13; i++) {
       const seed = 77700 + i * 131;
       const mapId = maps[i % maps.length]!;
 

@@ -30,8 +30,8 @@ describe('Phase 0 — Frozen Contracts & Config Integrity', () => {
     expect(new Set(weapons.map((w) => w.id)).size).toBe(17);
     expect(itemsDoc.items).toHaveLength(6);
     expect(itemsDoc.comboModifiers).toHaveLength(3);
-    expect(maps).toHaveLength(9);
-    expect(new Set(maps.map((m) => m.id)).size).toBe(9);
+    expect(maps).toHaveLength(13);
+    expect(new Set(maps.map((m) => m.id)).size).toBe(13);
   });
 
   it('enforces Zero-P2W schema on store.json, 20 Battle Pass tiers, and 6+ quests', () => {

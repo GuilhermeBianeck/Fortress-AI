@@ -206,6 +206,123 @@
         "stoneDark": "#393038",
         "bedrock": "#1c151c"
       }
+    },
+    {
+      "id": "bramble_hollow",
+      "name": "Bramble Hollow",
+      "description": "Sunlit training glade with sturdy woodland banks and a shallow brook. Ideal for mastering ballistic arcs.",
+      "width": 1600,
+      "height": 900,
+      "hazardType": "water",
+      "windBias": 0.55,
+      "ambientKind": "pollen",
+      "spawnPoints": {
+        "alpha": [
+          { "x": 310, "y": 465 },
+          { "x": 490, "y": 485 }
+        ],
+        "bravo": [
+          { "x": 1110, "y": 485 },
+          { "x": 1290, "y": 465 }
+        ]
+      },
+      "palette": {
+        "skyTop": "#2685d9",
+        "skyBottom": "#b5e6ff",
+        "soilTop": "#4ead4c",
+        "soilDeep": "#6b4728",
+        "stoneLight": "#8c867a",
+        "stoneDark": "#555046",
+        "bedrock": "#2f2c27"
+      }
+    },
+    {
+      "id": "whispering_mire",
+      "name": "Whispering Mire",
+      "description": "Bioluminescent twilight marsh dotted with sunken temple ruins and ignitable oil pools for elemental combos.",
+      "width": 1600,
+      "height": 900,
+      "hazardType": "water",
+      "windBias": 0.9,
+      "ambientKind": "sparks",
+      "spawnPoints": {
+        "alpha": [
+          { "x": 270, "y": 450 },
+          { "x": 540, "y": 510 }
+        ],
+        "bravo": [
+          { "x": 1060, "y": 510 },
+          { "x": 1330, "y": 450 }
+        ]
+      },
+      "palette": {
+        "skyTop": "#102138",
+        "skyBottom": "#2c6b69",
+        "soilTop": "#2e9c78",
+        "soilDeep": "#263d39",
+        "stoneLight": "#68827e",
+        "stoneDark": "#3a4d4a",
+        "bedrock": "#1c2625"
+      }
+    },
+    {
+      "id": "shadow_spire",
+      "name": "Shadow Spire",
+      "description": "Storm-wracked amethyst canyon of floating rune obelisks and high-wind obsidian bastions above the abyss.",
+      "width": 1600,
+      "height": 900,
+      "hazardType": "void",
+      "windBias": 1.25,
+      "ambientKind": "sparks",
+      "spawnPoints": {
+        "alpha": [
+          { "x": 265, "y": 420 },
+          { "x": 540, "y": 495 }
+        ],
+        "bravo": [
+          { "x": 1060, "y": 495 },
+          { "x": 1335, "y": 420 }
+        ]
+      },
+      "palette": {
+        "skyTop": "#140b2e",
+        "skyBottom": "#572c8c",
+        "soilTop": "#7e4ec2",
+        "soilDeep": "#372159",
+        "stoneLight": "#665c80",
+        "stoneDark": "#352e47",
+        "bedrock": "#191524"
+      }
+    },
+    {
+      "id": "sovereign_citadel",
+      "name": "Sovereign Citadel",
+      "description": "Imperial gilded summit fortress above the clouds — multi-tiered royal battlements for the grand showdown.",
+      "width": 1600,
+      "height": 900,
+      "hazardType": "water",
+      "windBias": 1.15,
+      "ambientKind": "embers",
+      "spawnPoints": {
+        "alpha": [
+          { "x": 260, "y": 415 },
+          { "x": 530, "y": 500 }
+        ],
+        "bravo": [
+          { "x": 1070, "y": 500 },
+          { "x": 1340, "y": 415 }
+        ],
+        "boss": { "x": 1340, "y": 415 }
+      },
+      "palette": {
+        "skyTop": "#401a38",
+        "skyBottom": "#e68e4c",
+        "soilTop": "#d9a959",
+        "soilDeep": "#7a5328",
+        "stoneLight": "#c2b69e",
+        "stoneDark": "#7d725e",
+        "bedrock": "#3d362c"
+      }
     }
   ]
 }

@@ -12,7 +12,14 @@ import type { Mulberry32 } from '@core/prng';
 export function createBossUnit(state: EngineState, terrain: TerrainBitmask): UnitState {
   const bossCfg = getDefaultBossConfig();
   const mapCfg = getMapConfig(state.mapId);
-  const spawn = mapCfg.spawnPoints.boss ?? mapCfg.spawnPoints.bravo[0] ?? { x: 1260, y: 380 };
+  const defaultBravo = mapCfg.spawnPoints.bravo[0] ?? { x: 1260, y: 380 };
+  const bravo0Occupied = state.units.some(
+    (u) => u.team === 'bravo' && Math.abs(u.x - defaultBravo.x) < 80,
+  );
+  const spawn =
+    mapCfg.spawnPoints.boss ??
+    (bravo0Occupied ? mapCfg.spawnPoints.bravo[1] : undefined) ??
+    defaultBravo;
   const surfaceY = terrain.findSurfaceY(spawn.x, 80) ?? spawn.y;
 
   return {

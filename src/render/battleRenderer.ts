@@ -22,7 +22,13 @@ import {
   drawBossRig,
   drawCharacterRig,
 } from '@animation/index';
-import { getRealmVistaImage, preloadRealmVista } from '@sprites/aaaArt';
+import {
+  getMonsterSpriteImage,
+  getRealmVistaImage,
+  preloadAllVfxBursts,
+  preloadMonsterSprite,
+  preloadRealmVista,
+} from '@sprites/aaaArt';
 import { battleArt } from '@sprites/battleArt';
 import { VfxEngine } from '@vfx/vfxEngine';
 import type { LoadedAssets } from './assetLoader';
@@ -62,6 +68,10 @@ const BIOME_SKY_TINT: Record<MapId, { overlay: string; valleyAlpha: number }> = 
   frostpeak_glacier: { overlay: 'rgba(147, 197, 253, 0.26)', valleyAlpha: 0.88 },
   sunken_colosseum: { overlay: 'rgba(245, 158, 11, 0.18)', valleyAlpha: 0.91 },
   obsidian_crater: { overlay: 'rgba(220, 38, 38, 0.22)', valleyAlpha: 0.84 },
+  bramble_hollow: { overlay: 'rgba(134, 239, 172, 0.08)', valleyAlpha: 0.96 },
+  whispering_mire: { overlay: 'rgba(20, 184, 166, 0.18)', valleyAlpha: 0.9 },
+  shadow_spire: { overlay: 'rgba(124, 58, 237, 0.22)', valleyAlpha: 0.86 },
+  sovereign_citadel: { overlay: 'rgba(245, 158, 11, 0.16)', valleyAlpha: 0.93 },
 };
 
 export class BattleRenderer {
@@ -76,6 +86,8 @@ export class BattleRenderer {
   private activeEmotes: ActiveEmoteBubble[] = [];
   private aimPreview: AimDragPreview | null = null;
   private bossHitFlashSec = 0;
+  private unitHitFlashSec = new Map<string, number>();
+  private extendedAimSight = false;
   private timeSec = 0;
   private cloudScrollPx = 0;
 
@@ -95,6 +107,10 @@ export class BattleRenderer {
     this.aimPreview = preview;
   }
 
+  setExtendedAimSight(enabled: boolean): void {
+    this.extendedAimSight = enabled;
+  }
+
   attachEngine(engine: GameEngine): void {
     this.detachEngine();
     this.engine = engine;
@@ -103,11 +119,18 @@ export class BattleRenderer {
     this.activeEmotes = [];
     this.aimPreview = null;
     this.bossHitFlashSec = 0;
+    this.unitHitFlashSec.clear();
 
     if (this.assets) {
       this.terrainRenderer.bindMap(engine.state.mapId, this.assets, engine.terrain);
     }
     preloadRealmVista(engine.state.mapId);
+    preloadAllVfxBursts();
+    for (const u of engine.state.units) {
+      if (u.monsterId) {
+        preloadMonsterSprite(u.monsterId);
+      }
+    }
 
     const active = engine.getActiveUnit();
     this.camera.reset(active?.x ?? WORLD_WIDTH * 0.5, active?.y ?? WORLD_HEIGHT * 0.5, 1.0);
@@ -180,6 +203,13 @@ export class BattleRenderer {
               ? 'lightning'
               : 'ice';
         this.vfx.spawnExplosion(ev.x, ev.y, ev.radius * 0.72, el, 'exp_standard', false);
+        if (ev.reaction === 'OIL_FIRE') {
+          this.vfx.spawnPaintedBurst(ev.x, ev.y, ev.radius * 0.95, 'alchemy_splash', true);
+        } else if (ev.reaction === 'WATER_LIGHTNING') {
+          this.vfx.spawnPaintedBurst(ev.x, ev.y, ev.radius * 0.95, 'lightning_arc', true);
+        } else {
+          this.vfx.spawnPaintedBurst(ev.x, ev.y, ev.radius * 0.95, 'frost_shatter', true);
+        }
         this.camera.addTrauma(0.45);
       }),
     );
@@ -189,8 +219,14 @@ export class BattleRenderer {
         const target = engine.getUnit(ev.unitId);
         if (target?.isBoss) {
           this.bossHitFlashSec = 0.14;
+        } else if (target?.monsterId) {
+          this.unitHitFlashSec.set(ev.unitId, 0.16);
+          this.rigs.triggerHit(ev.unitId, ev.amount);
         } else {
           this.rigs.triggerHit(ev.unitId, ev.amount);
+        }
+        if (ev.isCrit) {
+          this.vfx.spawnPaintedBurst(ev.x, ev.y - 10, 48, 'royal_crown_burst', false);
         }
         const total = ev.amount + ev.shieldAbsorbed;
         if (total > 0) {
@@ -367,9 +403,14 @@ export class BattleRenderer {
       });
       this.vfx.update(dt, engine.state.wind, (x, y) => engine.terrain.isSolid(x, y));
 
-      // Decay boss flash & emote bubbles
+      // Decay boss flash, monster hit flashes & emote bubbles
       if (this.bossHitFlashSec > 0) {
         this.bossHitFlashSec = Math.max(0, this.bossHitFlashSec - dt);
+      }
+      for (const [uid, rem] of this.unitHitFlashSec) {
+        const next = rem - dt;
+        if (next <= 0) this.unitHitFlashSec.delete(uid);
+        else this.unitHitFlashSec.set(uid, next);
       }
       for (const em of this.activeEmotes) em.remainingSec -= dt;
       this.activeEmotes = this.activeEmotes.filter((e) => e.remainingSec > 0);
@@ -416,6 +457,17 @@ export class BattleRenderer {
       } else if (u.isMinion) {
         drawBossMinion(ctx, u, imgMap, this.timeSec);
         if (u.alive) this.drawUnitNameplate(ctx, u, u.id === engine.state.activeUnitId);
+      } else if (u.monsterId) {
+        const rig = this.rigs.getOrCreate(u);
+        const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
+        const rx = rig.state.initialized ? rig.state.visualX : u.x;
+        const ry = rig.state.initialized ? rig.state.visualY : u.y;
+        this.drawMonsterUnit(ctx, u, rx, ry, isActive);
+        if (u.alive) {
+          const scale = u.monsterScale ?? 1;
+          const extraLift = Math.round((scale - 1) * 44) + 12;
+          this.drawUnitNameplate(ctx, u, isActive, rx, ry - extraLift);
+        }
       } else {
         const rig = this.rigs.getOrCreate(u);
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
@@ -758,8 +810,8 @@ export class BattleRenderer {
         engine.state.suddenDeathWaterY,
         true,
       );
-      // Draw the exact opening arc (~22 sampled steps) fading smoothly so aiming feels crisp & honest!
-      const maxDots = Math.min(sim.points.length, 22);
+      // Draw the exact opening arc (extended to 38 steps when Ranger's Wind Sight / Sovereign Aura PvE perk is active!)
+      const maxDots = Math.min(sim.points.length, this.extendedAimSight ? 38 : 22);
       for (let i = 1; i < maxDots; i++) {
         const pt = sim.points[i]!;
         const t = i / maxDots;
@@ -874,6 +926,93 @@ export class BattleRenderer {
       ctx.stroke();
       ctx.fillStyle = '#fff5c8';
       ctx.fillText(`${Math.round(displayAngleDeg)}°`, labelX, labelY);
+    }
+
+    ctx.restore();
+  }
+
+  private drawMonsterUnit(
+    ctx: CanvasRenderingContext2D,
+    unit: UnitState,
+    renderX: number,
+    renderY: number,
+    isActive: boolean,
+  ): void {
+    if (!unit.alive || !unit.monsterId) return;
+    const sprite = getMonsterSpriteImage(unit.monsterId);
+    const scale = unit.monsterScale ?? 1;
+    const isStoryBoss = scale >= 1.24;
+    const baseSize = 90 * scale;
+    const bob = Math.sin(this.timeSec * 3.8 + renderX * 0.02) * (isStoryBoss ? 2.6 : 2.0);
+    const breatheX = 1 + Math.sin(this.timeSec * 3.8) * 0.022;
+    const breatheY = 1 - Math.sin(this.timeSec * 3.8) * 0.022;
+    const hitFlash = this.unitHitFlashSec.get(unit.id) ?? 0;
+
+    ctx.save();
+    ctx.translate(renderX, renderY);
+
+    // Grounded drop shadow
+    ctx.fillStyle = 'rgba(7, 15, 28, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, baseSize * 0.34, 6.5 * Math.min(1.3, scale), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Boss or active-turn arcane ground aura ring
+    if (isStoryBoss || isActive) {
+      const pulse = 0.72 + Math.sin(this.timeSec * 5.2) * 0.25;
+      ctx.save();
+      ctx.strokeStyle = isStoryBoss
+        ? `rgba(250, 204, 21, ${0.85 * pulse})`
+        : `rgba(248, 113, 113, ${0.75 * pulse})`;
+      ctx.lineWidth = isStoryBoss ? 2.8 : 2.0;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, baseSize * 0.42, 9 * Math.min(1.35, scale), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle slope lean & horizontal flip (monster cutouts face left toward Player by default)
+    const lean = Math.max(-0.24, Math.min(0.24, unit.slopeAngleRad * 0.55));
+    ctx.rotate(lean);
+    ctx.scale((unit.facing === 1 ? -1 : 1) * breatheX, breatheY);
+
+    if (sprite) {
+      ctx.save();
+      if (isStoryBoss) {
+        ctx.shadowColor = 'rgba(250, 204, 21, 0.48)';
+        ctx.shadowBlur = 14;
+      }
+      if (hitFlash > 0) {
+        ctx.filter = 'brightness(2.05) contrast(1.15)';
+      }
+      ctx.drawImage(sprite, -baseSize * 0.5, -baseSize + 7 + bob, baseSize, baseSize);
+      ctx.restore();
+    } else {
+      // Graceful geometric silhouette while WebP decodes
+      ctx.fillStyle = hitFlash > 0 ? '#fef08a' : '#dc2626';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, -baseSize * 0.45 + bob, baseSize * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Status visual badges (Burning / Frozen / Oiled / Shielded)
+    if (unit.statuses.some((s) => s.type === 'frozen')) {
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.36)';
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-baseSize * 0.36, -baseSize * 0.85, baseSize * 0.72, baseSize * 0.82, 10);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (unit.statuses.some((s) => s.type === 'burning')) {
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+      ctx.beginPath();
+      ctx.arc(baseSize * 0.22, -baseSize * 0.72 + bob, 6, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.restore();

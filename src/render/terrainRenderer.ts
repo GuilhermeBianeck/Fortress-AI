@@ -95,6 +95,38 @@ const BIOME_GRADES: Record<MapId, BiomeGrade> = {
     stoneTint: [82, 68, 80],
     stoneMix: 0.4,
   },
+  bramble_hollow: {
+    earthTint: [132, 90, 52],
+    earthMix: 0.1,
+    grassTint: [82, 182, 64],
+    grassMix: 0.14,
+    stoneTint: [144, 140, 128],
+    stoneMix: 0.12,
+  },
+  whispering_mire: {
+    earthTint: [54, 84, 76],
+    earthMix: 0.42,
+    grassTint: [52, 178, 134],
+    grassMix: 0.56,
+    stoneTint: [94, 122, 116],
+    stoneMix: 0.34,
+  },
+  shadow_spire: {
+    earthTint: [64, 46, 98],
+    earthMix: 0.48,
+    grassTint: [138, 88, 212],
+    grassMix: 0.6,
+    stoneTint: [98, 88, 128],
+    stoneMix: 0.38,
+  },
+  sovereign_citadel: {
+    earthTint: [148, 106, 56],
+    earthMix: 0.24,
+    grassTint: [216, 172, 88],
+    grassMix: 0.46,
+    stoneTint: [192, 180, 152],
+    stoneMix: 0.28,
+  },
 };
 
 function lerpChannel(a: number, b: number, t: number): number {

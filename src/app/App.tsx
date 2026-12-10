@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { AdminSectionId, PolicyType } from '@shared/platformTypes';
 import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
-import type { MapId } from '@shared/types';
+import type { MapId, WeaponId } from '@shared/types';
 import { getAllMaps, type MatchInitOptions } from '@core/index';
 import { getProfileStore } from '@economy/index';
+import { STORY_MONSTERS, getStoryStage, getStoryStore, type StoryStageDef } from '../story';
 import { loadAllAssets, type LoadedAssets } from '@render/index';
 import {
   disposeMenuAmbience,
@@ -20,6 +21,7 @@ import { StoreView } from '@ui/StoreView';
 import { WardrobeView } from '@ui/WardrobeView';
 import { BattlePassView } from '@ui/BattlePassView';
 import { QuestsView } from '@ui/QuestsView';
+import { StoryCampaignView } from '@ui/StoryCampaignView';
 import { AudioMixerModal } from '@ui/AudioMixerModal';
 import { AccountAndStatsView, type AccountTab } from '@ui/AccountAndStatsView';
 import { AdminPortalView } from '@ui/AdminPortalView';
@@ -36,6 +38,7 @@ import { MultiplayerClient } from './multiplayerClient';
 
 type Screen =
   | 'menu'
+  | 'story'
   | 'loadout'
   | 'lobby'
   | 'store'
@@ -48,6 +51,7 @@ type Screen =
 
 export const App: React.FC = () => {
   const profileStore = useMemo(() => getProfileStore(), []);
+  const storyStore = useMemo(() => getStoryStore(), []);
   const platformClient = useMemo(() => getPlatformClient(), []);
   const platformSnap = useSyncExternalStore(platformClient.subscribe, platformClient.getSnapshot);
   const mpClientRef = useRef<MultiplayerClient | null>(null);
@@ -117,6 +121,10 @@ export const App: React.FC = () => {
   const [activeMatchOptions, setActiveMatchOptions] = useState<MatchInitOptions | null>(null);
   const [activeSnapshot, setActiveSnapshot] = useState<SerializedSnapshot | null>(null);
   const [isMultiplayerBattle, setIsMultiplayerBattle] = useState(false);
+  const [activeStoryStage, setActiveStoryStage] = useState<StoryStageDef | null>(null);
+  const [activeStoryWeaponId, setActiveStoryWeaponId] = useState<WeaponId | null>(null);
+  const [activeExtendedAimSight, setActiveExtendedAimSight] = useState(false);
+  const [storyFocusStage, setStoryFocusStage] = useState<number | undefined>(undefined);
 
   // Multiplayer lobby state
   const [mpStatus, setMpStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
@@ -254,6 +262,7 @@ export const App: React.FC = () => {
   // Sync mastered orchestral menu & battle tracks with AudioEngine mixer settings
   useEffect(() => {
     const audio = getAudioEngine();
+    audio.setActiveStorySoundPack(storyStore.getEquippedSoundId());
     setAudioSettings(audio.getSettings());
     const unsub = audio.subscribeSettings((next) => setAudioSettings(next));
     return () => {
@@ -261,7 +270,7 @@ export const App: React.FC = () => {
       disposeMenuAmbience();
       disposeThemeMusic();
     };
-  }, []);
+  }, [storyStore]);
 
   useEffect(() => {
     const musicMuted =
@@ -298,6 +307,8 @@ export const App: React.FC = () => {
       onMatchStarted: ({ seed, mapId, room, snapshot }) => {
         setMpRoom(room);
         setActiveSnapshot(snapshot);
+        setActiveStoryStage(null);
+        setActiveExtendedAimSight(false); // STRICT Zero-P2W in PvP!
         setActiveMatchOptions({
           seed,
           mapId,
@@ -351,6 +362,7 @@ export const App: React.FC = () => {
       const resolvedMapId: MapId =
         forceRandomMap || loadout.mapId === 'random' ? pickRandomMapId() : loadout.mapId;
       const cosmetics = profileStore.getLoadout();
+      const pvePerks = storyStore.getAggregatePvEPerkEffects();
       const seed = (Date.now() & 0x7fffffff) || 12345;
       const playerDisplayName = callsign.trim() || 'Commander';
       const units: MatchInitOptions['units'] = [
@@ -361,6 +373,9 @@ export const App: React.FC = () => {
           isAI: false,
           weaponId: loadout.weaponId,
           cosmetics,
+          startingShieldHp: pvePerks.openingShieldHp,
+          startingApBonus: pvePerks.bonusMaxAp,
+          extraItemUses: pvePerks.extraItemUses,
         },
         {
           id: 'ai_1',
@@ -418,6 +433,8 @@ export const App: React.FC = () => {
 
       setActiveSnapshot(null);
       setIsMultiplayerBattle(false);
+      setActiveStoryStage(null);
+      setActiveExtendedAimSight(pvePerks.extendedAimSight);
       setActiveMatchOptions({
         seed,
         mapId: resolvedMapId,
@@ -433,15 +450,104 @@ export const App: React.FC = () => {
       });
       setScreen('battle');
     },
-    [callsign, loadout, pickRandomMapId, platformClient, profileStore],
+    [callsign, loadout, pickRandomMapId, platformClient, profileStore, storyStore],
+  );
+
+  const startStoryStage = useCallback(
+    (stage: StoryStageDef, chosenWeaponId?: WeaponId) => {
+      const cosmetics = profileStore.getLoadout();
+      const pvePerks = storyStore.getAggregatePvEPerkEffects();
+      const weaponId = chosenWeaponId ?? stage.recommendedWeaponId;
+      const seed = (Date.now() & 0x7fffffff) || stage.stage * 7919;
+      const playerDisplayName = callsign.trim() || 'Commander';
+
+      const units: MatchInitOptions['units'] = [
+        {
+          id: 'player_1',
+          name: playerDisplayName,
+          team: 'alpha',
+          isAI: false,
+          weaponId,
+          cosmetics,
+          hp: stage.playerHp,
+          startingShieldHp: pvePerks.openingShieldHp,
+          startingApBonus: pvePerks.bonusMaxAp,
+          extraItemUses: pvePerks.extraItemUses,
+        },
+      ];
+
+      if (stage.ally) {
+        units.push({
+          id: 'story_ally_1',
+          name: stage.ally.name,
+          team: 'alpha',
+          isAI: true,
+          aiDifficulty: stage.ally.aiDifficulty,
+          aiArchetype: stage.ally.aiArchetype,
+          weaponId: stage.ally.weaponId,
+          hp: stage.ally.hp,
+          cosmetics: {
+            characterSkinId: stage.ally.characterSkinId,
+            weaponSkinId: stage.ally.weaponSkinId,
+            trailId: stage.ally.trailId,
+            explosionId: stage.ally.explosionId,
+            companionId: stage.ally.companionId ?? 'pet_war_falcon',
+          },
+        });
+      }
+
+      stage.enemies.forEach((enemy, idx) => {
+        const profile = STORY_MONSTERS[enemy.monsterId];
+        units.push({
+          id: `story_enemy_${idx + 1}`,
+          name: enemy.name ?? profile.name,
+          team: 'bravo',
+          isAI: true,
+          aiDifficulty: enemy.aiDifficulty,
+          aiArchetype: enemy.aiArchetype,
+          weaponId: enemy.weaponId,
+          hp: enemy.hp,
+          monsterId: enemy.monsterId,
+          monsterScale: enemy.scale ?? profile.defaultScale,
+        });
+      });
+
+      setActiveSnapshot(null);
+      setIsMultiplayerBattle(false);
+      setActiveStoryStage(stage);
+      setActiveStoryWeaponId(weaponId);
+      setStoryFocusStage(stage.stage);
+      setActiveExtendedAimSight(pvePerks.extendedAimSight);
+      setActiveMatchOptions({
+        seed,
+        mapId: stage.mapId,
+        mode: 'story',
+        enableTurnTimer: true,
+        windScale: stage.windScale,
+        includeBossRaidUnit: stage.includeBossRaidUnit,
+        units,
+      });
+      setMatchKey((k) => k + 1);
+      platformClient.trackEvent('match_started', 'gameplay', {
+        mode: 'story',
+        mapId: stage.mapId,
+        weaponId,
+        storyStage: stage.stage,
+      });
+      setScreen('battle');
+    },
+    [callsign, platformClient, profileStore, storyStore],
   );
 
   const startBossRaid = useCallback(() => {
     const cosmetics = profileStore.getLoadout();
+    const pvePerks = storyStore.getAggregatePvEPerkEffects();
     const seed = (Date.now() & 0x7fffffff) || 54321;
     const playerDisplayName = callsign.trim() || 'Commander';
     setActiveSnapshot(null);
     setIsMultiplayerBattle(false);
+    setActiveStoryStage(null);
+    setActiveExtendedAimSight(pvePerks.extendedAimSight);
     setActiveMatchOptions({
       seed,
       mapId: 'multi_tier_fortress',
@@ -456,6 +562,9 @@ export const App: React.FC = () => {
           weaponId: loadout.weaponId,
           cosmetics,
           hp: 1300,
+          startingShieldHp: pvePerks.openingShieldHp,
+          startingApBonus: pvePerks.bonusMaxAp,
+          extraItemUses: pvePerks.extraItemUses,
         },
         {
           id: 'ally_raid',
@@ -483,7 +592,7 @@ export const App: React.FC = () => {
       weaponId: loadout.weaponId,
     });
     setScreen('battle');
-  }, [callsign, loadout.weaponId, platformClient, profileStore]);
+  }, [callsign, loadout.weaponId, platformClient, profileStore, storyStore]);
 
   const handleReturnMenu = useCallback(() => {
     getAudioEngine().bgm.stop();
@@ -492,19 +601,32 @@ export const App: React.FC = () => {
       setMpRoom(null);
     }
     setIsMultiplayerBattle(false);
+    setActiveStoryStage(null);
     setScreen('menu');
   }, [isMultiplayerBattle]);
+
+  const handleReturnStoryMap = useCallback(() => {
+    getAudioEngine().bgm.stop();
+    setIsMultiplayerBattle(false);
+    setStoryFocusStage(storyStore.getSnapshot().highestUnlockedStage);
+    setScreen('story');
+  }, [storyStore]);
 
   return (
     <div className="h-full w-full overflow-hidden">
       {screen === 'menu' && (
         <MainMenu
           profileStore={profileStore}
+          storyStore={storyStore}
           assets={assets}
           callsign={callsign}
           onCallsignChange={handleCallsignChange}
           selectedWeaponId={loadout.weaponId}
           onQuickSkirmish={(mode) => startLocalSkirmish(mode, true)}
+          onOpenStory={() => {
+            setStoryFocusStage(storyStore.getSnapshot().highestUnlockedStage);
+            setScreen('story');
+          }}
           onBossRaid={startBossRaid}
           onOpenLobby={handleOpenLobby}
           onOpenLoadout={() => setScreen('loadout')}
@@ -519,6 +641,17 @@ export const App: React.FC = () => {
           }}
           onOpenAdmin={() => openAdminPortal('overview')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
+        />
+      )}
+
+      {screen === 'story' && (
+        <StoryCampaignView
+          storyStore={storyStore}
+          profileStore={profileStore}
+          armoryWeaponId={loadout.weaponId}
+          initialStage={storyFocusStage}
+          onLaunchStage={(stage, chosenWeaponId) => startStoryStage(stage, chosenWeaponId)}
+          onBack={() => setScreen('menu')}
         />
       )}
 
@@ -602,14 +735,28 @@ export const App: React.FC = () => {
           localPlayerId={isMultiplayerBattle ? mpPlayerId : null}
           assets={assets}
           profileStore={profileStore}
+          storyStage={activeStoryStage}
+          storyStore={storyStore}
+          extendedAimSight={activeExtendedAimSight}
           onPlayAgain={() => {
-            if (activeMatchOptions.mode === 'boss_raid') {
+            if (activeStoryStage) {
+              startStoryStage(activeStoryStage, activeStoryWeaponId ?? undefined);
+            } else if (activeMatchOptions.mode === 'boss_raid') {
               startBossRaid();
             } else {
               startLocalSkirmish();
             }
           }}
-          onReturnMenu={handleReturnMenu}
+          onReturnMenu={activeStoryStage ? handleReturnStoryMap : handleReturnMenu}
+          onReturnStoryMap={activeStoryStage ? handleReturnStoryMap : undefined}
+          onStoryNextStage={(nextNum) => {
+            const nextStage = getStoryStage(nextNum);
+            if (nextStage) {
+              startStoryStage(nextStage);
+            } else {
+              handleReturnStoryMap();
+            }
+          }}
           onOpenBattlePass={() => {
             handleReturnMenu();
             setScreen('battlepass');

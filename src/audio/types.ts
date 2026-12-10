@@ -114,6 +114,14 @@ export function mapIdToBgmTheme(mapId: MapId): BgmTheme {
       return 'fortress';
     case 'obsidian_crater':
       return 'cavern';
+    case 'bramble_hollow':
+      return 'sky';
+    case 'whispering_mire':
+      return 'cavern';
+    case 'shadow_spire':
+      return 'canyon';
+    case 'sovereign_citadel':
+      return 'fortress';
   }
 }
 

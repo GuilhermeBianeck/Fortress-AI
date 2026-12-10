@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
+  ArrowRight,
   Check,
   CheckCircle2,
   ClipboardList,
@@ -10,13 +11,19 @@ import {
   Gauge,
   Gift,
   Home,
+  Map as MapIcon,
+  Play,
   RotateCcw,
+  Shield,
   Skull,
   Sparkles,
+  Star,
   Swords,
+  Volume2,
   Zap,
 } from 'lucide-react';
 import { getAudioEngine } from '@audio/index';
+import type { StoryCompletionSummary } from '../story';
 import { formatDurationSec } from '../platform/matchPerformanceTracker';
 import type { BattleReviewDetail } from '@shared/platformTypes';
 import type {
@@ -50,10 +57,13 @@ export interface PostMatchModalProps {
   elementalReactions: number;
   highAngleHits: number;
   rewards: MatchRewardBreakdown | null;
+  storyResult?: StoryCompletionSummary | null;
   battleReview?: BattleReviewDetail | null;
   profileStore: ProfileStore;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
+  onReturnStoryMap?: () => void;
+  onNextStoryStage?: () => void;
   onOpenBattlePass: () => void;
   onOpenQuests: () => void;
 }
@@ -133,10 +143,13 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
   elementalReactions,
   highAngleHits,
   rewards,
+  storyResult = null,
   battleReview = null,
   profileStore,
   onPlayAgain,
   onReturnMenu,
+  onReturnStoryMap,
+  onNextStoryStage,
   onOpenBattlePass,
   onOpenQuests,
 }) => {
@@ -228,21 +241,29 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
         ? 'draw'
         : 'defeat';
 
-  const headline = isBossSlain
-    ? 'BOSS SLAIN!'
-    : isVictory
-      ? 'ROYAL VICTORY!'
-      : isDraw
-        ? 'STALEMATE'
-        : 'DEFEAT';
+  const headline = storyResult
+    ? storyResult.won
+      ? `QUEST ${storyResult.stage} CLEARED!`
+      : `QUEST ${storyResult.stage} FAILED`
+    : isBossSlain
+      ? 'BOSS SLAIN!'
+      : isVictory
+        ? 'ROYAL VICTORY!'
+        : isDraw
+          ? 'STALEMATE'
+          : 'DEFEAT';
 
-  const subtitle = isBossSlain
-    ? 'The Ironclad Dreadnought has fallen — the Royal Valley stands triumphant!'
-    : isVictory
-      ? 'Precision artillery and battlefield mastery carried the crown.'
-      : isDraw
-        ? 'Both royal divisions battled to an honorable stalemate.'
-        : 'Regroup at the bastion, read the wind, and fire back stronger.';
+  const subtitle = storyResult
+    ? storyResult.won
+      ? `${storyResult.stageTitle} conquered — your legend climbs closer to the Sovereign Citadel!`
+      : `${storyResult.stageTitle} proved fierce — check the Pro Tips, adjust your angle, and strike back!`
+    : isBossSlain
+      ? 'The Ironclad Dreadnought has fallen — the Royal Valley stands triumphant!'
+      : isVictory
+        ? 'Precision artillery and battlefield mastery carried the crown.'
+        : isDraw
+          ? 'Both royal divisions battled to an honorable stalemate.'
+          : 'Regroup at the bastion, read the wind, and fire back stronger.';
 
   const bp = snapshot.battlePass;
   const bpPct = Math.round(bp.progressToNextTier * 100);
@@ -299,6 +320,134 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                   </p>
                 </div>
               </div>
+
+              {storyResult && (
+                <section
+                  data-testid="postmatch-story-summary"
+                  className="rounded-2xl border-2 border-[#facc15]/65 bg-gradient-to-b from-[#13294d]/95 to-[#091731]/95 p-3 space-y-2.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)]"
+                >
+                  {/* 1-3 Star Showcase */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-royal text-[11px] font-black uppercase tracking-wider text-[#ffe082]">
+                        Story Quest {storyResult.stage}/20 • {storyResult.stageTitle}
+                      </p>
+                      <p className="text-[11px] font-bold text-[#c3dbf7]">
+                        Pro Objective: {storyResult.objectiveLabel}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1 rounded-xl border border-[#facc15]/55 bg-[#07142b] px-2.5 py-1.5">
+                      {[1, 2, 3].map((s) => (
+                        <Star
+                          key={s}
+                          className={`h-5 w-5 ${
+                            s <= storyResult.starsEarned
+                              ? 'fill-[#facc15] text-[#facc15] drop-shadow-[0_0_8px_rgba(250,204,21,0.75)]'
+                              : 'text-[#334155]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {storyResult.won && (
+                    <div className="space-y-1.5">
+                      {/* Story Bonus Gold & XP */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
+                        <span className="rounded-lg border border-[#facc15]/55 bg-[#2d1e07] px-2 py-0.5 text-[#fef08a]">
+                          +{storyResult.goldAwarded} Story Gold
+                          {storyResult.goldMultiplierApplied > 1
+                            ? ` (${storyResult.goldMultiplierApplied}× Perk!)`
+                            : ''}
+                        </span>
+                        <span className="rounded-lg border border-[#38bdf8]/55 bg-[#0c2748] px-2 py-0.5 text-[#bae6fd]">
+                          +{storyResult.xpAwarded} Story BP XP
+                          {storyResult.xpMultiplierApplied > 1
+                            ? ` (+${Math.round((storyResult.xpMultiplierApplied - 1) * 100)}%!)`
+                            : ''}
+                        </span>
+                        <span
+                          className={`rounded-lg px-2 py-0.5 ${
+                            storyResult.objectiveCompleted
+                              ? 'border border-[#4ee89d]/60 bg-[#0a3c29] text-[#6bf2b0]'
+                              : 'border border-[#64748b]/50 bg-[#17253d] text-[#94a3b8]'
+                          }`}
+                        >
+                          {storyResult.objectiveCompleted ? '✓ Pro Objective' : 'Pro Objective Missed'}
+                        </span>
+                      </div>
+
+                      {/* Activated Limited-Time Perk */}
+                      {storyResult.activatedPerk && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#5cf2a4]/55 bg-[#092b28]/95 px-2.5 py-1.5 text-xs">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Zap className="h-4 w-4 shrink-0 text-[#5cf2a4]" />
+                            <div className="min-w-0">
+                              <p className="truncate font-black text-[#e6fff4]">
+                                Perk Active: {storyResult.activatedPerk.name}
+                              </p>
+                              <p className="truncate text-[10.5px] font-semibold text-[#99f6e4]">
+                                {storyResult.activatedPerk.shortLabel} (
+                                {storyResult.activatedPerk.durationMinutes >= 60
+                                  ? `${Math.round(storyResult.activatedPerk.durationMinutes / 60)}h`
+                                  : `${storyResult.activatedPerk.durationMinutes}m`}{' '}
+                                PvE Boost)
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Unlocked Sound Pack */}
+                      {storyResult.unlockedSound && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#c084fc]/60 bg-[#1e123c]/95 px-2.5 py-1.5 text-xs">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <Volume2 className="h-4 w-4 shrink-0 text-[#e9d5ff]" />
+                            <div className="min-w-0">
+                              <p className="truncate font-black text-[#f5e8ff]">
+                                {storyResult.soundNewlyUnlocked ? 'NEW Sound Unlocked: ' : 'Sound Pack: '}
+                                {storyResult.unlockedSound.name}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const audio = getAudioEngine();
+                              void audio.unlock();
+                              audio.playStorySound(storyResult.unlockedSound!.id);
+                            }}
+                            className="royal-btn-sapphire !min-h-[26px] shrink-0 px-2 text-[10px] uppercase"
+                          >
+                            <Play className="h-3 w-3" />
+                            Play
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Tactical Supply Grant */}
+                      {storyResult.grantedSupplyLabel && (
+                        <div className="flex items-center gap-2 rounded-xl border border-[#38bdf8]/50 bg-[#0b2546]/90 px-2.5 py-1.5 text-xs font-extrabold text-[#e0f2fe]">
+                          <Shield className="h-4 w-4 shrink-0 text-[#7dd3fc]" />
+                          <span>Supply Unlocked: {storyResult.grantedSupplyLabel}</span>
+                        </div>
+                      )}
+
+                      {/* Granted Cosmetic Item */}
+                      {storyResult.grantedCosmeticId && (
+                        <div className="flex items-center gap-2 rounded-xl border border-[#fbbf24]/55 bg-[#2d1e07]/90 px-2.5 py-1.5 text-xs font-extrabold text-[#fef08a]">
+                          <Sparkles className="h-4 w-4 shrink-0 text-[#fde047]" />
+                          <span>
+                            {storyResult.cosmeticNewlyUnlocked
+                              ? `Cosmetic Unlocked: ${profileStore.store.getItem(storyResult.grantedCosmeticId)?.name ?? storyResult.grantedCosmeticId}`
+                              : 'Duplicate Cosmetic Converted: +250 Bonus Gold!'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {bossDefeated && (
                 <div className="flex justify-center">
@@ -696,20 +845,35 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
               )}
             </div>
 
-            {/* Chunky 2x2 Glossy Jeweled Action Grid (exact match to reference!) */}
+            {/* Chunky 2x2 Glossy Jeweled Action Grid (Story-aware when in Campaign!) */}
             <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-[#e7b546]/35 bg-[#071226]/92 px-3.5 pb-4 pt-2.5 sm:px-5">
-              <button
-                type="button"
-                data-testid="postmatch-menu-btn"
-                onClick={() => {
-                  playUiSoundSafe('click');
-                  onReturnMenu();
-                }}
-                className="royal-btn-brass !min-h-[42px] text-xs uppercase sm:text-sm"
-              >
-                <Home className="h-4 w-4 shrink-0" />
-                <span>Main Menu</span>
-              </button>
+              {storyResult && onReturnStoryMap ? (
+                <button
+                  type="button"
+                  data-testid="postmatch-story-map-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onReturnStoryMap();
+                  }}
+                  className="royal-btn-brass !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <MapIcon className="h-4 w-4 shrink-0" />
+                  <span>Castle Map</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="postmatch-menu-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onReturnMenu();
+                  }}
+                  className="royal-btn-brass !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <Home className="h-4 w-4 shrink-0" />
+                  <span>Main Menu</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -735,36 +899,66 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                 )}
               </button>
 
-              <button
-                type="button"
-                data-testid="postmatch-quests-btn"
-                onClick={() => {
-                  playUiSoundSafe('click');
-                  onOpenQuests();
-                }}
-                className="royal-btn-sapphire !min-h-[42px] text-xs uppercase sm:text-sm"
-              >
-                <ClipboardList className="h-4 w-4 shrink-0" />
-                <span>Quests</span>
-                {snapshot.claimableQuestsCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ffe584] px-1.5 font-mono text-[10px] font-black text-[#261403]">
-                    {snapshot.claimableQuestsCount}
-                  </span>
-                )}
-              </button>
+              {storyResult ? (
+                <button
+                  type="button"
+                  data-testid="postmatch-play-again-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onPlayAgain();
+                  }}
+                  className="royal-btn-sapphire !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0" />
+                  <span>Replay Quest</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="postmatch-quests-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onOpenQuests();
+                  }}
+                  className="royal-btn-sapphire !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <ClipboardList className="h-4 w-4 shrink-0" />
+                  <span>Quests</span>
+                  {snapshot.claimableQuestsCount > 0 && (
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ffe584] px-1.5 font-mono text-[10px] font-black text-[#261403]">
+                      {snapshot.claimableQuestsCount}
+                    </span>
+                  )}
+                </button>
+              )}
 
-              <button
-                type="button"
-                data-testid="postmatch-play-again-btn"
-                onClick={() => {
-                  playUiSoundSafe('click');
-                  onPlayAgain();
-                }}
-                className="royal-btn-emerald !min-h-[42px] text-xs uppercase sm:text-sm"
-              >
-                <RotateCcw className="h-4 w-4 shrink-0" />
-                <span>Play Again</span>
-              </button>
+              {storyResult && storyResult.won && storyResult.stage < 20 && onNextStoryStage ? (
+                <button
+                  type="button"
+                  data-testid="postmatch-story-next-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onNextStoryStage();
+                  }}
+                  className="royal-btn-emerald !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <span>Quest {storyResult.stage + 1}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="postmatch-play-again-btn"
+                  onClick={() => {
+                    playUiSoundSafe('click');
+                    onPlayAgain();
+                  }}
+                  className="royal-btn-emerald !min-h-[42px] text-xs uppercase sm:text-sm"
+                >
+                  <RotateCcw className="h-4 w-4 shrink-0" />
+                  <span>{storyResult ? 'Retry Quest' : 'Play Again'}</span>
+                </button>
+              )}
             </footer>
           </div>
         </div>

@@ -185,6 +185,10 @@ describe('Phase 2 — Fair Ballistic AI Accuracy, Tactics, Archetypes & 60-Match
       'frostpeak_glacier',
       'sunken_colosseum',
       'obsidian_crater',
+      'bramble_hollow',
+      'whispering_mire',
+      'shadow_spire',
+      'sovereign_citadel',
     ];
     const weapons: WeaponId[] = [
       'mortar',

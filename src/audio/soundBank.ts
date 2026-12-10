@@ -1,5 +1,5 @@
 import { TERRAIN_MAT } from '@shared/constants';
-import type { ElementType, ElementalReactionType, WeaponId } from '@shared/types';
+import type { ElementType, ElementalReactionType, StorySoundId, WeaponId } from '@shared/types';
 import {
   type AudioEngineHost,
   type UiSoundKind,
@@ -579,6 +579,116 @@ export class SoundBank {
     this.addSubThump(voice, 130, 34, 0.32, 0.7);
     this.addToneSweep(voice, 'sawtooth', 260, 1046.5, 0.26, 0.24);
     this.addUltimatePowChord(voice);
+  }
+
+  /** Plays any of the 7 unlockable Story Campaign custom Sound Packs & Fanfares. */
+  public playStorySound(soundId: StorySoundId): void {
+    const isFanfare =
+      soundId === 'fanfare_valkyrie_choir' ||
+      soundId === 'fanfare_sovereign_coronation' ||
+      soundId === 'horn_war_rally';
+    const duration =
+      soundId === 'fanfare_sovereign_coronation'
+        ? 1.55
+        : soundId === 'fanfare_valkyrie_choir'
+          ? 1.3
+          : soundId === 'sfx_dragon_roar'
+            ? 1.05
+            : soundId === 'horn_war_rally'
+              ? 0.92
+              : 0.65;
+
+    const voice = this.host.createVoice({
+      bus: isFanfare ? 'ui' : 'sfx',
+      tag: `story:${soundId}`,
+      durationSec: duration,
+      gain: isFanfare ? 0.78 : 0.85,
+    });
+    if (!voice) return;
+
+    switch (soundId) {
+      case 'horn_war_rally': {
+        // Deep medieval brass war horn rallying fifth (D3 -> A3 -> D4)
+        this.addWarmHornNote(voice, 146.83, 0, 0.36, 0.44);
+        this.addWarmHornNote(voice, 220.0, 0.14, 0.44, 0.42);
+        this.addWarmHornNote(voice, 293.66, 0.3, 0.56, 0.36);
+        this.addFilteredNoise(voice, 'pink', 'bandpass', 420, 260, 2.4, 0.4, 0.16, 0.05);
+        break;
+      }
+
+      case 'sfx_glacial_crack': {
+        // Sharp alpine ice fracture + sparkling crystalline shimmer
+        this.addSubThump(voice, 175, 52, 0.24, 0.52);
+        this.addFilteredNoise(voice, 'white', 'highpass', 3800, 1900, 2.1, 0.34, 0.46);
+        const notes = [1567.98, 2093.0, 2637.02, 3135.96]; // G6, C7, E7, G7
+        notes.forEach((f, idx) => {
+          this.addNoteBurst(voice, 'sine', f, idx * 0.035, 0.32, 0.26);
+          this.addNoteBurst(voice, 'triangle', f * 0.5, idx * 0.035, 0.2, 0.14);
+        });
+        break;
+      }
+
+      case 'sfx_thunder_cannon': {
+        // Stormspire lightning crackle + rolling bass thunderclap
+        this.addSubThump(voice, 130, 24, 0.48, 0.82);
+        this.addFmTone(voice, 'sawtooth', 1120, 160, 128, 310, 0.28, 0.4);
+        this.addFilteredNoise(voice, 'white', 'highpass', 3400, 1100, 2.2, 0.24, 0.44);
+        this.addFilteredNoise(voice, 'pink', 'lowpass', 620, 95, 1.2, 0.6, 0.52, 0.05);
+        break;
+      }
+
+      case 'sfx_arcane_chime': {
+        // Starweaver astral twilight harmonic bell cascade
+        const notes = [587.33, 880.0, 1174.66, 1479.98, 1760.0]; // D5, A5, D6, F#6, A6
+        notes.forEach((f, idx) => {
+          this.addNoteBurst(voice, 'sine', f, idx * 0.042, 0.42, 0.26);
+          this.addNoteBurst(voice, 'triangle', f * 1.5, idx * 0.042 + 0.015, 0.26, 0.12);
+        });
+        this.addToneSweep(voice, 'sine', 293.66, 587.33, 0.36, 0.2);
+        break;
+      }
+
+      case 'sfx_dragon_roar': {
+        // Ferocious magma wyrm draconic war-roar
+        this.addSubThump(voice, 115, 28, 0.85, 0.86);
+        this.addFmTone(voice, 'sawtooth', 240, 68, 42, 165, 0.92, 0.54);
+        this.addFilteredNoise(voice, 'pink', 'bandpass', 540, 1450, 2.6, 0.72, 0.48, 0.04);
+        this.addFilteredNoise(voice, 'white', 'bandpass', 1800, 420, 1.9, 0.58, 0.3, 0.12);
+        break;
+      }
+
+      case 'fanfare_valkyrie_choir': {
+        // Radiant sunlit cathedral brass & harmonic triad flourish (G4-B4-D5-G5)
+        this.addWarmHornNote(voice, 392.0, 0, 0.34, 0.34);
+        this.addWarmHornNote(voice, 493.88, 0.12, 0.38, 0.34);
+        this.addWarmHornNote(voice, 587.33, 0.24, 0.48, 0.38);
+        this.addWarmHornNote(voice, 783.99, 0.38, 0.84, 0.44);
+        this.addNoteBurst(voice, 'sine', 1567.98, 0.4, 0.72, 0.22);
+        this.addNoteBurst(voice, 'triangle', 1174.66, 0.42, 0.68, 0.18);
+        break;
+      }
+
+      case 'fanfare_sovereign_coronation': {
+        // Imperial grand coronation brass & chime symphony (C4-E4-G4-C5-E5-G5-C6)
+        const brass = [
+          { f: 261.63, t: 0.0, d: 0.36, g: 0.36 },
+          { f: 329.63, t: 0.14, d: 0.36, g: 0.36 },
+          { f: 392.0, t: 0.28, d: 0.4, g: 0.4 },
+          { f: 523.25, t: 0.44, d: 0.98, g: 0.46 },
+          { f: 659.25, t: 0.48, d: 0.94, g: 0.32 },
+          { f: 783.99, t: 0.52, d: 0.9, g: 0.28 },
+        ];
+        for (const n of brass) {
+          this.addWarmHornNote(voice, n.f, n.t, n.d, n.g);
+        }
+        // Royal bell shimmer over the tonic summit
+        this.addNoteBurst(voice, 'sine', 1046.5, 0.46, 0.85, 0.24);
+        this.addNoteBurst(voice, 'sine', 1567.98, 0.56, 0.78, 0.2);
+        this.addNoteBurst(voice, 'triangle', 2093.0, 0.66, 0.7, 0.16);
+        this.addSubThump(voice, 130.81, 65.41, 0.5, 0.42, 0.44);
+        break;
+      }
+    }
   }
 
   private addUltimatePowChord(voice: VoiceHandle): void {

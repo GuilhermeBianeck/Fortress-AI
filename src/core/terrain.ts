@@ -478,6 +478,18 @@ export class TerrainBitmask {
       case 'obsidian_crater':
         buildObsidianCrater(terrain, rng);
         break;
+      case 'bramble_hollow':
+        buildBrambleHollow(terrain, rng);
+        break;
+      case 'whispering_mire':
+        buildWhisperingMire(terrain, rng);
+        break;
+      case 'shadow_spire':
+        buildShadowSpire(terrain, rng);
+        break;
+      case 'sovereign_citadel':
+        buildSovereignCitadel(terrain, rng);
+        break;
     }
     terrain.cachedHash = null;
     return terrain;
@@ -820,4 +832,105 @@ function buildObsidianCrater(t: TerrainBitmask, rng: Mulberry32): void {
 
   // Molten magma caldera floor
   fillHazardWater(t, 805, TERRAIN_MAT.LAVA_HAZARD);
+}
+
+/** Map 10: Bramble Hollow (Act I Story) — sturdy sunlit meadow banks & central creek bridge */
+function buildBrambleHollow(t: TerrainBitmask, rng: Mulberry32): void {
+  const phase = rng.nextFloat(0, Math.PI * 2);
+  const w = t.width;
+
+  // Continuous solid woodland hills on left & right with a smooth meadow dip in the center
+  for (let x = 0; x < w; x++) {
+    const nx = (x - 800) / 800; // -1..1
+    const creekDip = Math.exp(-Math.pow((x - 800) / 170, 2)) * 46;
+    const hillSlope = (1 - Math.abs(nx)) * 32;
+    const wave = Math.sin(x * 0.015 + phase) * 11 + Math.cos(x * 0.036 - phase) * 4;
+    const surfaceY = Math.round(472 + hillSlope + creekDip + wave);
+
+    for (let y = surfaceY; y < t.height; y++) {
+      const d = y - surfaceY;
+      let mat: TerrainMaterialCode = TERRAIN_MAT.STONE;
+      if (d < 74) mat = TERRAIN_MAT.SOIL;
+      else if (y >= 852) mat = TERRAIN_MAT.BEDROCK;
+      t.data[y * w + x] = mat;
+    }
+  }
+
+  // Oil training patch in the valley dip for elemental barrel practice
+  t.paintSurface(800, 550, 56, TERRAIN_MAT.OIL_SURFACE);
+  fillHazardWater(t, 820, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 11: Whispering Mire (Act II Story) — twin ancient temple ruins over bioluminescent alchemy lagoon */
+function buildWhisperingMire(t: TerrainBitmask, rng: Mulberry32): void {
+  const p1 = rng.nextFloat(0, Math.PI * 2);
+  const p2 = rng.nextFloat(0, Math.PI * 2);
+
+  // Thick mossy left & right temple ruin banks (~220px thick + stone footings; cleanly separated from inner islands)
+  fillIsland(t, 275, 455, 200, 220, 54, p1, false);
+  fillRectMat(t, 120, 580, 290, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 120, 845, 290, 899, TERRAIN_MAT.BEDROCK);
+
+  fillIsland(t, 1325, 455, 200, 220, 54, p1 + 1.8, false);
+  fillRectMat(t, 1310, 580, 1480, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1310, 845, 1480, 899, TERRAIN_MAT.BEDROCK);
+
+  // Mid-marsh stepping islands (inner 2v2 spawns at x=540, 1060) & central sunken altar
+  fillIsland(t, 540, 525, 140, 165, 46, p2, false);
+  fillIsland(t, 1060, 525, 140, 165, 46, p2 + 1.2, false);
+  fillIsland(t, 800, 565, 145, 140, 44, p1 + 0.9, false);
+
+  // Generous alchemy oil & frost patches for Act II elemental reaction lessons!
+  t.paintSurface(800, 570, 72, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(535, 530, 55, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(1065, 530, 55, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(1260, 462, 52, TERRAIN_MAT.ICE_SURFACE);
+
+  fillHazardWater(t, 785, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 12: Shadow Spire (Act III Story) — high-wind arcane obsidian cliffs & floating rune spire */
+function buildShadowSpire(t: TerrainBitmask, rng: Mulberry32): void {
+  const p1 = rng.nextFloat(0, Math.PI * 2);
+  const p2 = rng.nextFloat(0, Math.PI * 2);
+
+  // Towering obsidian bastion plateaus on left & right (~215px thick)
+  fillIsland(t, 265, 435, 195, 215, 48, p1, false);
+  fillIsland(t, 1335, 435, 195, 215, 48, p1 + 2.1, false);
+
+  // Stepped mid-abyss rune ledges (2v2 inner spawns x=540, 1060)
+  fillIsland(t, 540, 515, 136, 165, 42, p2, false);
+  fillIsland(t, 1060, 515, 136, 165, 42, p2 + 1.6, false);
+
+  // Floating central arcane spire blocking low flat shots (rewards 65°+ high arcs & bunker busters!)
+  fillIsland(t, 800, 365, 125, 235, 44, p1 + 0.7, true);
+  t.paintSurface(800, 372, 62, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1070, 520, 50, TERRAIN_MAT.OIL_SURFACE);
+}
+
+/** Map 13: Sovereign Citadel (Act IV Finale) — imperial multi-tiered golden fortress summit */
+function buildSovereignCitadel(t: TerrainBitmask, rng: Mulberry32): void {
+  const phase = rng.nextFloat(0, Math.PI * 2);
+
+  // Grand upper left & right imperial battlements anchored on solid stone keeps
+  fillIsland(t, 260, 430, 195, 195, 46, phase, false);
+  fillRectMat(t, 95, 535, 340, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 95, 845, 340, 899, TERRAIN_MAT.BEDROCK);
+
+  fillIsland(t, 1340, 430, 195, 195, 46, phase + 2.0, false);
+  fillRectMat(t, 1260, 535, 1505, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1260, 845, 1505, 899, TERRAIN_MAT.BEDROCK);
+
+  // Inner courtyard bastions (spawns at x=530, 1070) + central royal bridge keep
+  fillIsland(t, 530, 520, 145, 175, 46, phase + 0.8, false);
+  fillIsland(t, 1070, 520, 145, 175, 46, phase + 2.6, false);
+  fillIsland(t, 800, 575, 195, 165, 50, phase + 1.4, true);
+
+  // Elemental tactical zones on the royal court
+  t.paintSurface(800, 580, 68, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(515, 526, 46, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1085, 526, 46, TERRAIN_MAT.ICE_SURFACE);
+
+  // Royal citadel moat
+  fillHazardWater(t, 810, TERRAIN_MAT.WATER_HAZARD);
 }

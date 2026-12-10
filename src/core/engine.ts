@@ -29,6 +29,7 @@ import {
   type MapId,
   type MatchMode,
   type ProjectileState,
+  type StoryMonsterId,
   type TeamId,
   type UnitState,
   type WeaponId,
@@ -76,6 +77,11 @@ export interface UnitSpawnSpec {
   weaponId: WeaponId;
   cosmetics?: Partial<CosmeticLoadout>;
   hp?: number;
+  monsterId?: StoryMonsterId;
+  monsterScale?: number;
+  startingShieldHp?: number;
+  startingApBonus?: number;
+  extraItemUses?: Partial<Record<ItemId, number>>;
 }
 
 export interface MatchInitOptions {
@@ -84,6 +90,8 @@ export interface MatchInitOptions {
   mode: MatchMode;
   units: UnitSpawnSpec[];
   enableTurnTimer?: boolean;
+  windScale?: number;
+  includeBossRaidUnit?: boolean;
 }
 
 export class GameEngine {
@@ -98,17 +106,20 @@ export class GameEngine {
   private inBonusTurn = false;
   private lastAttackerByUnit = new Map<string, string>();
   private enableTurnTimer: boolean;
+  private windScale: number;
   private minionCounter = 0;
 
   constructor(options: MatchInitOptions, events?: TypedEventBus) {
     this.events = events ?? new TypedEventBus();
     this.physics = getPhysicsConfig();
     this.enableTurnTimer = options.enableTurnTimer ?? true;
+    this.windScale = options.windScale ?? 1;
     this.prng = new Mulberry32(options.seed);
     this.terrain = TerrainBitmask.generate(options.mapId, options.seed);
 
     const mapCfg = getMapConfig(options.mapId);
-    const initialWind = Math.round(this.prng.nextFloat(-5.5, 5.5) * mapCfg.windBias * 10) / 10;
+    const initialWind =
+      Math.round(this.prng.nextFloat(-5.5, 5.5) * mapCfg.windBias * this.windScale * 10) / 10;
 
     const defaultItemUses = {} as Record<ItemId, number>;
     for (const item of getAllItems()) {
@@ -131,6 +142,16 @@ export class GameEngine {
       const facing: 1 | -1 = spec.team === 'alpha' ? 1 : -1;
       const weaponCfg = getWeaponConfig(spec.weaponId);
       const defaultAngle = clamp(45, weaponCfg.minAngleDeg, weaponCfg.maxAngleDeg);
+      const maxAp = UNIT_BASE_AP + Math.max(0, Math.floor(spec.startingApBonus ?? 0));
+      const startingShield = Math.max(0, Math.floor(spec.startingShieldHp ?? 0));
+      const unitItemUses: Record<ItemId, number> = { ...defaultItemUses };
+      if (spec.extraItemUses) {
+        for (const [k, extra] of Object.entries(spec.extraItemUses) as Array<[ItemId, number]>) {
+          if (extra > 0 && k in unitItemUses) {
+            unitItemUses[k] = unitItemUses[k] + Math.floor(extra);
+          }
+        }
+      }
 
       return {
         id: spec.id,
@@ -152,9 +173,9 @@ export class GameEngine {
         fallStartY: surfY,
         hp: spec.hp ?? UNIT_BASE_HP,
         maxHp: spec.hp ?? UNIT_BASE_HP,
-        shieldHp: 0,
-        ap: UNIT_BASE_AP,
-        maxAp: UNIT_BASE_AP,
+        shieldHp: startingShield,
+        ap: maxAp,
+        maxAp,
         rage: 0,
         maxRage: RAGE_MAX,
         turnDelay: idx * 10,
@@ -168,8 +189,13 @@ export class GameEngine {
         diggingChargeActive: false,
         ultimateArmed: false,
         teleportArmed: false,
-        itemUses: { ...defaultItemUses },
-        statuses: [],
+        itemUses: unitItemUses,
+        statuses:
+          startingShield > 0
+            ? [{ type: 'shielded' as const, turnsRemaining: 99, magnitude: startingShield }]
+            : [],
+        monsterId: spec.monsterId,
+        monsterScale: spec.monsterScale,
         cosmetics: { ...DEFAULT_COSMETIC_LOADOUT, ...(spec.cosmetics ?? {}) },
       };
     });
@@ -211,7 +237,7 @@ export class GameEngine {
       pendingShots: [],
     };
 
-    if (options.mode === 'boss_raid') {
+    if (options.mode === 'boss_raid' || options.includeBossRaidUnit) {
       const boss = createBossUnit(this.state, this.terrain);
       this.state.units.push(boss);
     }
@@ -1192,6 +1218,12 @@ export class GameEngine {
         return;
       }
       if (!outcome.skippedDueToFreeze) {
+        if (this.windScale !== 1) {
+          this.state.wind = Math.max(
+            -10,
+            Math.min(10, Math.round(this.state.wind * this.windScale * 10) / 10),
+          );
+        }
         return;
       }
     }

@@ -21,6 +21,10 @@ const VALID_MAPS = new Set<MapId>([
   'frostpeak_glacier',
   'sunken_colosseum',
   'obsidian_crater',
+  'bramble_hollow',
+  'whispering_mire',
+  'shadow_spire',
+  'sovereign_citadel',
 ]);
 
 const VALID_WEAPONS = new Set<WeaponId>([

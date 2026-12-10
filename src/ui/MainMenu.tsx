@@ -1,6 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import {
   Award,
+  Compass,
   Crown,
   Flame,
   Pencil,
@@ -15,23 +16,27 @@ import {
   User,
   Users,
   Volume2,
+  Zap,
 } from 'lucide-react';
 import type { PolicyType } from '@shared/platformTypes';
 import type { WeaponId } from '@shared/types';
 import type { ProfileStore } from '@economy/index';
 import type { LoadedAssets } from '@render/assetLoader';
 import { getAudioEngine } from '@audio/index';
-import { BATTLE_MODE_ART } from '@sprites/aaaArt';
+import { BATTLE_MODE_ART, STORY_WORLD_MAP_ART } from '@sprites/aaaArt';
+import { STORY_QUESTS, type StoryStore } from '../story';
 import { getPlatformClient } from '../platform/platformClient';
 import { RoyalMenuStage } from '../components/CartoonMenuScene';
 
 export interface MainMenuProps {
   profileStore: ProfileStore;
+  storyStore: StoryStore;
   assets: LoadedAssets | null;
   callsign: string;
   onCallsignChange: (next: string) => void;
   selectedWeaponId: WeaponId;
   onQuickSkirmish: (mode: 'skirmish_1v1' | 'skirmish_2v2') => void;
+  onOpenStory: () => void;
   onBossRaid: () => void;
   onOpenLobby: () => void;
   onOpenLoadout: () => void;
@@ -116,9 +121,11 @@ const SapphireGemIcon: React.FC<{ className?: string }> = ({ className = 'h-5 w-
 
 export const MainMenu: React.FC<MainMenuProps> = ({
   profileStore,
+  storyStore,
   callsign,
   onCallsignChange,
   onQuickSkirmish,
+  onOpenStory,
   onBossRaid,
   onOpenLobby,
   onOpenLoadout,
@@ -132,6 +139,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenLegal,
 }) => {
   const snap = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
+  const storySnap = useSyncExternalStore(storyStore.subscribe, storyStore.getSnapshot);
   const platform = getPlatformClient();
   const pSnap = useSyncExternalStore(platform.subscribe, platform.getSnapshot);
   const [selectedMode, setSelectedMode] = useState<SelectedBattleMode>('skirmish_1v1');
@@ -330,8 +338,51 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
 
-        {/* 2x2 Painted Key-Art Royal Mode Cards */}
+        {/* Featured Full-Width Story Campaign Banner + 2x2 Painted Key-Art Royal Mode Cards */}
         <div className="royal-mode-grid" role="group" aria-label="Battle Modes">
+          <button
+            type="button"
+            onClick={clickThen(onOpenStory)}
+            data-testid="menu-story-btn"
+            className="royal-mode-tab col-span-full !min-h-[60px] !border-[#facc15] shadow-[0_0_20px_rgba(250,204,21,0.3)] sm:!min-h-[66px]"
+          >
+            <img
+              src={STORY_WORLD_MAP_ART}
+              alt=""
+              aria-hidden="true"
+              className="royal-mode-art object-center"
+            />
+            <span className="royal-mode-scrim" aria-hidden="true" />
+            <span className="royal-mode-content !w-full !justify-between">
+              <span className="flex min-w-0 items-center gap-2">
+                <Compass className="h-5 w-5 shrink-0 text-[#fde047]" />
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate font-royal text-xs font-black tracking-wide text-[#fff7d1] sm:text-sm">
+                    Story Campaign <span className="hidden sm:inline">• Road to Citadel</span>
+                  </span>
+                  <span className="royal-mode-sub !text-[#d9f99d]">
+                    20 Quests • Monsters, Perks &amp; Sound Unlocks
+                  </span>
+                </span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[#fde047]/65 bg-[#071833]/88 px-2 py-1 font-mono text-[10px] font-black text-[#ffe68a]">
+                <span>
+                  {storySnap.completedCount}/{STORY_QUESTS.length}
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-[#facc15]">
+                  <Star className="h-3 w-3 fill-[#facc15] text-[#facc15]" />
+                  {storySnap.totalStars}
+                </span>
+                {storySnap.activePerks.length > 0 && (
+                  <span className="inline-flex items-center gap-0.5 text-[#6bf2b0]">
+                    <Zap className="h-3 w-3" />
+                    {storySnap.activePerks.length}
+                  </span>
+                )}
+              </span>
+            </span>
+          </button>
+
           <button
             type="button"
             aria-pressed={selectedMode === 'skirmish_1v1'}
@@ -351,7 +402,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Swords className="h-4 w-4 shrink-0" />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate">1v1 Duel</span>
-                <span className="royal-mode-sub">9 Random Realms</span>
+                <span className="royal-mode-sub">13 Random Realms</span>
               </span>
             </span>
           </button>

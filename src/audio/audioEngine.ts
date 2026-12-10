@@ -1,7 +1,13 @@
 import rawAudioConfig from '@config/audio.json';
 import { TERRAIN_MAT } from '@shared/constants';
 import type { TypedEventBus } from '@shared/events';
-import type { ElementType, ElementalReactionType, TeamId, WeaponId } from '@shared/types';
+import type {
+  ElementType,
+  ElementalReactionType,
+  StorySoundId,
+  TeamId,
+  WeaponId,
+} from '@shared/types';
 import { BgmSequencer } from './bgmSequencer';
 import { SoundBank } from './soundBank';
 import {
@@ -160,6 +166,7 @@ export class AudioEngine implements AudioEngineHost {
   private unlockListenerCleanup: (() => void) | null = null;
   private impactListeners = new Set<() => void>();
   private settingsListeners = new Set<(settings: AudioMixerSettings) => void>();
+  private activeStorySoundPack: StorySoundId | null = null;
 
   constructor(options: AudioEngineOptions = {}) {
     this.storage = getSafeStorage(options.storage);
@@ -557,6 +564,12 @@ export class AudioEngine implements AudioEngineHost {
     unsubscribers.push(
       bus.on('PROJECTILE_FIRED', (e) => {
         this.soundBank.playCannonFire(e.weaponId, e.isUltimate);
+        if (
+          this.activeStorySoundPack === 'sfx_thunder_cannon' ||
+          this.activeStorySoundPack === 'sfx_arcane_chime'
+        ) {
+          this.soundBank.playStorySound(this.activeStorySoundPack);
+        }
         this.notifyCombatImpact();
       }),
     );
@@ -564,6 +577,9 @@ export class AudioEngine implements AudioEngineHost {
     unsubscribers.push(
       bus.on('PROJECTILE_IMPACT', (e) => {
         this.soundBank.playImpact(e.hitMaterial, e.radius, e.element);
+        if (this.activeStorySoundPack === 'sfx_glacial_crack') {
+          this.soundBank.playStorySound('sfx_glacial_crack');
+        }
         this.notifyCombatImpact();
       }),
     );
@@ -599,12 +615,18 @@ export class AudioEngine implements AudioEngineHost {
       bus.on('ULTIMATE_TRIGGERED', () => {
         this.soundBank.playVocalBark('ult');
         this.soundBank.playUltimateActivation();
+        if (this.activeStorySoundPack === 'sfx_dragon_roar') {
+          this.soundBank.playStorySound('sfx_dragon_roar');
+        }
       }),
     );
 
     unsubscribers.push(
       bus.on('TURN_STARTED', (e) => {
         this.soundBank.playUiSound('turn_start');
+        if (this.activeStorySoundPack === 'horn_war_rally' && e.turnNumber <= 2) {
+          this.soundBank.playStorySound('horn_war_rally');
+        }
         this.bgm.setWindAmbience(e.wind);
         if (e.suddenDeath) {
           this.bgm.setIntensity('intense');
@@ -640,7 +662,14 @@ export class AudioEngine implements AudioEngineHost {
           e.winnerTeam !== 'draw' &&
           (options.localTeam === undefined || e.winnerTeam === options.localTeam);
         if (isVictory) {
-          this.soundBank.playUiSound('victory');
+          if (
+            this.activeStorySoundPack === 'fanfare_valkyrie_choir' ||
+            this.activeStorySoundPack === 'fanfare_sovereign_coronation'
+          ) {
+            this.soundBank.playStorySound(this.activeStorySoundPack);
+          } else {
+            this.soundBank.playUiSound('victory');
+          }
           this.soundBank.playVocalBark('victory');
         } else {
           this.soundBank.playUiSound('defeat');
@@ -702,6 +731,18 @@ export class AudioEngine implements AudioEngineHost {
 
   public playUiSound(kind: UiSoundKind): void {
     this.soundBank.playUiSound(kind);
+  }
+
+  public playStorySound(soundId: StorySoundId): void {
+    this.soundBank.playStorySound(soundId);
+  }
+
+  public setActiveStorySoundPack(soundId: StorySoundId | null): void {
+    this.activeStorySoundPack = soundId;
+  }
+
+  public getActiveStorySoundPack(): StorySoundId | null {
+    return this.activeStorySoundPack;
   }
 
   public startBgm(theme: BgmTheme): void {

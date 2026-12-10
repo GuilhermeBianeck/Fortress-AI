@@ -59,12 +59,39 @@ export type MapId =
   | 'emerald_valley'
   | 'frostpeak_glacier'
   | 'sunken_colosseum'
-  | 'obsidian_crater';
+  | 'obsidian_crater'
+  | 'bramble_hollow'
+  | 'whispering_mire'
+  | 'shadow_spire'
+  | 'sovereign_citadel';
+
+export type StoryMonsterId =
+  | 'goblin_sapper'
+  | 'orc_mortar'
+  | 'swamp_troll'
+  | 'skeleton_archer'
+  | 'ironwood_golem'
+  | 'pyro_imp'
+  | 'storm_gargoyle'
+  | 'frost_yeti'
+  | 'ember_wyrm'
+  | 'shadow_knight'
+  | 'shadow_lich'
+  | 'crimson_sovereign';
+
+export type StorySoundId =
+  | 'horn_war_rally'
+  | 'sfx_glacial_crack'
+  | 'sfx_thunder_cannon'
+  | 'sfx_arcane_chime'
+  | 'sfx_dragon_roar'
+  | 'fanfare_valkyrie_choir'
+  | 'fanfare_sovereign_coronation';
 
 export type AIDifficulty = 'easy' | 'medium' | 'hard';
 export type AIArchetype = 'sniper' | 'demolitionist' | 'tactician';
 
-export type MatchMode = 'skirmish_1v1' | 'skirmish_2v2' | 'boss_raid' | 'multiplayer_pvp';
+export type MatchMode = 'skirmish_1v1' | 'skirmish_2v2' | 'boss_raid' | 'multiplayer_pvp' | 'story';
 
 export type EmoteId =
   | 'gg'
@@ -212,6 +239,9 @@ export interface UnitState {
   bossPhase?: 1 | 2;
   armorPlates?: BossArmorPlate[];
   telegraph?: BossTelegraph | null;
+  // Story-mode custom monster visual identity (NEVER changes PvP balance)
+  monsterId?: StoryMonsterId;
+  monsterScale?: number;
   // Purely cosmetic metadata (NEVER read by src/core/ physics or damage!)
   cosmetics: CosmeticLoadout;
 }

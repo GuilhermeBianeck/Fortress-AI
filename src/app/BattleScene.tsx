@@ -4,6 +4,7 @@
 // WebSocket multiplayer command sync, WebAudio, and ProfileStore quests.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Sparkles, Target } from 'lucide-react';
 import { CHARGE_FULL_MS, FIXED_DT, MAX_POWER, MIN_POWER } from '@shared/constants';
 import type { SerializedSnapshot } from '@shared/protocol';
 import type {
@@ -31,6 +32,13 @@ import { getAudioEngine } from '@audio/index';
 import type { MatchRewardBreakdown, ProfileStore } from '@economy/index';
 import { BattleHUD } from '@ui/BattleHUD';
 import { PostMatchModal } from '@ui/PostMatchModal';
+import { STORY_MONSTER_ART } from '@sprites/aaaArt';
+import {
+  evaluateProObjective,
+  type StoryCompletionSummary,
+  type StoryStageDef,
+  type StoryStore,
+} from '../story';
 import { getPlatformClient } from '../platform/platformClient';
 import type { MultiplayerClient } from './multiplayerClient';
 
@@ -41,8 +49,13 @@ export interface BattleSceneProps {
   localPlayerId?: string | null;
   assets: LoadedAssets | null;
   profileStore: ProfileStore;
+  storyStage?: StoryStageDef | null;
+  storyStore?: StoryStore | null;
+  extendedAimSight?: boolean;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
+  onReturnStoryMap?: () => void;
+  onStoryNextStage?: (nextStageNum: number) => void;
   onOpenBattlePass: () => void;
   onOpenQuests: () => void;
   onOpenAudio: () => void;
@@ -80,8 +93,13 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   localPlayerId,
   assets,
   profileStore,
+  storyStage = null,
+  storyStore = null,
+  extendedAimSight = false,
   onPlayAgain,
   onReturnMenu,
+  onReturnStoryMap,
+  onStoryNextStage,
   onOpenBattlePass,
   onOpenQuests,
   onOpenAudio,
@@ -94,7 +112,13 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [isCharging, setIsCharging] = useState(false);
   const [chargingPower, setChargingPower] = useState(0);
   const [postMatchRewards, setPostMatchRewards] = useState<MatchRewardBreakdown | null>(null);
+  const [storyResult, setStoryResult] = useState<StoryCompletionSummary | null>(null);
   const [battleReview, setBattleReview] = useState<BattleReviewDetail | null>(null);
+  const [coachExpanded, setCoachExpanded] = useState(false);
+  const [storyUsedItemCount, setStoryUsedItemCount] = useState(0);
+  const [storyUsedModCount, setStoryUsedModCount] = useState(0);
+  const storyUsedItemCountRef = useRef(0);
+  const storyUsedModCountRef = useRef(0);
 
   // Power charging & power-bar scrubbing refs (60 FPS smooth)
   const perfTrackerRef = useRef<MatchPerformanceTracker | null>(null);
@@ -165,7 +189,16 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       if (isMultiplayer && multiplayerClient) {
         multiplayerClient.sendGameCommand(engine.state.turnNumber, cmd);
       } else {
-        engine.executeCommand(cmd);
+        const res = engine.executeCommand(cmd);
+        if (res.accepted) {
+          if (cmd.type === 'USE_ITEM') {
+            storyUsedItemCountRef.current += 1;
+            setStoryUsedItemCount(storyUsedItemCountRef.current);
+          } else if (cmd.type === 'TOGGLE_MODIFIER') {
+            storyUsedModCountRef.current += 1;
+            setStoryUsedModCount(storyUsedModCountRef.current);
+          }
+        }
         setHudState(structuredClone(engine.state));
       }
     },
@@ -221,7 +254,12 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     engineRef.current = engine;
     settledRef.current = false;
     firstShotTrackedRef.current = false;
+    storyUsedItemCountRef.current = 0;
+    storyUsedModCountRef.current = 0;
+    setStoryUsedItemCount(0);
+    setStoryUsedModCount(0);
     setPostMatchRewards(null);
+    setStoryResult(null);
     setBattleReview(null);
     cancelAllActiveInputs();
 
@@ -231,6 +269,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
     const renderer = new BattleRenderer();
     if (assetsRef.current) renderer.setAssets(assetsRef.current);
+    renderer.setExtendedAimSight(Boolean(extendedAimSight));
     renderer.attachEngine(engine);
     rendererRef.current = renderer;
 
@@ -390,6 +429,32 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       });
 
       setPostMatchRewards(breakdown);
+      if (storyStage && storyStore) {
+        const remainingHpPct =
+          primaryUnit && primaryUnit.maxHp > 0
+            ? Math.round((Math.max(0, primaryUnit.hp) / primaryUnit.maxHp) * 100)
+            : 0;
+        const summary = storyStore.completeStage(
+          storyStage.stage,
+          {
+            won: ev.winnerTeam === playerTeam,
+            turns: engine.state.turnNumber,
+            damageDealt: dmg,
+            shotsFired,
+            shotsHit,
+            pitfallKills: pitfalls,
+            elementalReactions: reactions,
+            highAngleHits: highAngles,
+            usedItemCount: storyUsedItemCountRef.current,
+            usedModifierCount: storyUsedModCountRef.current,
+            remainingHpPct,
+            bossDefeated: ev.bossDefeated,
+          },
+          profileStore,
+        );
+        getAudioEngine().setActiveStorySoundPack(storyStore.getEquippedSoundId());
+        setStoryResult(summary);
+      }
       setHudState(structuredClone(engine.state));
     });
 
@@ -474,10 +539,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
               u.koReason = 'damage';
             }
           }
+          engine.state.projectiles = [];
+          engine.state.pendingShots = [];
           engine.state.stats.damageDealt['player_1'] =
             (engine.state.stats.damageDealt['player_1'] ?? 0) + 1200;
           engine.state.phase = 'resolving';
-          engine.stepTick();
+          for (let i = 0; i < 36 && engine.getPhase() !== 'match_over'; i++) {
+            engine.stepTick();
+          }
           setHudState(structuredClone(engine.state));
         },
         forcePlayerDefeat: () => {
@@ -515,6 +584,9 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     matchOptions,
     initialSnapshot,
     profileStore,
+    storyStage,
+    storyStore,
+    extendedAimSight,
     isMultiplayer,
     multiplayerClient,
     localPlayerId,
@@ -1206,6 +1278,103 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         />
       )}
 
+      {/* Compact Collapsible Live Story Pro Coach Overlay (non-blocking!) */}
+      {storyStage && hudState && hudState.phase !== 'match_over' && (() => {
+        const myIds = new Set(
+          hudState.units.filter((u) => !u.isAI && u.team === playerTeam).map((u) => u.id),
+        );
+        let dmg = 0;
+        let fired = 0;
+        let hit = 0;
+        let pitfalls = 0;
+        let reactions = 0;
+        let highAngles = 0;
+        for (const id of myIds) {
+          dmg += hudState.stats.damageDealt[id] ?? 0;
+          fired += hudState.stats.shotsFired[id] ?? 0;
+          hit += hudState.stats.shotsHit[id] ?? 0;
+          pitfalls += hudState.stats.pitfallKills[id] ?? 0;
+          reactions += hudState.stats.elementalReactions[id] ?? 0;
+          highAngles += hudState.stats.highAngleHits[id] ?? 0;
+        }
+        const playerHero = hudState.units.find((u) => myIds.has(u.id));
+        const liveHpPct =
+          playerHero && playerHero.maxHp > 0
+            ? Math.round((Math.max(0, playerHero.hp) / playerHero.maxHp) * 100)
+            : 0;
+        const liveObjectiveDone = evaluateProObjective(storyStage, {
+          won: false,
+          turns: hudState.turnNumber,
+          damageDealt: dmg,
+          shotsFired: fired,
+          shotsHit: hit,
+          pitfallKills: pitfalls,
+          elementalReactions: reactions,
+          highAngleHits: highAngles,
+          usedItemCount: storyUsedItemCount,
+          usedModifierCount: storyUsedModCount,
+          remainingHpPct: liveHpPct,
+          bossDefeated: hudState.stats.bossDefeated,
+        });
+        const leadMonsterId = storyStage.enemies[0]?.monsterId;
+        return (
+          <div
+            data-testid="story-coach-banner"
+            className="pointer-events-auto fixed left-2 top-[62px] z-30 w-[248px] rounded-xl border-2 border-[#e7b546]/70 bg-[#07162e]/92 shadow-[0_8px_22px_rgba(0,0,0,0.55)] backdrop-blur-sm sm:left-3 sm:top-[68px] sm:w-[292px]"
+          >
+            <button
+              type="button"
+              onClick={() => setCoachExpanded((v) => !v)}
+              className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {leadMonsterId && (
+                  <img
+                    src={STORY_MONSTER_ART[leadMonsterId]}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-7 w-7 shrink-0 rounded-lg border border-[#e7b546]/50 bg-[#0b1f3f] object-contain"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="truncate font-royal text-[10px] font-black uppercase tracking-wider text-[#ffe082]">
+                    Quest {storyStage.stage}/20 • {storyStage.title}
+                  </p>
+                  <p className="flex items-center gap-1 truncate text-[10.5px] font-bold text-[#d8ebff]">
+                    {liveObjectiveDone ? (
+                      <span className="inline-flex items-center gap-0.5 font-black text-[#5cf2a4]">
+                        <Check className="h-3 w-3" /> Pro Objective Mastered!
+                      </span>
+                    ) : (
+                      <>
+                        <Target className="h-3 w-3 shrink-0 text-[#38bdf8]" />
+                        <span className="truncate">{storyStage.objective.label}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+              {coachExpanded ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-[#ffd866]" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-[#ffd866]" />
+              )}
+            </button>
+            {coachExpanded && (
+              <div className="space-y-1.5 border-t border-[#e7b546]/35 px-2.5 pb-2 pt-1.5 text-[10.5px] text-[#cfe3fa]">
+                <p className="font-bold text-[#7dd3fc]">Lesson: {storyStage.skillBadge}</p>
+                {storyStage.proTips.map((tip, i) => (
+                  <p key={i} className="flex items-start gap-1 leading-snug">
+                    <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[#ffd866]" />
+                    <span>{tip}</span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {hudState?.phase === 'match_over' && hudState.winnerTeam && (
         <PostMatchModal
           winnerTeam={hudState.winnerTeam}
@@ -1237,10 +1406,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             })
             .reduce((s, [, v]) => s + v, 0)}
           rewards={postMatchRewards}
+          storyResult={storyResult}
           battleReview={battleReview}
           profileStore={profileStore}
           onPlayAgain={onPlayAgain}
           onReturnMenu={onReturnMenu}
+          onReturnStoryMap={onReturnStoryMap}
+          onNextStoryStage={
+            storyStage && storyStage.stage < 20 && onStoryNextStage
+              ? () => onStoryNextStage(storyStage.stage + 1)
+              : undefined
+          }
           onOpenBattlePass={onOpenBattlePass}
           onOpenQuests={onOpenQuests}
         />
