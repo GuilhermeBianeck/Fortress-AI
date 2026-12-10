@@ -490,6 +490,9 @@ export class TerrainBitmask {
       case 'sovereign_citadel':
         buildSovereignCitadel(terrain, rng);
         break;
+      case 'north_pole_citadel':
+        buildNorthPoleCitadel(terrain, rng);
+        break;
     }
     terrain.cachedHash = null;
     return terrain;
@@ -933,4 +936,35 @@ function buildSovereignCitadel(t: TerrainBitmask, rng: Mulberry32): void {
 
   // Royal citadel moat
   fillHazardWater(t, 810, TERRAIN_MAT.WATER_HAZARD);
+}
+
+/** Map 14: North Pole Citadel — snowy Christmas toy-forge bastions & frosted central viaduct */
+function buildNorthPoleCitadel(t: TerrainBitmask, rng: Mulberry32): void {
+  const phase = rng.nextFloat(0, Math.PI * 2);
+
+  // Left & Right sturdy snow-crowned Christmas fortress keeps resting on thick stone + bedrock piers
+  fillIsland(t, 270, 440, 205, 210, 52, phase, false);
+  fillRectMat(t, 100, 545, 345, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 100, 842, 345, 899, TERRAIN_MAT.BEDROCK);
+
+  fillIsland(t, 1330, 440, 205, 210, 52, phase + 1.9, false);
+  fillRectMat(t, 1255, 545, 1500, 865, TERRAIN_MAT.STONE);
+  fillRectMat(t, 1255, 842, 1500, 899, TERRAIN_MAT.BEDROCK);
+
+  // Inner snowy workshop ledges (2v2 inner spawns at x=525 / x=1075)
+  fillIsland(t, 525, 515, 152, 180, 48, phase + 0.7, false);
+  fillIsland(t, 1075, 515, 152, 180, 48, phase + 2.4, false);
+
+  // Central frosted holiday viaduct spanning the arctic moat
+  fillIsland(t, 800, 560, 215, 145, 44, phase + 1.2, true);
+
+  // Signature icy snow drifts & warm festive lantern oil patch at center
+  t.paintSurface(525, 520, 62, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1075, 520, 62, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(800, 566, 70, TERRAIN_MAT.OIL_SURFACE);
+  t.paintSurface(340, 448, 48, TERRAIN_MAT.ICE_SURFACE);
+  t.paintSurface(1260, 448, 48, TERRAIN_MAT.ICE_SURFACE);
+
+  // Arctic moat water hazard below
+  fillHazardWater(t, 808, TERRAIN_MAT.WATER_HAZARD);
 }

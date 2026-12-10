@@ -218,6 +218,20 @@ function resolveExplosionTheme(element: ElementType, cosmeticId?: string): Explo
       debrisKind: 'star',
     };
   }
+  if (cosmeticId === 'exp_christmas_starburst') {
+    return {
+      flash: '#ffffff',
+      bloomCore: '#fef08a',
+      bloomOuter: '#dc2626',
+      ember: '#4ade80',
+      debris: '#bae6fd',
+      smoke: '#e0f2fe',
+      ring: '#fde047',
+      ringSecondary: '#38bdf8',
+      style: 'gold',
+      debrisKind: 'star',
+    };
+  }
 
   switch (element) {
     case 'ice':
@@ -543,23 +557,25 @@ export class VfxEngine {
 
     // STAGE 0: Nano Banana hand-painted additive elemental VFX burst
     const burstArtId: VfxBurstArtId =
-      explosionCosmeticId === 'exp_emerald_alchemy'
-        ? 'alchemy_splash'
-        : explosionCosmeticId === 'exp_frost_shatter'
-          ? 'frost_shatter'
-          : explosionCosmeticId === 'exp_cyber_nova'
-            ? 'arcane_void'
-            : explosionCosmeticId === 'exp_supernova_gold' || explosionCosmeticId === 'exp_valkyrie_smite'
-              ? 'royal_crown_burst'
-              : element === 'ice'
-                ? 'frost_shatter'
-                : element === 'lightning'
-                  ? 'lightning_arc'
-                  : element === 'gravity'
-                    ? 'arcane_void'
-                    : element === 'oil'
-                      ? 'alchemy_splash'
-                      : 'fire_nova';
+      explosionCosmeticId === 'exp_christmas_starburst'
+        ? 'christmas_starburst'
+        : explosionCosmeticId === 'exp_emerald_alchemy'
+          ? 'alchemy_splash'
+          : explosionCosmeticId === 'exp_frost_shatter'
+            ? 'frost_shatter'
+            : explosionCosmeticId === 'exp_cyber_nova'
+              ? 'arcane_void'
+              : explosionCosmeticId === 'exp_supernova_gold' || explosionCosmeticId === 'exp_valkyrie_smite'
+                ? 'royal_crown_burst'
+                : element === 'ice'
+                  ? 'frost_shatter'
+                  : element === 'lightning'
+                    ? 'lightning_arc'
+                    : element === 'gravity'
+                      ? 'arcane_void'
+                      : element === 'oil'
+                        ? 'alchemy_splash'
+                        : 'fire_nova';
     this.spawnPaintedBurst(x, y, radius, burstArtId, isUltimate);
     if (isUltimate && burstArtId !== 'royal_crown_burst') {
       this.spawnPaintedBurst(x, y, radius * 1.1, 'royal_crown_burst', true);
@@ -864,6 +880,19 @@ export class VfxEngine {
       p.windFactor = 1.3;
       p.alpha = 0.95;
       p.color = this.rand() > 0.45 ? '#f43f5e' : '#fb923c';
+      p.secondaryColor = '#fef08a';
+      p.additive = true;
+    } else if (trailCosmeticId === 'trail_christmas_sleigh') {
+      p.kind = this.rand() > 0.35 ? 'star' : 'shard';
+      p.size = this.randRange(4.8, 8.8);
+      p.endSize = 1.0;
+      p.maxAge = this.randRange(0.38, 0.62);
+      p.gravity = 10;
+      p.drag = 1.5;
+      p.windFactor = 1.8;
+      p.alpha = 0.95;
+      const roll = this.rand();
+      p.color = roll < 0.34 ? '#fde047' : roll < 0.64 ? '#ffffff' : roll < 0.84 ? '#ef4444' : '#34d399';
       p.secondaryColor = '#fef08a';
       p.additive = true;
     } else {

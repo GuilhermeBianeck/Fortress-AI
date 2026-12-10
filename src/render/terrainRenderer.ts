@@ -127,6 +127,14 @@ const BIOME_GRADES: Record<MapId, BiomeGrade> = {
     stoneTint: [192, 180, 152],
     stoneMix: 0.28,
   },
+  north_pole_citadel: {
+    earthTint: [110, 146, 184],
+    earthMix: 0.4,
+    grassTint: [232, 248, 255],
+    grassMix: 0.78,
+    stoneTint: [176, 210, 238],
+    stoneMix: 0.34,
+  },
 };
 
 function lerpChannel(a: number, b: number, t: number): number {

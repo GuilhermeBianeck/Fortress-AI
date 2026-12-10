@@ -4,10 +4,12 @@ import { royalMenu } from './royalMenu';
 import winterCourtyardUrl from '../assets/art/courtyard-winter.webp';
 import wizardCourtyardUrl from '../assets/art/courtyard-wizard.webp';
 import emberCourtyardUrl from '../assets/art/courtyard-ember.webp';
+import christmasCourtyardUrl from '../assets/art/courtyard-christmas.webp';
 import sunlitMobileUrl from '../assets/art/courtyard-mobile-sunlit.webp';
 import winterMobileUrl from '../assets/art/courtyard-mobile-winter.webp';
 import wizardMobileUrl from '../assets/art/courtyard-mobile-wizard.webp';
 import emberMobileUrl from '../assets/art/courtyard-mobile-ember.webp';
+import christmasMobileUrl from '../assets/art/courtyard-mobile-christmas.webp';
 
 export interface CourtyardThemeMeta {
   id: string;
@@ -19,6 +21,7 @@ export interface CourtyardThemeMeta {
   particlePrimary: string;
   particleSecondary: string;
   rayTint: string;
+  isFestiveSnow?: boolean;
 }
 
 export const COURTYARD_THEMES: Record<string, CourtyardThemeMeta> = {
@@ -65,6 +68,18 @@ export const COURTYARD_THEMES: Record<string, CourtyardThemeMeta> = {
     particlePrimary: '#ffb347',
     particleSecondary: '#ff4d2e',
     rayTint: 'rgba(255, 136, 56, 0.16)',
+  },
+  scene_christmas_wonderland: {
+    id: 'scene_christmas_wonderland',
+    name: 'Christmas Royal Citadel',
+    imageUrl: christmasCourtyardUrl,
+    mobileImageUrl: christmasMobileUrl,
+    vignetteTint: 'rgba(9, 20, 44, 0.26)',
+    accentGlow: '#ef4444',
+    particlePrimary: '#ffffff',
+    particleSecondary: '#fde047',
+    rayTint: 'rgba(110, 248, 202, 0.18)',
+    isFestiveSnow: true,
   },
 };
 

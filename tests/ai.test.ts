@@ -189,6 +189,7 @@ describe('Phase 2 — Fair Ballistic AI Accuracy, Tactics, Archetypes & 60-Match
       'whispering_mire',
       'shadow_spire',
       'sovereign_citadel',
+      'north_pole_citadel',
     ];
     const weapons: WeaponId[] = [
       'mortar',

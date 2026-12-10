@@ -2938,3 +2938,128 @@ body,
     width: min(330px, 94%);
   }
 }
+
+/* ============================================================================
+   SEASON 3: CHRISTMAS SOVEREIGN — LIVE HOLIDAY ATMOSPHERE & FESTIVE ACCENTS
+   ============================================================================ */
+
+.royal-christmas-season-pill {
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid #facc15;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(168, 24, 34, 0.94) 0%, rgba(92, 12, 22, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 198, 0.55),
+    0 0 18px rgba(239, 68, 68, 0.42),
+    0 4px 12px rgba(4, 10, 24, 0.55);
+  color: #fff7d1;
+  font-family: var(--font-royal, 'Cinzel', Georgia, serif);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms ease, filter 150ms ease;
+}
+
+.royal-christmas-season-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.royal-tier-pill.is-christmas-pill {
+  border-color: #fde047;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 212, 0.55),
+    0 0 16px rgba(220, 38, 38, 0.35),
+    0 4px 12px rgba(3, 10, 24, 0.58);
+}
+
+.royal-tier-pill.is-christmas-pill .royal-tier-crest {
+  background: linear-gradient(145deg, #ef4444 0%, #991b1b 100%);
+  border-color: #fde047;
+}
+
+.royal-console-frame.is-christmas-console {
+  border-color: #f6cf65;
+  box-shadow:
+    0 0 0 1px rgba(255, 244, 214, 0.35),
+    0 0 28px rgba(185, 28, 28, 0.28),
+    0 0 42px rgba(16, 185, 129, 0.16),
+    0 16px 40px rgba(3, 10, 26, 0.72);
+}
+
+.royal-console-frame.is-christmas-console::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 10%;
+  right: 10%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.85) 20%,
+    rgba(254, 240, 138, 0.92) 50%,
+    rgba(255, 255, 255, 0.85) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 12px rgba(255, 250, 220, 0.75);
+  pointer-events: none;
+}
+
+.royal-menu-root.is-christmas-theme .royal-portrait-vs-crest {
+  border-color: #fde047;
+  background: radial-gradient(circle at 32% 30%, #ef4444 0%, #991b1b 62%, #450a0a 100%);
+  box-shadow:
+    0 0 18px rgba(250, 204, 21, 0.65),
+    0 4px 12px rgba(4, 10, 24, 0.7);
+}
+
+.royal-menu-root.is-christmas-theme .royal-king-ground-glow.is-ember {
+  background: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.55) 0%, rgba(250, 204, 21, 0.22) 55%, transparent 74%);
+}
+
+.royal-menu-root.is-christmas-theme .royal-king-ground-glow.is-ivory {
+  background: radial-gradient(ellipse at center, rgba(125, 211, 252, 0.55) 0%, rgba(110, 231, 183, 0.22) 55%, transparent 74%);
+}
+
+/* Compact 375px iPhone SE topbar fit with Holiday Snowflake toggle active */
+@media (max-width: 400px) {
+  .royal-menu-topbar {
+    gap: 3px;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  .royal-tier-pill {
+    min-height: 31px;
+    padding: 2px 4px 2px 3px;
+    gap: 3px;
+  }
+  .royal-tier-crest {
+    width: 18px;
+    height: 18px;
+  }
+  .royal-tier-xp-track {
+    min-width: 36px;
+  }
+  .royal-currency-pill {
+    min-height: 31px;
+    padding: 2px 3px 2px 5px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .royal-plus-orb {
+    width: 15px;
+    height: 15px;
+  }
+  .royal-sq-icon-btn {
+    min-width: 28px;
+    height: 31px;
+    padding: 0 3px;
+  }
+}

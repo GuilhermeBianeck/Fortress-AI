@@ -378,8 +378,10 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     const profile = createProfileStore(storage, new TypedEventBus());
 
     expect(profile.battlePass.getTiers()).toHaveLength(20);
-    expect(profile.battlePass.getSeasonName()).toBe('Season 2: Age of Chivalry & Siege');
+    expect(profile.battlePass.getSeasonId()).toBe('s3_christmas_sovereign');
+    expect(profile.battlePass.getSeasonName()).toBe('Season 3: Christmas Sovereign');
     expect(profile.battlePass.getCurrentTier()).toBe(0);
+    expect(profile.ownsCosmetic('scene_christmas_wonderland')).toBe(true);
 
     // Cannot claim Tier 1 before reaching 100 XP
     const earlyClaim = profile.claimBattlePassReward(1, 'free');
@@ -443,11 +445,11 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(dupUnlock.error).toBe('ALREADY_UNLOCKED');
     expect(profile.getBalance('gems')).toBe(50);
 
-    // Claim Premium Tier 1 (cosmetic: trail_plasma_arc) & Premium Tier 2 (75 Gems)
+    // Claim Premium Tier 1 (cosmetic: banner_yuletide_king) & Premium Tier 2 (75 Gems)
     const claimPrem1 = profile.claimBattlePassReward(1, 'premium');
     expect(claimPrem1.success).toBe(true);
-    expect(claimPrem1.unlockedItemId).toBe('trail_plasma_arc');
-    expect(profile.ownsCosmetic('trail_plasma_arc')).toBe(true);
+    expect(claimPrem1.unlockedItemId).toBe('banner_yuletide_king');
+    expect(profile.ownsCosmetic('banner_yuletide_king')).toBe(true);
 
     const claimPrem2 = profile.claimBattlePassReward(2, 'premium');
     expect(claimPrem2.success).toBe(true);
@@ -469,17 +471,17 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     const storage = createMemoryStorage();
     const profile = createProfileStore(storage, new TypedEventBus());
 
-    // Reach Tier 8 (1680 XP) and buy two Battle Pass cosmetics from the Store beforehand:
-    // - trail_plasma_arc (Tier 1 Premium, 600 Gold -> 300 Gold duplicate refund)
-    // - trail_valkyrie_feathers (Tier 8 Premium, 260 Gems -> 130 Gems duplicate refund)
+    // Reach Tier 8 (1680 XP) and buy two Season 3 Christmas cosmetics from the Store beforehand:
+    // - banner_yuletide_king (Tier 1 Premium, 850 Gold -> 425 Gold duplicate refund)
+    // - trail_christmas_sleigh (Tier 8 Premium, 260 Gems -> 130 Gems duplicate refund)
     profile.addBattlePassXp(1700);
     expect(profile.battlePass.getCurrentTier()).toBe(8);
 
     const session = await profile.startGemCheckout('gems_chest', 'bp_dup_topup');
     await profile.completeGemCheckout(session.sessionId, 'confirm');
 
-    expect(profile.purchaseItem('trail_plasma_arc').success).toBe(true);
-    expect(profile.purchaseItem('trail_valkyrie_feathers').success).toBe(true);
+    expect(profile.purchaseItem('banner_yuletide_king').success).toBe(true);
+    expect(profile.purchaseItem('trail_christmas_sleigh').success).toBe(true);
 
     // Unlock Premium -> all 8 reached Premium tiers unlock for manual claim
     const unlockRes = profile.unlockPremiumBattlePass();
@@ -487,12 +489,12 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(unlockRes.unlockedRetroactiveCount).toBe(8);
     expect(profile.getSnapshot().claimableBattlePassCount).toBe(16); // 8 free + 8 premium
 
-    // Manually claim Tier 1 Premium (already owned Gold cosmetic -> +300 Gold refund)
+    // Manually claim Tier 1 Premium (already owned Gold cosmetic -> +425 Gold refund)
     const goldBefore = profile.getBalance('gold');
     const dupGoldClaim = profile.claimBattlePassReward(1, 'premium');
     expect(dupGoldClaim.success).toBe(true);
-    expect(dupGoldClaim.duplicateCompensation).toEqual({ currency: 'gold', amount: 300 });
-    expect(profile.getBalance('gold')).toBe(goldBefore + 300);
+    expect(dupGoldClaim.duplicateCompensation).toEqual({ currency: 'gold', amount: 425 });
+    expect(profile.getBalance('gold')).toBe(goldBefore + 425);
 
     // Manually claim Tier 8 Premium (already owned Gem cosmetic -> +130 Gems refund)
     const gemsBefore = profile.getBalance('gems');
@@ -501,16 +503,16 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(dupGemClaim.duplicateCompensation).toEqual({ currency: 'gems', amount: 130 });
     expect(profile.getBalance('gems')).toBe(gemsBefore + 130);
 
-    // Manually claim Tier 4 Premium (unowned emote_bullseye -> unlocks cosmetic without refund)
+    // Manually claim Tier 4 Premium (unowned emote_freeze -> unlocks cosmetic without refund)
     const normalClaim = profile.claimBattlePassReward(4, 'premium');
     expect(normalClaim.success).toBe(true);
     expect(normalClaim.duplicateCompensation).toBeUndefined();
-    expect(profile.ownsCosmetic('emote_bullseye')).toBe(true);
+    expect(profile.ownsCosmetic('emote_freeze')).toBe(true);
 
     // If local profile storage is cleared, reloading ProfileStore reconciles claimed BP cosmetics
     storage.removeItem?.('fortress_ai:profile:v1');
     const reconciledProfile = createProfileStore(storage, new TypedEventBus());
-    expect(reconciledProfile.ownsCosmetic('emote_bullseye')).toBe(true);
+    expect(reconciledProfile.ownsCosmetic('emote_freeze')).toBe(true);
 
     // If local battlepass storage is cleared, reloading reconciles paid Premium Pass from ledger
     storage.removeItem?.('fortress_ai:battlepass:v1');
@@ -527,7 +529,7 @@ describe('QuestService — TypedEventBus Auto-Tracking (All 6 Metrics) & Claimin
     const battlePass = new BattlePassService({ ledger, storage });
     const quests = new QuestService({ ledger, battlePass, eventBus: bus, storage });
 
-    expect(quests.getDefinitions()).toHaveLength(7);
+    expect(quests.getDefinitions()).toHaveLength(9);
 
     const completedEvents: Array<{ questId: string; rewardGold: number; rewardXp: number }> = [];
     bus.on('QUEST_COMPLETED', (evt) => completedEvents.push(evt));
@@ -886,6 +888,6 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
     });
     expect(profile.ownsCosmetic('skin_recruit')).toBe(true);
     expect(profile.battlePass.getCurrentTier()).toBe(0);
-    expect(profile.quests.getDefinitions()).toHaveLength(7);
+    expect(profile.quests.getDefinitions()).toHaveLength(9);
   });
 });

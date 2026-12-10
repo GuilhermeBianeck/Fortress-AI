@@ -323,6 +323,35 @@
         "stoneDark": "#7d725e",
         "bedrock": "#3d362c"
       }
+    },
+    {
+      "id": "north_pole_citadel",
+      "name": "North Pole Citadel",
+      "theme": "citadel",
+      "description": "Snow-crowned Christmas toy-forge ramparts beneath emerald aurora skies with frosted ice viaducts and warm holiday braziers.",
+      "ambientKind": "snow",
+      "hazardType": "water",
+      "windBias": 1.0,
+      "spawnPoints": {
+        "alpha": [
+          { "x": 270, "y": 420 },
+          { "x": 525, "y": 490 }
+        ],
+        "bravo": [
+          { "x": 1075, "y": 490 },
+          { "x": 1330, "y": 420 }
+        ],
+        "boss": { "x": 1330, "y": 415 }
+      },
+      "palette": {
+        "skyTop": "#0b1a3d",
+        "skyBottom": "#2d6d7e",
+        "soilTop": "#e6f4ff",
+        "soilDeep": "#6489ab",
+        "stoneLight": "#b8d5eb",
+        "stoneDark": "#597594",
+        "bedrock": "#27374d"
+      }
     }
   ]
 }

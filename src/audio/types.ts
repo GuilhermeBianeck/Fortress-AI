@@ -122,6 +122,8 @@ export function mapIdToBgmTheme(mapId: MapId): BgmTheme {
       return 'canyon';
     case 'sovereign_citadel':
       return 'fortress';
+    case 'north_pole_citadel':
+      return 'citadel';
   }
 }
 

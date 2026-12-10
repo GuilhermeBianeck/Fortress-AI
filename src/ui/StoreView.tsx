@@ -19,7 +19,7 @@ import { getAudioEngine } from '@audio/index';
 import type { CheckoutResult, CheckoutSession, ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
-import { PAGE_BACKDROPS, resolveGemBundleArt } from '@sprites/aaaArt';
+import { COSMETIC_SHOWCASE_ART, PAGE_BACKDROPS, resolveGemBundleArt } from '@sprites/aaaArt';
 import type {
   CosmeticCategory,
   CosmeticLoadout,
@@ -35,6 +35,7 @@ import { RoyalTreasureChestGraphic } from './RoyalOrnament';
 export interface StoreViewProps {
   profileStore: ProfileStore;
   assets: LoadedAssets | null;
+  christmasThemeEnabled?: boolean;
   onBack: () => void;
 }
 
@@ -176,7 +177,12 @@ function mergePreviewCosmetic(
   return merged;
 }
 
-export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBack }) => {
+export const StoreView: React.FC<StoreViewProps> = ({
+  profileStore,
+  assets,
+  christmasThemeEnabled = true,
+  onBack,
+}) => {
   const snapshot = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
   const platform = getPlatformClient();
   const pSnap = useSyncExternalStore(platform.subscribe, platform.getSnapshot);
@@ -400,7 +406,9 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
   const storeBackdropUrl =
     activeTab === 'courtyard_theme' || selectedItem?.category === 'courtyard_theme'
       ? activeCourtyard.imageUrl
-      : PAGE_BACKDROPS.store;
+      : christmasThemeEnabled
+        ? PAGE_BACKDROPS.christmasTreasury
+        : PAGE_BACKDROPS.store;
 
   return (
     <div data-testid="store-view" className="royal-screen">
@@ -647,7 +655,7 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                 const isEquipped = profileStore.isEquipped(item.id);
                 const isSelected = selectedItem?.id === item.id;
                 const canAfford = profileStore.store.canAfford(item.id);
-                const imgUrl = resolveAssetUrl(item.assetId, assets);
+                const imgUrl = COSMETIC_SHOWCASE_ART[item.id] ?? resolveAssetUrl(item.assetId, assets);
 
                 return (
                   <div
@@ -839,9 +847,9 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
                     </h2>
                   </div>
 
-                  {resolveAssetUrl(selectedItem.assetId, assets) && (
+                  {(COSMETIC_SHOWCASE_ART[selectedItem.id] ?? resolveAssetUrl(selectedItem.assetId, assets)) && (
                     <img
-                      src={resolveAssetUrl(selectedItem.assetId, assets)!}
+                      src={(COSMETIC_SHOWCASE_ART[selectedItem.id] ?? resolveAssetUrl(selectedItem.assetId, assets))!}
                       alt={selectedItem.name}
                       className="h-12 w-12 shrink-0 rounded-lg border border-[#e0ae46]/65 bg-[#0a1b36] p-1 object-contain"
                     />

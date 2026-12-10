@@ -69,6 +69,26 @@
       "target": 5,
       "rewardGold": 700,
       "rewardXp": 520
+    },
+    {
+      "id": "daily_christmas_frost",
+      "cadence": "daily",
+      "title": "Yuletide Starlight Volley",
+      "description": "Christmas Season 3 Decree: Land 3 high-angle holiday star arcs (65°+) on enemy units.",
+      "metric": "high_angle_shots",
+      "target": 3,
+      "rewardGold": 300,
+      "rewardXp": 240
+    },
+    {
+      "id": "weekly_christmas_champion",
+      "cadence": "weekly",
+      "title": "North Pole Sovereign",
+      "description": "Christmas Season 3 Decree: Deal 4,000 total festive siege damage to claim Santa's Royal Bounty.",
+      "metric": "damage_dealt",
+      "target": 4000,
+      "rewardGold": 900,
+      "rewardXp": 680
     }
   ]
 }

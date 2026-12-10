@@ -9,13 +9,14 @@ import {
   Gift,
   Lock,
   ShieldCheck,
+  Snowflake,
   Sparkles,
   X,
 } from 'lucide-react';
 import { getAudioEngine } from '@audio/index';
 import type { BattlePassRewardItem, BattlePassTrack, ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
-import { HERO_BANNER_ART, PAGE_BACKDROPS } from '@sprites/aaaArt';
+import { COSMETIC_SHOWCASE_ART, HERO_BANNER_ART, PAGE_BACKDROPS } from '@sprites/aaaArt';
 import type { RarityTier } from '@shared/types';
 import { RoyalXpShieldCrest } from './RoyalOrnament';
 
@@ -45,11 +46,15 @@ function resolveAssetUrl(assetId: string, assets: LoadedAssets | null): string |
   return entry ? `/${entry.path}` : null;
 }
 
-function playUiSoundSafe(kind: 'click' | 'purchase' | 'quest_claim'): void {
+function playUiSoundSafe(kind: 'click' | 'purchase' | 'quest_claim' | 'christmas'): void {
   try {
     const audio = getAudioEngine();
     void audio.unlock();
-    audio.soundBank.playUiSound(kind);
+    if (kind === 'christmas') {
+      audio.soundBank.playChristmasJingle();
+    } else {
+      audio.soundBank.playUiSound(kind);
+    }
   } catch {
     // Safe fallback
   }
@@ -101,7 +106,7 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
   const handleClaim = (tier: number, track: BattlePassTrack): void => {
     const res = profileStore.claimBattlePassReward(tier, track);
     if (res.success) {
-      playUiSoundSafe('quest_claim');
+      playUiSoundSafe(bp.seasonId.includes('christmas') ? 'christmas' : 'quest_claim');
       setFeedback({
         kind: 'success',
         text: res.message ?? `Claimed Tier ${tier} (${track}) reward!`,
@@ -189,6 +194,16 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
       );
     }
     const storeItem = reward.itemId ? profileStore.store.getItem(reward.itemId) : undefined;
+    const showcaseUrl = reward.itemId ? COSMETIC_SHOWCASE_ART[reward.itemId] : undefined;
+    if (showcaseUrl) {
+      return (
+        <img
+          src={showcaseUrl}
+          alt={reward.label}
+          className="h-10 w-10 rounded-md object-cover"
+        />
+      );
+    }
     const itemUrl = storeItem ? resolveAssetUrl(storeItem.assetId, assets) : null;
     if (itemUrl) {
       return <img src={itemUrl} alt={reward.label} className="h-10 w-10 object-contain" />;
@@ -203,10 +218,17 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
 
   const progressPct = Math.round(bp.progressToNextTier * 100);
   const isMaxTier = bp.currentTier >= bp.maxTier;
+  const isChristmasSeason = bp.seasonId.includes('christmas');
+  const seasonBannerSrc = isChristmasSeason
+    ? HERO_BANNER_ART.seasonChristmas
+    : HERO_BANNER_ART.season2;
+  const seasonBackdropSrc = isChristmasSeason
+    ? PAGE_BACKDROPS.christmasTreasury
+    : PAGE_BACKDROPS.battlepass;
 
   return (
     <div data-testid="battlepass-view" className="royal-screen">
-      <img src={PAGE_BACKDROPS.battlepass} alt="" aria-hidden="true" className="royal-screen-backdrop" />
+      <img src={seasonBackdropSrc} alt="" aria-hidden="true" className="royal-screen-backdrop" />
       <div className="royal-screen-vignette" />
 
       <header className="royal-header">
@@ -262,11 +284,15 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
         </div>
       </header>
 
-      {/* AAA Painted Season 2 Key-Art Hero Showcase & Progress Strip */}
+      {/* AAA Painted Christmas Season 3 Key-Art Hero Showcase & Progress Strip */}
       <section className="relative z-10 shrink-0 px-4 pt-3 lg:px-6">
-        <div className="royal-hero-banner flex min-h-[156px] flex-col justify-between gap-3 px-4 py-3.5 sm:min-h-[176px] sm:px-5 sm:py-4">
+        <div
+          className={`royal-hero-banner flex min-h-[156px] flex-col justify-between gap-3 px-4 py-3.5 sm:min-h-[184px] sm:px-5 sm:py-4 ${
+            isChristmasSeason ? '!border-[#fde047] shadow-[0_0_28px_rgba(220,38,38,0.34)]' : ''
+          }`}
+        >
           <img
-            src={HERO_BANNER_ART.season2}
+            src={seasonBannerSrc}
             alt={bp.seasonName}
             aria-hidden="true"
             className="royal-hero-banner-img object-[center_26%] opacity-95"
@@ -275,14 +301,26 @@ export const BattlePassView: React.FC<BattlePassViewProps> = ({
 
           {/* Top Floating Season Emblem */}
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#ffe28a]/75 bg-[#081730]/80 px-3 py-1 backdrop-blur-xs">
-              <Crown className="h-3.5 w-3.5 text-[#ffd966]" />
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 backdrop-blur-xs ${
+                isChristmasSeason
+                  ? 'border-[#fde047]/85 bg-gradient-to-r from-[#88131d]/90 to-[#14532d]/88'
+                  : 'border-[#ffe28a]/75 bg-[#081730]/80'
+              }`}
+            >
+              {isChristmasSeason ? (
+                <Snowflake className="h-3.5 w-3.5 text-[#fef08a]" />
+              ) : (
+                <Crown className="h-3.5 w-3.5 text-[#ffd966]" />
+              )}
               <span className="font-royal text-[11px] font-black uppercase tracking-wider text-[#fff2c2]">
                 {bp.seasonName}
               </span>
             </div>
-            <span className="hidden rounded-full border border-[#7ce3ff]/65 bg-[#072042]/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#b6f0ff] backdrop-blur-xs sm:inline-flex">
-              Merlin Starweaver (Tier 10) • Freya Suncrest (Tier 20)
+            <span className="hidden rounded-full border border-[#fde047]/70 bg-[#072042]/84 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#fef08a] backdrop-blur-xs sm:inline-flex">
+              {isChristmasSeason
+                ? 'Star of Winter (Tier 10) • Golden Reindeer (Tier 15) • Saint Nicholas Sovereign (Tier 20)'
+                : 'Merlin Starweaver (Tier 10) • Freya Suncrest (Tier 20)'}
             </span>
           </div>
 

@@ -152,9 +152,9 @@ describe('Asset Manifest & Pixel Integrity QA', () => {
       expect(entriesById.has(ws), `Missing ${ws}`).toBe(true);
     }
 
-    // 13 Maps in config; 5 core manifest map backdrops + 8 biome-graded Quick Battle / Story realms + 4 shared textures
+    // 14 Maps in config; 5 core manifest map backdrops + 9 biome-graded Quick Battle / Story / Holiday realms + 4 shared textures
     const maps = (mapsJson as { maps: MapConfig[] }).maps;
-    expect(maps).toHaveLength(13);
+    expect(maps).toHaveLength(14);
     const coreManifestMapIds = new Set([
       'floating_islands',
       'twin_towers',

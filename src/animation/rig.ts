@@ -3,6 +3,7 @@
 
 import type { HeroSkinTheme, StatusEffectType, UnitState, Vec2, WeaponAnimFamily } from '@shared/types';
 import { getWeaponConfig } from '@core/configLoader';
+import { getChristmasKingImage } from '@sprites/aaaArt';
 import { livingKings, type LivingKingPart, type LivingKingSide } from '@sprites/livingKings';
 import { SpringChain, SpringScalar } from './springPhysics';
 
@@ -29,6 +30,7 @@ const PREMIUM_WEAPON_SKINS = new Set([
   'wskin_arcane_amethyst',
   'wskin_dragonbone',
   'wskin_imperial_crown',
+  'wskin_candy_cane_royal',
 ]);
 
 const WEAPON_SKIN_GLOW_COLOR: Record<string, string> = {
@@ -40,6 +42,7 @@ const WEAPON_SKIN_GLOW_COLOR: Record<string, string> = {
   wskin_arcane_amethyst: '#c084fc',
   wskin_dragonbone: '#fb923c',
   wskin_imperial_crown: '#fef08a',
+  wskin_candy_cane_royal: '#ef4444',
 };
 
 const LIVING_KING_SKINS = new Set<CharacterSkinTheme>([
@@ -47,6 +50,7 @@ const LIVING_KING_SKINS = new Set<CharacterSkinTheme>([
   'frost_knight',
   'volcanic_raider',
   'cyber_vanguard',
+  'santa_sovereign',
 ]);
 
 export function resolveSkinTheme(characterSkinId?: string): CharacterSkinTheme {
@@ -100,6 +104,10 @@ export function resolveSkinTheme(characterSkinId?: string): CharacterSkinTheme {
     case 'skin_sovereign_queen':
     case 'sovereign_queen':
       return 'sovereign_queen';
+    case 'hero_santa_sovereign':
+    case 'skin_santa_sovereign':
+    case 'santa_sovereign':
+      return 'santa_sovereign';
     case 'skin_recruit':
     case 'recruit':
     default:
@@ -656,10 +664,25 @@ export function drawCharacterRig(
     );
   }
 
-  // Use the hand-painted articulated Living King rig for classic King regalia;
-  // use the bespoke 13-part Medieval Hero Skeletal Rig for all 10 new Medieval Heroes!
+  // Use the hand-painted Santa Sovereign King cutout when Season 3 Mythic Santa skin is equipped!
+  const santaSprite = skin === 'santa_sovereign' ? getChristmasKingImage('left') : null;
   const kingVariant = resolveLivingKingVariant(skin, unit.team);
-  if (LIVING_KING_SKINS.has(skin) && livingKings.get(kingVariant.side, 'body')) {
+  if (santaSprite) {
+    drawSantaSovereignRig(
+      ctx,
+      unit,
+      rigState,
+      assets,
+      santaSprite,
+      timeSec,
+      clampedCharge,
+      breathY,
+      walkBounce,
+      weaponAssetKey,
+      usePremiumWeaponSkin,
+      weaponSkinId,
+    );
+  } else if (LIVING_KING_SKINS.has(skin) && livingKings.get(kingVariant.side, 'body')) {
     drawLivingKingRig(
       ctx,
       unit,
@@ -1269,10 +1292,79 @@ function drawCompanionMascot(
   timeSec: number,
   chargeRatio: number,
 ): void {
+  const fade = Math.max(0.28, 1 - chargeRatio * 0.68);
+  if (companionId === 'pet_reindeer_stag') {
+    const bob = Math.sin(timeSec * 3.8) * 5.0;
+    const px = -26 + Math.cos(timeSec * 2.2) * 2.4;
+    const py = -50 - bob;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(px, py);
+    ctx.rotate(Math.sin(timeSec * 4.5) * 0.08);
+    // Sparkling golden holiday aura behind reindeer
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 15);
+    aura.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+    aura.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Golden branching antlers
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3, -7);
+    ctx.lineTo(-7, -14);
+    ctx.moveTo(-5, -11);
+    ctx.lineTo(-9, -11);
+    ctx.moveTo(3, -7);
+    ctx.lineTo(7, -14);
+    ctx.moveTo(5, -11);
+    ctx.lineTo(9, -11);
+    ctx.stroke();
+    // Warm reindeer body + crimson holiday scarf
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#291509';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(-1, 3, 8.5, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Crimson festive scarf ribbon fluttering
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(-8, -1, 13, 3.5, 1.5);
+    ctx.fill();
+    // Reindeer head + bright glowing ruby nose
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.ellipse(2, -4, 6.2, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Eye
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(4, -5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    // Glowing red sleigh-leader nose!
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(8.2, -3.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fecaca';
+    ctx.beginPath();
+    ctx.arc(7.6, -4.1, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   const sprite = assets[companionId];
   if (!sprite) return;
   const isGroundPet = companionId === 'pet_siege_hound';
-  const fade = Math.max(0.28, 1 - chargeRatio * 0.68);
   const bob = isGroundPet
     ? Math.abs(Math.sin(timeSec * 4.8)) * 3.5
     : Math.sin(timeSec * 3.4) * 5.2;
@@ -1286,6 +1378,80 @@ function drawCompanionMascot(
     ctx.rotate(Math.sin(timeSec * 5.2) * 0.08);
   }
   ctx.drawImage(sprite, -13, -13, 26, 26);
+  ctx.restore();
+}
+
+/** Season 3 Mythic Santa Sovereign King — Nano Banana hand-painted character + articulated weapon! */
+function drawSantaSovereignRig(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitState,
+  rigState: CharacterRigState,
+  assets: AssetImageMap,
+  santaSprite: HTMLImageElement,
+  timeSec: number,
+  chargeRatio: number,
+  breathY: number,
+  walkBounce: number,
+  weaponAssetKey: string,
+  usePremiumWeaponSkin: boolean,
+  weaponSkinId?: string,
+): void {
+  const aspect = santaSprite.naturalWidth / Math.max(1, santaSprite.naturalHeight);
+  const drawH = 66;
+  const drawW = drawH * aspect;
+  const lean = rigState.torsoLeanSpring.value * 0.45 + Math.sin(rigState.walkCycleRad) * rigState.walkBlend * 0.05;
+
+  ctx.save();
+  ctx.translate(0, -walkBounce + breathY * 0.55);
+  ctx.rotate(lean);
+
+  // Subtle festive golden-red aura beneath boots
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(0, -24, 4, 0, -24, 34);
+  halo.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+  halo.addColorStop(0.6, 'rgba(239, 68, 68, 0.14)');
+  halo.addColorStop(1, 'rgba(239, 68, 68, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, -24, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.drawImage(santaSprite, -drawW * 0.5, -drawH + 2, drawW, drawH);
+
+  // Articulated aimed weapon held at royal crimson glove height
+  const weaponSprite = assets[weaponAssetKey] ?? assets[`weapon_${unit.weaponId}`];
+  if (weaponSprite) {
+    const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
+    const recoil = rigState.recoilSpring.value * 0.55;
+    ctx.save();
+    ctx.translate(8, -28);
+    ctx.rotate(aimRad);
+    ctx.translate(-recoil - chargeRatio * 2.5, 0);
+    if (usePremiumWeaponSkin && weaponSkinId && WEAPON_SKIN_GLOW_COLOR[weaponSkinId]) {
+      ctx.shadowColor = WEAPON_SKIN_GLOW_COLOR[weaponSkinId]!;
+      ctx.shadowBlur = 10;
+    }
+    ctx.drawImage(weaponSprite, -8, -12, 34, 24);
+    ctx.restore();
+  }
+
+  // Orbiting holiday snow-star twinkles around Santa Sovereign
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const a = timeSec * 2.2 + i * 2.1;
+    const sx = Math.cos(a) * 20;
+    const sy = -36 + Math.sin(a * 1.4) * 16;
+    ctx.fillStyle = i === 0 ? '#fef08a' : i === 1 ? '#ffffff' : '#4ade80';
+    ctx.globalAlpha = 0.5 + Math.sin(timeSec * 5 + i) * 0.35;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
   ctx.restore();
 }
 

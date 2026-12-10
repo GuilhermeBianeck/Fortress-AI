@@ -20,7 +20,7 @@ import { getAudioEngine } from '@audio/index';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
-import { PAGE_BACKDROPS } from '@sprites/aaaArt';
+import { COSMETIC_SHOWCASE_ART, PAGE_BACKDROPS } from '@sprites/aaaArt';
 import type { CosmeticCategory, RarityTier, StoreItem, WeaponId } from '@shared/types';
 import { RigPreviewCanvas } from './RigPreviewCanvas';
 
@@ -400,7 +400,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                 {slotItems.owned.map((item) => {
                   const rarity = RARITY_STYLES[item.rarity];
                   const isEquipped = profileStore.isEquipped(item.id);
-                  const imgUrl = resolveAssetUrl(item.assetId, assets);
+                  const imgUrl = COSMETIC_SHOWCASE_ART[item.id] ?? resolveAssetUrl(item.assetId, assets);
 
                   return (
                     <div
@@ -502,7 +502,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                   {slotItems.locked.map((item) => {
                     const rarity = RARITY_STYLES[item.rarity];
-                    const imgUrl = resolveAssetUrl(item.assetId, assets);
+                    const imgUrl = COSMETIC_SHOWCASE_ART[item.id] ?? resolveAssetUrl(item.assetId, assets);
                     return (
                       <div
                         key={item.id}

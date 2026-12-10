@@ -677,6 +677,7 @@ describe('BgmSequencer — Adaptive Themes, Intensity Acceleration & Wind Ambien
       'whispering_mire',
       'shadow_spire',
       'sovereign_citadel',
+      'north_pole_citadel',
     ];
     expect(mapIds.map(mapIdToBgmTheme)).toEqual([
       'sky',
@@ -692,6 +693,7 @@ describe('BgmSequencer — Adaptive Themes, Intensity Acceleration & Wind Ambien
       'cavern',
       'canyon',
       'fortress',
+      'citadel',
     ]);
 
     // Start sky theme and verify normal tempo matches config/audio.json

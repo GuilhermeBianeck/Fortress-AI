@@ -192,6 +192,20 @@
       "archetypeTag": "Sovereign"
     },
     {
+      "id": "hero_santa_sovereign",
+      "name": "Saint Nicholas Sovereign",
+      "description": "Season 3 Mythic Holiday Monarch in royal crimson ermine coat, holly-crowned Santa hood, and gilded winter regalia. Purely cosmetic.",
+      "category": "character_skin",
+      "rarity": "mythic",
+      "currency": "gems",
+      "price": 950,
+      "assetId": "char_frost_knight_hat",
+      "featured": true,
+      "previewColor": "#dc2626",
+      "skinTheme": "santa_sovereign",
+      "archetypeTag": "Santa King"
+    },
+    {
       "id": "wskin_standard",
       "name": "Forged Iron Standard",
       "description": "Authentic oak timber and brushed ironwork across every medieval arm.",
@@ -292,6 +306,18 @@
       "previewColor": "#fde047"
     },
     {
+      "id": "wskin_candy_cane_royal",
+      "name": "Candy-Cane & Gold Arsenal",
+      "description": "Season 3 festive peppermint crimson enamel inlaid with hammered Christmas gold filigree.",
+      "category": "weapon_skin",
+      "rarity": "epic",
+      "currency": "gold",
+      "price": 1400,
+      "assetId": "wskin_gilded_royal",
+      "featured": true,
+      "previewColor": "#ef4444"
+    },
+    {
       "id": "trail_standard",
       "name": "Classic Powder Smoke",
       "description": "Clean medieval gunpowder and fletching breeze trail.",
@@ -381,6 +407,18 @@
       "previewColor": "#f43f5e"
     },
     {
+      "id": "trail_christmas_sleigh",
+      "name": "Sleigh-Bell Snow & Stardust",
+      "description": "Season 3 glittering snowflakes, golden starlight, and festive holiday sparks trailing every shot.",
+      "category": "trail",
+      "rarity": "epic",
+      "currency": "gems",
+      "price": 260,
+      "assetId": "ui_trail_frost",
+      "featured": true,
+      "previewColor": "#fde047"
+    },
+    {
       "id": "exp_standard",
       "name": "Siege Powder Blast",
       "description": "Classic 5-stage medieval black-powder detonation.",
@@ -457,6 +495,18 @@
       "price": 620,
       "assetId": "ui_exp_dragon",
       "previewColor": "#f43f5e"
+    },
+    {
+      "id": "exp_christmas_starburst",
+      "name": "Star of Winter Nova",
+      "description": "Season 3 radiant golden Bethlehem starburst erupting with crystalline snowflakes and emerald-crimson magic.",
+      "category": "explosion",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 420,
+      "assetId": "ui_exp_gold",
+      "featured": true,
+      "previewColor": "#fde047"
     },
     {
       "id": "emote_gg",
@@ -602,6 +652,18 @@
       "previewColor": "#818cf8"
     },
     {
+      "id": "banner_yuletide_king",
+      "name": "Yuletide Sovereign Banner",
+      "description": "Season 3 royal crimson, pine-emerald, and winter gold heraldic knockout crest.",
+      "category": "kill_banner",
+      "rarity": "epic",
+      "currency": "gold",
+      "price": 850,
+      "assetId": "ui_banner_celestial",
+      "featured": true,
+      "previewColor": "#dc2626"
+    },
+    {
       "id": "scene_sunlit_courtyard",
       "name": "Sunlit Royal Courtyard",
       "description": "Classic sunlit limestone fortress ramparts with crimson banners and glowing torches.",
@@ -647,6 +709,18 @@
       "assetId": "ui_scene_ember",
       "featured": true,
       "previewColor": "#fb923c"
+    },
+    {
+      "id": "scene_christmas_wonderland",
+      "name": "Christmas Royal Citadel",
+      "description": "Free Season 3 holiday gift! Snow-draped royal castle adorned with glowing pine garlands, presents, giant Christmas tree, and emerald aurora skies.",
+      "category": "courtyard_theme",
+      "rarity": "legendary",
+      "currency": "gold",
+      "price": 0,
+      "assetId": "ui_scene_winter",
+      "featured": true,
+      "previewColor": "#ef4444"
     },
     {
       "id": "pet_none",
@@ -704,6 +778,18 @@
       "assetId": "pet_baby_dragon",
       "featured": true,
       "previewColor": "#f43f5e"
+    },
+    {
+      "id": "pet_reindeer_stag",
+      "name": "Royal Golden Reindeer",
+      "description": "Season 3 festive sleigh reindeer with gleaming golden antlers, crimson holiday scarf, and sparkling starlight aura. +0 combat stats.",
+      "category": "companion_relic",
+      "rarity": "legendary",
+      "currency": "gems",
+      "price": 520,
+      "assetId": "pet_war_falcon",
+      "featured": true,
+      "previewColor": "#f59e0b"
     }
   ],
   "gemBundles": [

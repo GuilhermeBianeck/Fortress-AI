@@ -12,6 +12,7 @@ import bgBattlePassUrl from '../assets/art/bg-battlepass.webp';
 import bgQuestsUrl from '../assets/art/bg-quests.webp';
 import bgAccountUrl from '../assets/art/bg-account.webp';
 import bgAdminUrl from '../assets/art/bg-admin.webp';
+import bgChristmasTreasuryUrl from '../assets/art/bg-christmas-treasury.webp';
 
 import mapFloatingIslandsUrl from '../assets/art/map-floating_islands.webp';
 import mapTwinTowersUrl from '../assets/art/map-twin_towers.webp';
@@ -26,6 +27,7 @@ import mapBrambleHollowUrl from '../assets/art/map-bramble_hollow.webp';
 import mapWhisperingMireUrl from '../assets/art/map-whispering_mire.webp';
 import mapShadowSpireUrl from '../assets/art/map-shadow_spire.webp';
 import mapSovereignCitadelUrl from '../assets/art/map-sovereign_citadel.webp';
+import mapNorthPoleCitadelUrl from '../assets/art/map-north_pole_citadel.webp';
 import mapRandomUrl from '../assets/art/map-random.webp';
 import storyWorldMapUrl from '../assets/art/story-world-map.webp';
 
@@ -48,6 +50,11 @@ import vfxLightningArcUrl from '../assets/art/vfx-lightning-arc.webp';
 import vfxAlchemySplashUrl from '../assets/art/vfx-alchemy-splash.webp';
 import vfxArcaneVoidUrl from '../assets/art/vfx-arcane-void.webp';
 import vfxRoyalCrownBurstUrl from '../assets/art/vfx-royal-crown-burst.webp';
+import vfxChristmasStarburstUrl from '../assets/art/vfx-christmas-starburst.webp';
+
+import kingChristmasEmberUrl from '../assets/art/king-christmas-ember.webp';
+import kingChristmasIvoryUrl from '../assets/art/king-christmas-ivory.webp';
+import courtyardChristmasThumbUrl from '../assets/art/courtyard-christmas.webp';
 
 import gemPouchUrl from '../assets/art/gem-pouch.webp';
 import gemSatchelUrl from '../assets/art/gem-satchel.webp';
@@ -60,6 +67,7 @@ import modeBossUrl from '../assets/art/mode-boss.webp';
 import modePvpUrl from '../assets/art/mode-pvp.webp';
 
 import bannerSeason2Url from '../assets/art/banner-season2.webp';
+import bannerSeasonChristmasUrl from '../assets/art/banner-season-christmas.webp';
 import postmatchVictoryUrl from '../assets/art/postmatch-victory.webp';
 import postmatchDefeatUrl from '../assets/art/postmatch-defeat.webp';
 import postmatchBossUrl from '../assets/art/postmatch-boss.webp';
@@ -73,6 +81,7 @@ export const PAGE_BACKDROPS = {
   quests: bgQuestsUrl,
   account: bgAccountUrl,
   admin: bgAdminUrl,
+  christmasTreasury: bgChristmasTreasuryUrl,
 } as const;
 
 export const MAP_REALM_ART: Record<MapId | 'random', string> = {
@@ -89,6 +98,7 @@ export const MAP_REALM_ART: Record<MapId | 'random', string> = {
   whispering_mire: mapWhisperingMireUrl,
   shadow_spire: mapShadowSpireUrl,
   sovereign_citadel: mapSovereignCitadelUrl,
+  north_pole_citadel: mapNorthPoleCitadelUrl,
   random: mapRandomUrl,
 };
 
@@ -115,7 +125,8 @@ export type VfxBurstArtId =
   | 'lightning_arc'
   | 'alchemy_splash'
   | 'arcane_void'
-  | 'royal_crown_burst';
+  | 'royal_crown_burst'
+  | 'christmas_starburst';
 
 export const VFX_BURST_ART: Record<VfxBurstArtId, string> = {
   fire_nova: vfxFireNovaUrl,
@@ -124,6 +135,19 @@ export const VFX_BURST_ART: Record<VfxBurstArtId, string> = {
   alchemy_splash: vfxAlchemySplashUrl,
   arcane_void: vfxArcaneVoidUrl,
   royal_crown_burst: vfxRoyalCrownBurstUrl,
+  christmas_starburst: vfxChristmasStarburstUrl,
+};
+
+export const CHRISTMAS_KINGS_ART = {
+  left: kingChristmasEmberUrl,
+  right: kingChristmasIvoryUrl,
+} as const;
+
+export const COSMETIC_SHOWCASE_ART: Record<string, string> = {
+  hero_santa_sovereign: kingChristmasEmberUrl,
+  scene_christmas_wonderland: courtyardChristmasThumbUrl,
+  exp_christmas_starburst: vfxChristmasStarburstUrl,
+  banner_yuletide_king: bannerSeasonChristmasUrl,
 };
 
 export const GEM_BUNDLE_ART: Record<string, string> = {
@@ -142,6 +166,7 @@ export const BATTLE_MODE_ART = {
 
 export const HERO_BANNER_ART = {
   season2: bannerSeason2Url,
+  seasonChristmas: bannerSeasonChristmasUrl,
   postmatchVictory: postmatchVictoryUrl,
   postmatchDefeat: postmatchDefeatUrl,
   postmatchBoss: postmatchBossUrl,
@@ -243,5 +268,33 @@ export function getVfxBurstImage(id: VfxBurstArtId): HTMLImageElement | null {
     return cached;
   }
   preloadAllVfxBursts();
+  return null;
+}
+
+const christmasKingCache = new Map<'left' | 'right', HTMLImageElement>();
+const christmasKingLoading = new Set<'left' | 'right'>();
+
+export function preloadChristmasKingImage(side: 'left' | 'right'): void {
+  if (typeof Image === 'undefined') return;
+  if (christmasKingCache.has(side) || christmasKingLoading.has(side)) return;
+  christmasKingLoading.add(side);
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => {
+    christmasKingCache.set(side, img);
+    christmasKingLoading.delete(side);
+  };
+  img.onerror = () => {
+    christmasKingLoading.delete(side);
+  };
+  img.src = CHRISTMAS_KINGS_ART[side];
+}
+
+export function getChristmasKingImage(side: 'left' | 'right'): HTMLImageElement | null {
+  const cached = christmasKingCache.get(side);
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    return cached;
+  }
+  preloadChristmasKingImage(side);
   return null;
 }

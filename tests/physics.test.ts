@@ -185,9 +185,9 @@ describe('Phase 1 — Deterministic Physics, Pixel Terrain & Core Integrity', ()
     expect(msPerTick).toBeLessThan(2.0);
   });
 
-  it('spawns all 4 units grounded on substantial solid terrain across all 13 maps', () => {
+  it('spawns all 4 units grounded on substantial solid terrain across all 14 maps', () => {
     const maps = getAllMaps();
-    expect(maps.length).toBe(13);
+    expect(maps.length).toBe(14);
     for (const m of maps) {
       const engine = new GameEngine({
         seed: 2026,

@@ -61,6 +61,7 @@ const TRAIL_DISPLAY_NAMES: Record<string, string> = {
   trail_valkyrie_feathers: 'Valkyrie Feathers',
   trail_aurora_prism: 'Aurora Starlight',
   trail_dragonfire_comet: 'Dragonfire Starlight',
+  trail_christmas_sleigh: 'Sleigh-Bell Stardust',
 };
 
 const EXPLOSION_DISPLAY_NAMES: Record<string, string> = {
@@ -71,6 +72,7 @@ const EXPLOSION_DISPLAY_NAMES: Record<string, string> = {
   exp_valkyrie_smite: 'Valkyrie Smite',
   exp_supernova_gold: 'Imperial Supernova',
   exp_dragon_supernova: 'Dragon Sovereign Nova',
+  exp_christmas_starburst: 'Star of Winter Nova',
 };
 
 const BANNER_STYLES: Record<string, { label: string; bg: string; border: string; text: string }> = {
@@ -109,6 +111,12 @@ const BANNER_STYLES: Record<string, { label: string; bg: string; border: string;
     bg: 'rgba(67, 22, 102, 0.94)',
     border: '#facc15',
     text: '#fff5b5',
+  },
+  banner_yuletide_king: {
+    label: 'YULETIDE SOVEREIGN',
+    bg: 'rgba(136, 19, 34, 0.95)',
+    border: '#fde047',
+    text: '#fff7d1',
   },
 };
 

@@ -25,6 +25,7 @@ const VALID_MAPS = new Set<MapId>([
   'whispering_mire',
   'shadow_spire',
   'sovereign_citadel',
+  'north_pole_citadel',
 ]);
 
 const VALID_WEAPONS = new Set<WeaponId>([

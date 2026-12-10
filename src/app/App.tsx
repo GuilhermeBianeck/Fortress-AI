@@ -92,6 +92,26 @@ export const App: React.FC = () => {
       return 'Commander';
     }
   });
+  const [christmasThemeEnabled, setChristmasThemeEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('fortress_battle_christmas_theme_v1');
+      if (saved === 'off') return false;
+      return true;
+    } catch {
+      return true;
+    }
+  });
+  const toggleChristmasTheme = useCallback(() => {
+    setChristmasThemeEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('fortress_battle_christmas_theme_v1', next ? 'on' : 'off');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [audioSettings, setAudioSettings] = useState<AudioMixerSettings>(() =>
     getAudioEngine().getSettings(),
   );
@@ -641,6 +661,8 @@ export const App: React.FC = () => {
           }}
           onOpenAdmin={() => openAdminPortal('overview')}
           onOpenLegal={(policy) => setLegalPolicy(policy)}
+          christmasThemeEnabled={christmasThemeEnabled}
+          onToggleChristmasTheme={toggleChristmasTheme}
         />
       )}
 
@@ -684,6 +706,7 @@ export const App: React.FC = () => {
         <StoreView
           profileStore={profileStore}
           assets={assets}
+          christmasThemeEnabled={christmasThemeEnabled}
           onBack={() => setScreen('menu')}
         />
       )}

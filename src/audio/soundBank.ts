@@ -581,6 +581,33 @@ export class SoundBank {
     this.addUltimatePowChord(voice);
   }
 
+  /** Joyful synthesized Sleigh-Bell Christmas chime for Season 3 holiday cheers & rewards! */
+  public playChristmasJingle(): void {
+    const voice = this.host.createVoice({
+      bus: 'ui',
+      tag: 'event:christmas_jingle',
+      durationSec: 0.95,
+      gain: 0.66,
+    });
+    if (!voice) return;
+
+    // Bright celesta/sleigh-bell holiday cadence (E6-E6-E6 -> G6 -> C6-D6-E6 sparkle)
+    const notes = [
+      { freq: 1318.51, start: 0.0, dur: 0.14 },
+      { freq: 1318.51, start: 0.12, dur: 0.14 },
+      { freq: 1567.98, start: 0.25, dur: 0.18 },
+      { freq: 1975.53, start: 0.39, dur: 0.18 },
+      { freq: 2093.0, start: 0.52, dur: 0.38 },
+    ];
+    for (const n of notes) {
+      this.addNoteBurst(voice, 'sine', n.freq, n.start, n.dur, 0.26);
+      this.addNoteBurst(voice, 'triangle', n.freq * 2, n.start, n.dur * 0.65, 0.1);
+    }
+    // Crisp sleigh-bell metallic shimmer
+    this.addFilteredNoise(voice, 'white', 'highpass', 5200, 6800, 2.4, 0.22, 0.18, 0.02);
+    this.addFilteredNoise(voice, 'white', 'highpass', 5600, 7400, 2.4, 0.26, 0.16, 0.25);
+  }
+
   /** Plays any of the 7 unlockable Story Campaign custom Sound Packs & Fanfares. */
   public playStorySound(soundId: StorySoundId): void {
     const isFanfare =

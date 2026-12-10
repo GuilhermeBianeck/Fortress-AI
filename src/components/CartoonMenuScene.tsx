@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getAudioEngine } from '@audio/index';
+import { CHRISTMAS_KINGS_ART } from '@sprites/aaaArt';
 import { cartoon } from '../sprites/cartoon';
 import { resolveCourtyardTheme, type CourtyardThemeMeta } from '../sprites/courtyardThemes';
 import { kingReactions, type KingSide } from '../sprites/kingReactions';
@@ -15,7 +16,7 @@ interface SkyParticle {
   life: number;
   maxLife: number;
   color: string;
-  kind: 'mote' | 'spark' | 'star';
+  kind: 'mote' | 'spark' | 'star' | 'snow';
 }
 
 interface ArcingShot {
@@ -73,9 +74,29 @@ const MenuFxCanvas = ({
     resize();
     window.addEventListener('resize', resize);
 
+    const isChristmasSnow = Boolean(theme.isFestiveSnow);
     const particles: SkyParticle[] = [];
     const spawnAmbientMote = (scatterY: boolean) => {
-      const isWarm = Math.random() > 0.35;
+      if (isChristmasSnow && Math.random() < 0.72) {
+        // Gentle drifting winter snowflake falling from starry aurora sky
+        particles.push({
+          x: Math.random() * width,
+          y: scatterY ? Math.random() * height : -10 - Math.random() * 24,
+          vx: (Math.random() - 0.35) * 20,
+          vy: 26 + Math.random() * 38,
+          size: 2.0 + Math.random() * 3.4,
+          alpha: 0.55 + Math.random() * 0.42,
+          life: 0,
+          maxLife: 5.5 + Math.random() * 5.0,
+          color: Math.random() > 0.25 ? '#ffffff' : '#bae6fd',
+          kind: 'snow',
+        });
+        return;
+      }
+      const roll = Math.random();
+      const festiveColor =
+        roll < 0.42 ? '#fde047' : roll < 0.7 ? '#ff6b6b' : roll < 0.9 ? '#4ade80' : '#ffffff';
+      const isWarm = roll > 0.35;
       particles.push({
         x: Math.random() * width,
         y: scatterY ? Math.random() * height : height * (0.42 + Math.random() * 0.58),
@@ -85,12 +106,14 @@ const MenuFxCanvas = ({
         alpha: 0.45 + Math.random() * 0.5,
         life: 0,
         maxLife: 3.2 + Math.random() * 4.2,
-        color: isWarm ? theme.particlePrimary : theme.particleSecondary,
+        color: isChristmasSnow ? festiveColor : isWarm ? theme.particlePrimary : theme.particleSecondary,
         kind: 'mote',
       });
     };
 
-    const moteCount = Math.min(44, Math.max(24, Math.round(width / 26)));
+    const moteCount = isChristmasSnow
+      ? Math.min(72, Math.max(42, Math.round(width / 17)))
+      : Math.min(44, Math.max(24, Math.round(width / 26)));
     for (let i = 0; i < moteCount; i++) {
       spawnAmbientMote(true);
     }
@@ -99,6 +122,19 @@ const MenuFxCanvas = ({
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
         const speed = 55 + Math.random() * 145;
+        const color = isChristmasSnow
+          ? i % 4 === 0
+            ? '#ffffff'
+            : i % 4 === 1
+              ? '#fde047'
+              : i % 4 === 2
+                ? '#ef4444'
+                : '#34d399'
+          : i % 3 === 0
+            ? '#ffffff'
+            : i % 2 === 0
+              ? '#ffe57f'
+              : accent;
         particles.push({
           x: bx,
           y: by,
@@ -108,7 +144,7 @@ const MenuFxCanvas = ({
           alpha: 1,
           life: 0,
           maxLife: 0.55 + Math.random() * 0.45,
-          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? '#ffe57f' : accent,
+          color,
           kind: i % 2 === 0 ? 'star' : 'spark',
         });
       }
@@ -254,18 +290,23 @@ const MenuFxCanvas = ({
         }
       }
 
-      // 3. Update & render drifting embers, sparks, and celebration stars
+      // 3. Update & render drifting embers, falling snowflakes, sparks, and celebration stars
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]!;
         p.life += dt;
-        if (p.life >= p.maxLife) {
+        if (p.life >= p.maxLife || (p.kind === 'snow' && p.y > height + 16)) {
           particles.splice(i, 1);
-          if (p.kind === 'mote') spawnAmbientMote(false);
+          if (p.kind === 'mote' || p.kind === 'snow') spawnAmbientMote(false);
           continue;
         }
-        if (p.kind === 'mote') {
+        if (p.kind === 'snow') {
+          p.x += (p.vx + Math.sin(timeSec * 1.45 + i * 0.9) * 18) * dt;
+          p.y += p.vy * dt;
+          if (p.x < -12) p.x = width + 10;
+          if (p.x > width + 12) p.x = -10;
+        } else if (p.kind === 'mote') {
           p.x += (p.vx + Math.sin(timeSec * 1.8 + i) * 14) * dt;
           p.y += p.vy * dt;
         } else {
@@ -282,6 +323,22 @@ const MenuFxCanvas = ({
 
         if (p.kind === 'star') {
           drawStar(p.x, p.y, p.size * (1.15 - t * 0.4));
+        } else if (p.kind === 'snow') {
+          // Soft glowing winter snowflake crystal
+          const r = Math.max(1.2, p.size);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          if (r >= 2.8) {
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(p.x - r * 1.35, p.y);
+            ctx.lineTo(p.x + r * 1.35, p.y);
+            ctx.moveTo(p.x, p.y - r * 1.35);
+            ctx.lineTo(p.x, p.y + r * 1.35);
+            ctx.stroke();
+          }
         } else {
           ctx.beginPath();
           ctx.arc(p.x, p.y, Math.max(0.8, p.size * (1 - t * 0.35)), 0, Math.PI * 2);
@@ -290,10 +347,10 @@ const MenuFxCanvas = ({
       }
       ctx.restore();
 
-      // Keep mote density steady
+      // Keep mote/snowflake density steady
       let motes = 0;
       for (let i = 0; i < particles.length; i++) {
-        if (particles[i]!.kind === 'mote') motes++;
+        if (particles[i]!.kind === 'mote' || particles[i]!.kind === 'snow') motes++;
       }
       if (motes < moteCount) spawnAmbientMote(false);
 
@@ -315,12 +372,19 @@ const MenuFxCanvas = ({
 export const RoyalMenuStage = ({
   children,
   courtyardThemeId,
+  christmasThemeEnabled = false,
 }: {
   children: ReactNode;
   variant?: 'home' | 'room' | 'queue';
   courtyardThemeId?: string;
+  christmasThemeEnabled?: boolean;
 }) => {
-  const courtyardTheme = resolveCourtyardTheme(courtyardThemeId);
+  const effectiveCourtyardId = christmasThemeEnabled
+    ? 'scene_christmas_wonderland'
+    : courtyardThemeId;
+  const courtyardTheme = resolveCourtyardTheme(effectiveCourtyardId);
+  const isChristmasMode =
+    christmasThemeEnabled || courtyardTheme.id === 'scene_christmas_wonderland';
   const [cheerSide, setCheerSide] = useState<KingSide | null>(null);
   const cheerTimerRef = useRef<number | null>(null);
   const burstQueueRef = useRef<BurstRequest[]>([]);
@@ -339,12 +403,22 @@ export const RoyalMenuStage = ({
       burstQueueRef.current.push({
         xRatio: side === 'left' ? (isPortraitStage ? 0.25 : 0.14) : isPortraitStage ? 0.75 : 0.86,
         yRatio: isPortraitStage ? 0.31 : 0.72,
-        color: side === 'left' ? '#ff6b4a' : '#5ed4ff',
+        color: isChristmasMode
+          ? side === 'left'
+            ? '#ef4444'
+            : '#38bdf8'
+          : side === 'left'
+            ? '#ff6b4a'
+            : '#5ed4ff',
       });
       try {
         const audio = getAudioEngine();
         void audio.unlock();
-        audio.soundBank.playVocalBark('emote');
+        if (isChristmasMode) {
+          audio.soundBank.playChristmasJingle();
+        } else {
+          audio.soundBank.playVocalBark('emote');
+        }
       } catch {
         // Headless safe
       }
@@ -355,7 +429,7 @@ export const RoyalMenuStage = ({
         setCheerSide(null);
       }, 1250);
     },
-    [],
+    [isChristmasMode],
   );
 
   const base = cartoon.metadata('cannon_base');
@@ -397,6 +471,14 @@ export const RoyalMenuStage = ({
 
   const leftPose = cheerSide === 'left' ? 'victory' : 'idle';
   const rightPose = cheerSide === 'right' ? 'victory' : 'idle';
+  const leftKingSrc = isChristmasMode
+    ? CHRISTMAS_KINGS_ART.left
+    : kingReactions.url(leftPose, 'left');
+  const rightKingSrc = isChristmasMode
+    ? CHRISTMAS_KINGS_ART.right
+    : kingReactions.url(rightPose, 'right');
+  const leftKingAlt = isChristmasMode ? 'Santa Sovereign King' : 'Ember Sovereign King';
+  const rightKingAlt = isChristmasMode ? 'Frost Sovereign King' : 'Ivory Citadel King';
 
   return (
     <>
@@ -450,8 +532,8 @@ export const RoyalMenuStage = ({
               <span className="royal-king-ground-glow is-ember" aria-hidden="true" />
               <img
                 className="royal-portrait-king-img"
-                src={kingReactions.url(leftPose, 'left')}
-                alt="Ember Sovereign King"
+                src={leftKingSrc}
+                alt={leftKingAlt}
                 draggable={false}
               />
               {renderCannon()}
@@ -459,21 +541,21 @@ export const RoyalMenuStage = ({
 
             <div className="royal-portrait-vs-crest" aria-hidden="true">
               <span className="royal-vs-spark-ring" />
-              <span className="royal-vs-label">VS</span>
+              <span className="royal-vs-label">{isChristmasMode ? '❄️' : 'VS'}</span>
             </div>
 
             <button
               type="button"
               onClick={() => triggerKingCheer('right', true)}
               className={`royal-portrait-king-btn is-right ${cheerSide === 'right' ? 'is-cheering' : ''}`}
-              aria-label="Cheer Ivory King"
-              title="Tap to cheer Ivory King!"
+              aria-label={`Cheer ${rightKingAlt}`}
+              title={`Tap to cheer ${rightKingAlt}!`}
             >
               <span className="royal-king-ground-glow is-ivory" aria-hidden="true" />
               <img
                 className="royal-portrait-king-img"
-                src={kingReactions.url(rightPose, 'right')}
-                alt="Ivory Citadel King"
+                src={rightKingSrc}
+                alt={rightKingAlt}
                 draggable={false}
               />
               {renderCannon()}
@@ -481,7 +563,7 @@ export const RoyalMenuStage = ({
           </div>
 
           {/* Translucent Frosted Midnight Royal Navy & Forged Gold Console */}
-          <div className="royal-console-frame">
+          <div className={`royal-console-frame ${isChristmasMode ? 'is-christmas-console' : ''}`}>
             <div className="royal-console-inner">{children}</div>
           </div>
         </div>
@@ -493,14 +575,14 @@ export const RoyalMenuStage = ({
           type="button"
           onClick={() => triggerKingCheer('left', false)}
           className={`royal-hero-king-group is-left ${cheerSide === 'left' ? 'is-cheering' : ''}`}
-          aria-label="Cheer Ember King"
-          title="Click to cheer Ember King!"
+          aria-label={`Cheer ${leftKingAlt}`}
+          title={`Click to cheer ${leftKingAlt}!`}
         >
           <span className="royal-king-ground-glow is-ember" aria-hidden="true" />
           <img
             className="royal-hero-king-img"
-            src={kingReactions.url(leftPose, 'left')}
-            alt="Ember Sovereign King"
+            src={leftKingSrc}
+            alt={leftKingAlt}
             draggable={false}
           />
           {renderCannon()}
@@ -510,14 +592,14 @@ export const RoyalMenuStage = ({
           type="button"
           onClick={() => triggerKingCheer('right', false)}
           className={`royal-hero-king-group is-right ${cheerSide === 'right' ? 'is-cheering' : ''}`}
-          aria-label="Cheer Ivory King"
-          title="Click to cheer Ivory King!"
+          aria-label={`Cheer ${rightKingAlt}`}
+          title={`Click to cheer ${rightKingAlt}!`}
         >
           <span className="royal-king-ground-glow is-ivory" aria-hidden="true" />
           <img
             className="royal-hero-king-img"
-            src={kingReactions.url(rightPose, 'right')}
-            alt="Ivory Citadel King"
+            src={rightKingSrc}
+            alt={rightKingAlt}
             draggable={false}
           />
           {renderCannon()}

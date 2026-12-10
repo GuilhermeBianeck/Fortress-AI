@@ -30,9 +30,10 @@ describe('Phase 5 — Zero-P2W Paired-Seed Audit & Stress Edge-Case Hardening', 
       'whispering_mire',
       'shadow_spire',
       'sovereign_citadel',
+      'north_pole_citadel',
     ];
 
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 14; i++) {
       const seed = 77700 + i * 131;
       const mapId = maps[i % maps.length]!;
 

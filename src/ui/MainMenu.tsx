@@ -10,6 +10,8 @@ import {
   Shield,
   ShieldCheck,
   Shirt,
+  Snowflake,
+  Sparkles,
   Star,
   Store,
   Swords,
@@ -48,6 +50,8 @@ export interface MainMenuProps {
   onOpenAccount: (tab?: 'account' | 'stats' | 'fairplay' | 'privacy') => void;
   onOpenAdmin?: () => void;
   onOpenLegal: (policy: PolicyType) => void;
+  christmasThemeEnabled?: boolean;
+  onToggleChristmasTheme?: () => void;
 }
 
 type SelectedBattleMode = 'skirmish_1v1' | 'skirmish_2v2' | 'boss_raid' | 'lobby';
@@ -137,6 +141,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenAccount,
   onOpenAdmin,
   onOpenLegal,
+  christmasThemeEnabled = true,
+  onToggleChristmasTheme,
 }) => {
   const snap = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
   const storySnap = useSyncExternalStore(storyStore.subscribe, storyStore.getSnapshot);
@@ -185,19 +191,27 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           : 'BATTLE';
 
   return (
-    <div className="royal-menu-root" data-testid="main-menu">
+    <div
+      className={`royal-menu-root ${christmasThemeEnabled ? 'is-christmas-theme' : ''}`}
+      data-testid="main-menu"
+      data-holiday-theme={christmasThemeEnabled ? 'christmas' : 'classic'}
+    >
       {/* Sleek Supercell-Style Top Resource & Navigation Bar */}
       <header className="royal-menu-topbar">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Season Tier Progress Pill */}
           <button
             type="button"
             onClick={clickThen(onOpenBattlePass)}
-            className="royal-tier-pill"
+            className={`royal-tier-pill ${christmasThemeEnabled ? 'is-christmas-pill' : ''}`}
             title={`Open ${snap.battlePass.seasonName}`}
           >
             <span className="royal-tier-crest">
-              <Star className="h-3.5 w-3.5 fill-white text-white" />
+              {christmasThemeEnabled ? (
+                <Snowflake className="h-3.5 w-3.5 text-[#fff7d1]" />
+              ) : (
+                <Star className="h-3.5 w-3.5 fill-white text-white" />
+              )}
             </span>
             <span className="flex flex-col text-left">
               <span
@@ -225,14 +239,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             )}
           </button>
 
-          {/* Ethical Skill-First Seal (Desktop) */}
-          <div className="royal-seal-green royal-menu-seal hidden lg:inline-flex">
+          {/* Festive Christmas Season 3 Banner Pill (Click to open Christmas Pass!) */}
+          {christmasThemeEnabled && (
+            <button
+              type="button"
+              onClick={clickThen(onOpenBattlePass)}
+              data-testid="menu-christmas-season-pill"
+              title="Season 3: Christmas Sovereign Battle Pass"
+              className="royal-christmas-season-pill hidden lg:inline-flex"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
+              <span>SEASON 3 • CHRISTMAS</span>
+            </button>
+          )}
+
+          {/* Ethical Skill-First Seal (Desktop XL) */}
+          <div className="royal-seal-green royal-menu-seal hidden xl:inline-flex">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>SKILL-FIRST • ZERO PAY-TO-WIN</span>
           </div>
         </div>
 
-        {/* Gold +, Gems +, Account Plaque, Audio Plaque */}
+        {/* Gold +, Gems +, Holiday Theme Toggle, Account Plaque, Audio Plaque */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -261,6 +289,42 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Plus className="h-3 w-3 stroke-[3.2]" />
             </span>
           </button>
+
+          {onToggleChristmasTheme && (
+            <button
+              type="button"
+              onClick={() => {
+                void audio.unlock();
+                if (!christmasThemeEnabled) {
+                  audio.soundBank.playChristmasJingle();
+                } else {
+                  audio.soundBank.playUiSound('click');
+                }
+                onToggleChristmasTheme();
+              }}
+              data-testid="menu-holiday-toggle"
+              aria-pressed={christmasThemeEnabled}
+              title={
+                christmasThemeEnabled
+                  ? 'Tema de Natal Ativo — Clique para alternar para Clássico'
+                  : 'Ativar Tema de Natal'
+              }
+              className={`royal-sq-icon-btn ${
+                christmasThemeEnabled
+                  ? '!border-[#fca5a5]/85 !bg-gradient-to-b !from-[#991b1b]/95 !to-[#450a0a]/95 shadow-[0_0_14px_rgba(239,68,68,0.45)]'
+                  : ''
+              }`}
+            >
+              <Snowflake
+                className={`h-4 w-4 sm:h-4.5 sm:w-4.5 ${
+                  christmasThemeEnabled ? 'text-[#fef08a]' : 'text-[#93c5fd]'
+                }`}
+              />
+              <span className="hidden text-[11px] font-extrabold text-[#fff7d1] sm:inline">
+                {christmasThemeEnabled ? 'Natal' : 'Classic'}
+              </span>
+            </button>
+          )}
 
           {pSnap.account?.isAdmin && onOpenAdmin && (
             <button
@@ -308,7 +372,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </header>
 
       {/* Equippable Castle Courtyard Stage + Midnight Navy Sculpted Console + Flanking Kings */}
-      <RoyalMenuStage variant="home" courtyardThemeId={snap.loadout.courtyardThemeId}>
+      <RoyalMenuStage
+        variant="home"
+        courtyardThemeId={snap.loadout.courtyardThemeId}
+        christmasThemeEnabled={christmasThemeEnabled}
+      >
         {/* Commander Name Divider + Frosted Pearl Input */}
         <div>
           <label htmlFor="royal-callsign" className="royal-commander-divider">
@@ -403,7 +471,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Swords className="h-4 w-4 shrink-0" />
               <span className="min-w-0 leading-tight">
                 <span className="block truncate">1v1 Duel</span>
-                <span className="royal-mode-sub">13 Random Realms</span>
+                <span className="royal-mode-sub">14 Random Realms</span>
               </span>
             </span>
           </button>

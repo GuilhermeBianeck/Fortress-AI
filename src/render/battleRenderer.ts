@@ -72,6 +72,7 @@ const BIOME_SKY_TINT: Record<MapId, { overlay: string; valleyAlpha: number }> = 
   whispering_mire: { overlay: 'rgba(20, 184, 166, 0.18)', valleyAlpha: 0.9 },
   shadow_spire: { overlay: 'rgba(124, 58, 237, 0.22)', valleyAlpha: 0.86 },
   sovereign_citadel: { overlay: 'rgba(245, 158, 11, 0.16)', valleyAlpha: 0.93 },
+  north_pole_citadel: { overlay: 'rgba(110, 242, 212, 0.14)', valleyAlpha: 0.92 },
 };
 
 export class BattleRenderer {

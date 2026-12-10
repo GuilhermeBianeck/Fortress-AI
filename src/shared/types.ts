@@ -63,7 +63,8 @@ export type MapId =
   | 'bramble_hollow'
   | 'whispering_mire'
   | 'shadow_spire'
-  | 'sovereign_citadel';
+  | 'sovereign_citadel'
+  | 'north_pole_citadel';
 
 export type StoryMonsterId =
   | 'goblin_sapper'
@@ -385,7 +386,8 @@ export type HeroSkinTheme =
   | 'shadow_rogue'
   | 'musketeer'
   | 'siege_engineer'
-  | 'sovereign_queen';
+  | 'sovereign_queen'
+  | 'santa_sovereign';
 
 export interface CosmeticLoadout {
   characterSkinId: string;
