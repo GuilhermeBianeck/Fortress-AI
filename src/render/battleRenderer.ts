@@ -18,9 +18,15 @@ import {
 } from '@core/index';
 import {
   CharacterRigManager,
+  WEIGHT_TIMING_PROFILES,
+  computeGroundedShadow,
+  computeProjectileVelocityScale,
   drawBossMinion,
   drawBossRig,
   drawCharacterRig,
+  easeOutBack,
+  volumePreservingScale,
+  type WeightClass,
 } from '@animation/index';
 import {
   getMonsterSpriteImage,
@@ -463,7 +469,7 @@ export class BattleRenderer {
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
         const rx = rig.state.initialized ? rig.state.visualX : u.x;
         const ry = rig.state.initialized ? rig.state.visualY : u.y;
-        this.drawMonsterUnit(ctx, u, rx, ry, isActive);
+        this.drawMonsterUnit(ctx, u, rig.state, rx, ry, isActive, isActive ? effectiveChargeRatio : 0);
         if (u.alive) {
           const scale = u.monsterScale ?? 1;
           const extraLift = Math.round((scale - 1) * 44) + 12;
@@ -509,13 +515,17 @@ export class BattleRenderer {
       const spriteKey = p.isTeleport ? 'proj_paper_plane' : `proj_${p.weaponId}`;
       const img = imgMap[spriteKey] ?? imgMap['proj_mortar'];
       const dirSign = p.vx >= 0 ? 1 : -1;
-      const rot =
-        !p.isTeleport && SPIN_WEAPONS.has(p.weaponId)
-          ? p.ageTicks * 0.38 * dirSign
-          : Math.atan2(p.vy, p.vx);
+      const velAngle = Math.atan2(p.vy, p.vx);
+      const isSpinning = !p.isTeleport && SPIN_WEAPONS.has(p.weaponId);
+      // Principles #1 (Squash & Stretch) + #7 (Arcs): stretch projectiles dynamically along ballistic velocity vector!
+      const velStretch = computeProjectileVelocityScale(p.vx, p.vy);
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.rotate(rot);
+      ctx.rotate(velAngle);
+      ctx.scale(velStretch.sx, velStretch.sy);
+      if (isSpinning) {
+        ctx.rotate(p.ageTicks * 0.38 * dirSign - velAngle);
+      }
       if (p.isUltimate) {
         ctx.shadowColor = '#facc15';
         ctx.shadowBlur = 18;
@@ -531,24 +541,28 @@ export class BattleRenderer {
     // 6. Pooled 5-stage VFX (particles, shockwaves, bouncing debris, floating texts)
     this.vfx.render(ctx);
 
-    // 7. Quick-Emote sticker bubbles (Royal Parchment + Brass frame)
+    // 7. Quick-Emote sticker bubbles with Principle #10 Exaggeration pop-in overshoot!
     for (const em of this.activeEmotes) {
       const u = engine.getUnit(em.unitId);
       if (!u || !u.alive) continue;
       const sprite = imgMap[`emote_${em.emoteId}`];
-      const bob = Math.sin(this.timeSec * 6) * 3;
+      const elapsedEm = Math.max(0, 2.2 - em.remainingSec);
+      const popScale = elapsedEm < 0.28 ? easeOutBack(elapsedEm / 0.28, 1.9) : 1;
+      const bob = Math.sin(this.timeSec * 5.2) * 2.5;
       const bx = u.x;
       const by = u.y - (u.isBoss ? 132 : 98) + bob;
       ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(popScale, popScale);
       ctx.fillStyle = 'rgba(255, 249, 232, 0.95)';
       ctx.strokeStyle = '#c48f2e';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(bx - 28, by - 28, 56, 56, 12);
+      ctx.roundRect(-28, -28, 56, 56, 12);
       ctx.fill();
       ctx.stroke();
       if (sprite) {
-        ctx.drawImage(sprite, bx - 24, by - 24, 48, 48);
+        ctx.drawImage(sprite, -24, -24, 48, 48);
       }
       ctx.restore();
     }
@@ -935,30 +949,76 @@ export class BattleRenderer {
   private drawMonsterUnit(
     ctx: CanvasRenderingContext2D,
     unit: UnitState,
+    rigState: { squashSpring: { value: number }; torsoLeanSpring: { value: number }; walkCycleRad: number; walkBlend: number },
     renderX: number,
     renderY: number,
     isActive: boolean,
+    chargeRatio: number,
   ): void {
     if (!unit.alive || !unit.monsterId) return;
     const sprite = getMonsterSpriteImage(unit.monsterId);
     const scale = unit.monsterScale ?? 1;
     const isStoryBoss = scale >= 1.24;
     const baseSize = 90 * scale;
-    const bob = Math.sin(this.timeSec * 3.8 + renderX * 0.02) * (isStoryBoss ? 2.6 : 2.0);
-    const breatheX = 1 + Math.sin(this.timeSec * 3.8) * 0.022;
-    const breatheY = 1 - Math.sin(this.timeSec * 3.8) * 0.022;
+
+    // Principle #9 (Timing) & #11 (Solid Drawing): True flying beasts hover in curved arcs;
+    // ALL grounded beasts keep feet 100% PLANTED on the terrain (ZERO idle floating!).
+    const isFlyingMonster =
+      unit.monsterId === 'pyro_imp' ||
+      unit.monsterId === 'storm_gargoyle' ||
+      unit.monsterId === 'ember_wyrm' ||
+      unit.monsterId === 'shadow_lich';
+
+    const weightClass: WeightClass =
+      unit.monsterId === 'ironwood_golem' ||
+      unit.monsterId === 'crimson_sovereign' ||
+      unit.monsterId === 'frost_yeti'
+        ? 'colossal'
+        : unit.monsterId === 'goblin_sapper' ||
+            unit.monsterId === 'skeleton_archer' ||
+            unit.monsterId === 'pyro_imp'
+          ? 'nimble'
+          : isStoryBoss
+            ? 'heavy'
+            : 'standard';
+    const timing = WEIGHT_TIMING_PROFILES[weightClass];
+
+    const phaseSeed = renderX * 0.017;
+    const breathWave = Math.sin(this.timeSec * timing.breathRateRad + phaseSeed);
+    const hoverHeight = isFlyingMonster ? 11 + Math.sin(this.timeSec * 3.8 + phaseSeed) * 5.0 : 0;
+    const hoverArcX = isFlyingMonster ? Math.cos(this.timeSec * 1.9 + phaseSeed) * 2.8 : 0;
+    const walkStepLift =
+      !isFlyingMonster && rigState.walkBlend > 0.02
+        ? Math.abs(Math.sin(rigState.walkCycleRad)) * 3.2 * rigState.walkBlend
+        : 0;
     const hitFlash = this.unitHitFlashSec.get(unit.id) ?? 0;
+
+    // Principle #1 (Volume-Preserving Squash & Stretch) + #2 (Charge Anticipation crouch) + Spring impact
+    const chargeSquash = chargeRatio * 0.12;
+    const hitSquash = hitFlash > 0 ? 0.09 : 0;
+    const targetSy =
+      (1 + breathWave * timing.breathAmp - chargeSquash - hitSquash) * rigState.squashSpring.value;
+    const { sx: breatheX, sy: breatheY } = volumePreservingScale(targetSy, 0.78, 1.24);
+    const shadow = computeGroundedShadow(hoverHeight + walkStepLift, breatheX, 38);
 
     ctx.save();
     ctx.translate(renderX, renderY);
 
-    // Grounded drop shadow
-    ctx.fillStyle = 'rgba(7, 15, 28, 0.45)';
+    // Physically coupled grounded contact shadow (tight beneath feet; shrinks ONLY for true flyers!)
+    ctx.fillStyle = `rgba(7, 15, 28, ${(0.5 * shadow.alpha).toFixed(3)})`;
     ctx.beginPath();
-    ctx.ellipse(0, 2, baseSize * 0.34, 6.5 * Math.min(1.3, scale), 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      hoverArcX * 0.45,
+      2,
+      baseSize * 0.34 * shadow.scaleX,
+      6.5 * Math.min(1.3, scale) * shadow.scaleY,
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
 
-    // Boss or active-turn arcane ground aura ring
+    // Boss or active-turn arcane ground aura ring (locked to terrain plane)
     if (isStoryBoss || isActive) {
       const pulse = 0.72 + Math.sin(this.timeSec * 5.2) * 0.25;
       ctx.save();
@@ -972,9 +1032,15 @@ export class BattleRenderer {
       ctx.restore();
     }
 
-    // Subtle slope lean & horizontal flip (monster cutouts face left toward Player by default)
-    const lean = Math.max(-0.24, Math.min(0.24, unit.slopeAngleRad * 0.55));
+    // Apply elevation ONLY for flyers or active stride step (ZERO grounded idle floating!)
+    const strideTilt = Math.sin(rigState.walkCycleRad) * 0.06 * rigState.walkBlend;
+    const lean =
+      Math.max(-0.24, Math.min(0.24, unit.slopeAngleRad * 0.55)) +
+      rigState.torsoLeanSpring.value * 0.4 +
+      strideTilt;
+    ctx.translate(hoverArcX, -(hoverHeight + walkStepLift));
     ctx.rotate(lean);
+    // Monster cutouts face left toward Player by default; pivot anchored cleanly at boot sole (0, 0)
     ctx.scale((unit.facing === 1 ? -1 : 1) * breatheX, breatheY);
 
     if (sprite) {
@@ -986,15 +1052,14 @@ export class BattleRenderer {
       if (hitFlash > 0) {
         ctx.filter = 'brightness(2.05) contrast(1.15)';
       }
-      ctx.drawImage(sprite, -baseSize * 0.5, -baseSize + 7 + bob, baseSize, baseSize);
+      ctx.drawImage(sprite, -baseSize * 0.5, -baseSize + 7, baseSize, baseSize);
       ctx.restore();
     } else {
-      // Graceful geometric silhouette while WebP decodes
       ctx.fillStyle = hitFlash > 0 ? '#fef08a' : '#dc2626';
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(0, -baseSize * 0.45 + bob, baseSize * 0.32, 0, Math.PI * 2);
+      ctx.arc(0, -baseSize * 0.45, baseSize * 0.32, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
@@ -1012,7 +1077,7 @@ export class BattleRenderer {
     if (unit.statuses.some((s) => s.type === 'burning')) {
       ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
       ctx.beginPath();
-      ctx.arc(baseSize * 0.22, -baseSize * 0.72 + bob, 6, 0, Math.PI * 2);
+      ctx.arc(baseSize * 0.22, -baseSize * 0.72, 6, 0, Math.PI * 2);
       ctx.fill();
     }
 

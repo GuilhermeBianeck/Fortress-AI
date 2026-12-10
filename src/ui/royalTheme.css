@@ -452,54 +452,38 @@ body,
 @keyframes royalLogoFloat {
   0%,
   100% {
-    transform: translateY(0px) scale(1);
+    transform: scale(1);
     filter:
       drop-shadow(0 8px 16px rgba(4, 12, 28, 0.78))
-      drop-shadow(0 0 22px rgba(255, 206, 78, 0.34));
+      drop-shadow(0 0 22px rgba(255, 206, 78, 0.3));
   }
   50% {
-    transform: translateY(-5px) scale(1.018);
+    transform: scale(1.012);
     filter:
-      drop-shadow(0 13px 22px rgba(4, 12, 28, 0.84))
-      drop-shadow(0 0 32px rgba(255, 218, 102, 0.52));
+      drop-shadow(0 12px 22px rgba(4, 12, 28, 0.85))
+      drop-shadow(0 0 32px rgba(255, 218, 102, 0.5));
   }
 }
 
-@keyframes royalKingBreatheLeft {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1, 1) rotate(-0.6deg);
-  }
-  50% {
-    transform: translateY(-5px) scale(1.02, 0.985) rotate(0.8deg);
-  }
-}
-
-@keyframes royalKingBreatheRight {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1, 1) rotate(0.6deg);
-  }
-  50% {
-    transform: translateY(-5px) scale(1.02, 0.985) rotate(-0.8deg);
-  }
-}
-
-@keyframes royalKingCheerJump {
+/* 12 Principles Cannon Salute: Anticipation crouch -> Barrel/carriage recoil -> Overshoot settle */
+@keyframes royalCannonSaluteRecoil {
   0% {
-    transform: translateY(0) scale(1);
+    transform: translateX(0) rotate(0deg) scale(1, 1);
   }
-  25% {
-    transform: translateY(-18px) scale(1.09, 1.06);
+  16% {
+    transform: translateX(2px) rotate(2deg) scale(1.06, 0.94);
   }
-  50% {
-    transform: translateY(-5px) scale(1.04, 0.97);
+  32% {
+    transform: translateX(-16px) rotate(-11deg) scale(0.92, 1.09);
   }
-  75% {
-    transform: translateY(-12px) scale(1.07, 1.04);
+  58% {
+    transform: translateX(4px) rotate(2.5deg) scale(1.04, 0.96);
+  }
+  80% {
+    transform: translateX(-2px) rotate(-0.8deg) scale(0.99, 1.01);
   }
   100% {
-    transform: translateY(0) scale(1);
+    transform: translateX(0) rotate(0deg) scale(1, 1);
   }
 }
 
@@ -853,28 +837,15 @@ body,
 }
 
 .royal-portrait-king-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 
-.royal-portrait-king-btn.is-left .royal-portrait-king-img {
-  animation: royalKingBreatheLeft 2.8s ease-in-out infinite;
-}
-
-.royal-portrait-king-btn.is-right .royal-portrait-king-img {
-  transform: scaleX(-1);
-  animation: royalKingBreatheRight 2.8s ease-in-out infinite 0.55s;
-}
-
-.royal-portrait-king-btn.is-cheering {
-  animation: royalKingCheerJump 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-
-.royal-portrait-king-img {
+.royal-portrait-king-canvas {
   position: relative;
   z-index: 2;
-  height: clamp(120px, 18.5dvh, 186px);
-  width: auto;
-  object-fit: contain;
+  display: block;
+  height: clamp(142px, 21dvh, 212px);
+  width: clamp(134px, 34vw, 198px);
   user-select: none;
   pointer-events: none;
 }
@@ -884,14 +855,14 @@ body,
   z-index: 3;
   display: block;
   width: clamp(62px, 15vw, 94px);
-  margin-left: -26px;
-  margin-bottom: 4px;
+  margin-left: -34px;
+  margin-bottom: 10px;
 }
 
 .royal-portrait-king-btn.is-right .royal-hero-cannon {
   order: -1;
   margin-left: 0;
-  margin-right: -26px;
+  margin-right: -34px;
   transform: scaleX(-1);
 }
 
@@ -1418,27 +1389,15 @@ body,
 }
 
 .royal-hero-king-group:hover {
-  transform: scale(1.045);
+  transform: scale(1.03);
 }
 
-.royal-hero-king-group.is-left .royal-hero-king-img {
-  animation: royalKingBreatheLeft 3s ease-in-out infinite;
-}
-
-.royal-hero-king-group.is-right .royal-hero-king-img {
-  transform: scaleX(-1);
-  animation: royalKingBreatheRight 3s ease-in-out infinite 0.6s;
-}
-
-.royal-hero-king-group.is-cheering {
-  animation: royalKingCheerJump 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-
-.royal-hero-king-img {
+.royal-hero-king-canvas {
   position: relative;
   z-index: 2;
-  width: clamp(136px, 15.5vw, 238px);
-  height: auto;
+  display: block;
+  width: clamp(180px, 19.5vw, 290px);
+  height: clamp(205px, 23.5vw, 336px);
   user-select: none;
   pointer-events: none;
 }
@@ -1448,14 +1407,25 @@ body,
   z-index: 3;
   width: clamp(104px, 11vw, 178px);
   aspect-ratio: 512 / 320;
-  margin-left: -34px;
-  margin-bottom: 6px;
+  margin-left: -46px;
+  margin-bottom: 18px;
+}
+
+.royal-cannon-recoil-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 94%;
+}
+
+.royal-hero-cannon.is-recoiling .royal-cannon-recoil-body {
+  animation: royalCannonSaluteRecoil 0.82s cubic-bezier(0.22, 1.28, 0.36, 1);
 }
 
 .royal-hero-king-group.is-right .royal-hero-cannon {
   order: -1;
   margin-left: 0;
-  margin-right: -34px;
+  margin-right: -46px;
   transform: scaleX(-1);
 }
 
@@ -1511,15 +1481,16 @@ body,
     width: min(336px, 86%);
     margin-bottom: -20px;
   }
-  .royal-hero-king-img {
-    width: clamp(130px, 14vw, 178px);
+  .royal-hero-king-canvas {
+    width: clamp(164px, 17.5vw, 224px);
+    height: clamp(188px, 21vw, 258px);
   }
   .royal-hero-cannon {
     width: clamp(86px, 9.5vw, 124px);
-    margin-left: -24px;
+    margin-left: -36px;
   }
   .royal-hero-king-group.is-right .royal-hero-cannon {
-    margin-right: -24px;
+    margin-right: -36px;
   }
 }
 
@@ -1577,15 +1548,16 @@ body,
     padding: 4px 14px 0;
     margin-bottom: -8px;
   }
-  .royal-portrait-king-img {
-    height: clamp(180px, 21.5dvh, 240px);
+  .royal-portrait-king-canvas {
+    height: clamp(204px, 24dvh, 272px);
+    width: clamp(188px, 27vw, 252px);
   }
   .royal-portrait-king-btn .royal-hero-cannon {
     width: 102px;
-    margin-left: -30px;
+    margin-left: -38px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -30px;
+    margin-right: -38px;
   }
   .royal-portrait-vs-crest {
     width: 48px;
@@ -1603,15 +1575,16 @@ body,
     width: 248px;
     margin-bottom: -8px;
   }
-  .royal-portrait-king-img {
-    height: clamp(114px, 16.5dvh, 146px);
+  .royal-portrait-king-canvas {
+    height: clamp(134px, 19.5dvh, 172px);
+    width: clamp(128px, 28vw, 168px);
   }
   .royal-portrait-king-btn .royal-hero-cannon {
     width: 74px;
-    margin-left: -24px;
+    margin-left: -30px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -24px;
+    margin-right: -30px;
   }
   .royal-console-inner {
     gap: 8px;
@@ -1685,15 +1658,16 @@ body,
     padding: 0 2px;
     margin-bottom: -6px;
   }
-  .royal-portrait-king-img {
-    height: clamp(118px, 17dvh, 162px);
+  .royal-portrait-king-canvas {
+    height: clamp(136px, 19.5dvh, 186px);
+    width: clamp(124px, 34vw, 166px);
   }
   .royal-portrait-king-btn .royal-hero-cannon {
     width: clamp(56px, 14.5vw, 72px);
-    margin-left: -24px;
+    margin-left: -30px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -24px;
+    margin-right: -30px;
   }
   .royal-portrait-vs-crest {
     width: 34px;
@@ -1770,15 +1744,17 @@ body,
     width: 196px;
     margin-bottom: -10px;
   }
-  .royal-portrait-king-img {
-    height: 98px;
+  .royal-portrait-king-canvas {
+    height: 112px;
+    width: 108px;
   }
   .royal-portrait-king-btn .royal-hero-cannon {
     width: 48px;
-    margin-left: -20px;
+    margin-left: -26px;
+    margin-bottom: 6px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -20px;
+    margin-right: -26px;
   }
   .royal-portrait-vs-crest {
     width: 28px;
@@ -1828,8 +1804,9 @@ body,
   .royal-hero-cannon {
     display: none;
   }
-  .royal-hero-king-img {
-    width: clamp(88px, 13.5vw, 126px);
+  .royal-hero-king-canvas {
+    width: clamp(116px, 16.5vw, 158px);
+    height: clamp(132px, 19vw, 178px);
   }
   .royal-menu-topbar {
     padding: 4px max(10px, env(safe-area-inset-right, 0px)) 0
@@ -1905,9 +1882,10 @@ body,
   .royal-menu-courtyard,
   .royal-menu-logo,
   .royal-portrait-king-btn,
-  .royal-portrait-king-img,
+  .royal-portrait-king-canvas,
   .royal-hero-king-group,
-  .royal-hero-king-img,
+  .royal-hero-king-canvas,
+  .royal-cannon-recoil-body,
   .royal-emerald-cta-shell,
   .royal-emerald-cta-core::after,
   .royal-portrait-vs-crest,
@@ -3062,4 +3040,39 @@ body,
     height: 31px;
     padding: 0 3px;
   }
+}
+
+/* ============================================================================
+   12 PRINCIPLES OF ANIMATION — UI SLOW-IN/SLOW-OUT, ANTICIPATION & OVERSHOOT
+   ============================================================================ */
+
+.royal-mode-tab,
+.royal-council-btn,
+.royal-emerald-cta-shell,
+.royal-btn-emerald,
+.royal-btn-gold,
+.royal-btn-sapphire,
+.royal-btn-crimson,
+.royal-btn-brass,
+.royal-parchment {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1.32, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+/* Principle #1 & #2: Tactile volume-preserving squash anticipation on press! */
+.royal-mode-tab:active,
+.royal-council-btn:active,
+.royal-emerald-cta-shell:active {
+  transform: translateY(2px) scale(1.028, 0.962);
+}
+
+.royal-btn-emerald:active,
+.royal-btn-gold:active,
+.royal-btn-sapphire:active,
+.royal-btn-crimson:active,
+.royal-btn-brass:active {
+  transform: translateY(1.5px) scale(1.025, 0.965);
 }

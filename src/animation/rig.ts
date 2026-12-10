@@ -5,6 +5,11 @@ import type { HeroSkinTheme, StatusEffectType, UnitState, Vec2, WeaponAnimFamily
 import { getWeaponConfig } from '@core/configLoader';
 import { getChristmasKingImage } from '@sprites/aaaArt';
 import { livingKings, type LivingKingPart, type LivingKingSide } from '@sprites/livingKings';
+import {
+  computeGroundedShadow,
+  evaluateAnticipationLeap,
+  volumePreservingScale,
+} from './principles';
 import { SpringChain, SpringScalar } from './springPhysics';
 
 export type AssetImageMap = Record<string, CanvasImageSource | undefined>;
@@ -137,6 +142,8 @@ export interface CharacterRigState {
   visualSlopeRad: number;
   walkMomentumSec: number;
   wasGrounded: boolean;
+  lastFacing: 1 | -1;
+  peakFallSpeed: number;
   initialized: boolean;
   // Springs
   capeSpring: SpringChain;
@@ -169,6 +176,8 @@ export function createCharacterRigState(initialX = 0, initialY = 0): CharacterRi
     visualSlopeRad: 0,
     walkMomentumSec: 0,
     wasGrounded: true,
+    lastFacing: 1,
+    peakFallSpeed: 0,
     initialized: false,
     capeSpring: new SpringChain({
       segmentCount: 3,
@@ -225,23 +234,24 @@ export class CharacterRig {
   public triggerFire(power: number, isUltimate = false): void {
     const scale = 0.65 + (Math.max(5, Math.min(100, power)) / 100) * 0.65;
     const mult = isUltimate ? 1.45 : 1.0;
-    this.state.fireTimerSec = 0.34;
-    this.state.recoilSpring.impulse(125 * scale * mult);
-    this.state.torsoLeanSpring.impulse(-3.2 * scale * mult);
-    this.state.capeSpring.impulse(-5.4 * scale * mult);
-    this.state.hatSpring.impulse(-3.0 * scale * mult);
-    this.state.squashSpring.impulse(-1.4 * scale);
+    this.state.fireTimerSec = 0.36;
+    // Principles #1, #5, #10: Explosive release stretch overshoot + heavy weapon recoil + follow-through!
+    this.state.recoilSpring.impulse(132 * scale * mult);
+    this.state.torsoLeanSpring.impulse(-3.6 * scale * mult);
+    this.state.capeSpring.impulse(-6.0 * scale * mult);
+    this.state.hatSpring.impulse(-3.4 * scale * mult);
+    this.state.squashSpring.impulse(2.15 * scale * mult);
   }
 
   public triggerHit(damage: number): void {
     const severity = Math.min(1.5, Math.max(0.45, damage / 180));
-    // Crisp 2-frame (~65ms) bright hit flash + flinch lean
+    // Crisp 2-frame (~68ms) bright hit flash + heavy volume-preserving impact squash & knockback lean
     this.state.hitFlashSec = 0.068;
-    this.state.hurtTimerSec = 0.48;
-    this.state.torsoLeanSpring.impulse(-4.4 * severity);
-    this.state.hatSpring.impulse(-3.6 * severity);
-    this.state.capeSpring.impulse(-4.0 * severity);
-    this.state.squashSpring.impulse(-2.2 * severity);
+    this.state.hurtTimerSec = 0.5;
+    this.state.torsoLeanSpring.impulse(-4.8 * severity);
+    this.state.hatSpring.impulse(-4.0 * severity);
+    this.state.capeSpring.impulse(-4.5 * severity);
+    this.state.squashSpring.impulse(-2.8 * severity);
   }
 
   public triggerVictory(): void {
@@ -273,7 +283,17 @@ export class CharacterRig {
       s.visualY = unit.y;
       s.visualSlopeRad = unit.slopeAngleRad;
       s.wasGrounded = unit.grounded;
+      s.lastFacing = unit.facing;
+      s.peakFallSpeed = 0;
       s.initialized = true;
+    }
+
+    // Principle #2 & #5: Facing-flip turn weight squash & cape/hat follow-through (never a stiff mirror snap!)
+    if (unit.alive && unit.facing !== s.lastFacing) {
+      s.lastFacing = unit.facing;
+      s.squashSpring.impulse(-1.45);
+      s.capeSpring.impulse(-3.4);
+      s.hatSpring.impulse(-2.1);
     }
 
     const dt = Math.min(Math.max(dtSec, 0), 0.1);
@@ -321,12 +341,21 @@ export class CharacterRig {
       s.walkMomentumSec = Math.max(0, s.walkMomentumSec - dt);
     }
 
-    // Landing squash & hat bounce detection
+    // Track peak downward speed while airborne for impact-scaled landing squash (Principles #1 & #9)
+    if (!unit.grounded && unit.alive) {
+      s.peakFallSpeed = Math.max(s.peakFallSpeed, Math.max(0, effVy));
+    }
+
+    // Landing squash & follow-through scaled by fall velocity!
     if (!s.wasGrounded && unit.grounded && unit.alive) {
-      s.squashSpring.impulse(-2.8);
-      s.hatSpring.impulse(2.6);
-      s.capeSpring.impulse(2.8);
+      const impactScale = clampNum(0.85 + s.peakFallSpeed / 260, 0.85, 1.85);
+      s.squashSpring.impulse(-2.8 * impactScale);
+      s.hatSpring.impulse(2.6 * impactScale);
+      s.capeSpring.impulse(3.0 * impactScale);
       s.dustStepTriggered = true;
+      s.peakFallSpeed = 0;
+    } else if (unit.grounded) {
+      s.peakFallSpeed = 0;
     }
     s.wasGrounded = unit.grounded;
 
@@ -399,14 +428,21 @@ export class CharacterRig {
     const localVelX = effVx * unit.facing;
 
     let leanTarget = 0;
+    let squashTarget = 1;
     if (s.animState === 'aim') {
-      leanTarget = 0.08 + chargeRatio * 0.14;
+      // Principle #2 (Anticipation): Coil body downward & lean back slightly while charging power!
+      leanTarget = -0.05 - chargeRatio * 0.14;
+      squashTarget = 1 - chargeRatio * 0.135;
     } else if (s.animState === 'walk') {
       leanTarget = 0.12;
+      squashTarget = 1;
     } else if (s.animState === 'hit') {
-      leanTarget = -0.24;
+      leanTarget = -0.26;
+      squashTarget = 0.91;
     } else if (s.animState === 'airborne') {
-      leanTarget = -0.14;
+      leanTarget = clampNum(-effVy * 0.0005, -0.22, 0.18);
+      // Principle #1 (Stretch along velocity while flying/falling!)
+      squashTarget = 1 + clampNum(Math.abs(effVy) / 1450, 0, 0.14);
     }
 
     s.torsoLeanSpring.setTarget(leanTarget);
@@ -414,7 +450,7 @@ export class CharacterRig {
       clampNum(-localVelX * 0.0012 + localWindX * 0.018 + (unit.grounded ? 0 : -0.16), -0.35, 0.35)
     );
     s.recoilSpring.setTarget(0);
-    s.squashSpring.setTarget(1);
+    s.squashSpring.setTarget(squashTarget);
 
     // Step all springs
     s.capeSpring.step(dt, localWindX, localVelX, effVy);
@@ -581,12 +617,22 @@ export function drawCharacterRig(
     jitterY = Math.cos(timeSec * 47) * amp * 0.65;
   }
 
-  const victoryBounce =
-    rigState.animState === 'victory' ? Math.abs(Math.sin(rigState.victoryPhaseRad)) * 7 : 0;
-  const walkBounce = Math.abs(Math.sin(rigState.walkCycleRad)) * 3.8 * rigState.walkBlend;
+  // Principles #1, #2, #7, #10: Full 5-stage Pose-to-Pose victory leap (Anticipation -> Arc -> Squash Land!)
+  const victoryLeap =
+    rigState.animState === 'victory'
+      ? evaluateAnticipationLeap((rigState.victoryPhaseRad / (Math.PI * 2)) % 1, 14, 3.5)
+      : null;
+  const victoryBounce = victoryLeap ? -victoryLeap.offsetY : 0;
+  const victoryArcX = victoryLeap ? victoryLeap.offsetX * unit.facing : 0;
+  // Walk bob only occurs when stride is active (ZERO idle floating!)
+  const walkBounce =
+    rigState.walkBlend > 0.02
+      ? Math.abs(Math.sin(rigState.walkCycleRad)) * 2.8 * rigState.walkBlend
+      : 0;
 
-  const squashY = rigState.squashSpring.value;
-  const squashX = 2 - squashY; // volume-preserving squash & stretch
+  // Principle #1: Exact volume preservation (sx * sy === 1) combining spring physics + victory leap!
+  const combinedSy = rigState.squashSpring.value * (victoryLeap ? victoryLeap.sy : 1);
+  const { sx: squashX, sy: squashY } = volumePreservingScale(combinedSy, 0.74, 1.28);
 
   const faceExpr = pickFaceExpression(unit, rigState, clampedCharge, isActive);
   const weaponSkinId = unit.cosmetics?.weaponSkinId;
@@ -601,8 +647,36 @@ export function drawCharacterRig(
 
   ctx.save();
 
-  // Root transform at smoothed foot contact
-  ctx.translate(renderX + jitterX, renderY + jitterY - victoryBounce);
+  // Root transform at smoothed ground foot contact (grounded shadow stays ON floor even during victory leap!)
+  ctx.translate(renderX + jitterX, renderY + jitterY);
+
+  // Soft physically-coupled ground contact shadow (Principle #8 & #11: NEVER looks floating!)
+  if (unit.grounded && unit.alive) {
+    const sh = computeGroundedShadow(victoryBounce, squashX, 36);
+    ctx.save();
+    ctx.rotate(renderSlope);
+    ctx.fillStyle = `rgba(6, 12, 24, ${(0.44 * sh.alpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(victoryArcX * 0.4, 1, 15.5 * sh.scaleX, 4.6 * sh.scaleY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Active unit subtle tactical ground halo (anchored on ground plane)
+  if (isActive && unit.alive) {
+    const pulse = 0.55 + Math.sin(timeSec * 5) * 0.2;
+    ctx.save();
+    ctx.rotate(renderSlope);
+    ctx.strokeStyle = unit.team === 'alpha' ? `rgba(56, 189, 248, ${pulse})` : `rgba(251, 113, 133, ${pulse})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 19, 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Apply victory arc displacement ONLY to the body (shadow stayed glued to the earth!)
+  ctx.translate(victoryArcX, -victoryBounce);
 
   if (!unit.alive) {
     // Knockout tumble & fade
@@ -611,29 +685,7 @@ export function drawCharacterRig(
     ctx.rotate(rigState.koSpinRad * -unit.facing);
     ctx.translate(0, 18);
   } else {
-    ctx.rotate(renderSlope);
-  }
-
-  // Soft ground contact shadow when grounded
-  if (unit.grounded && unit.alive) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(10, 16, 28, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 15, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Active unit subtle tactical ground halo
-  if (isActive && unit.alive) {
-    const pulse = 0.55 + Math.sin(timeSec * 5) * 0.2;
-    ctx.save();
-    ctx.strokeStyle = unit.team === 'alpha' ? `rgba(56, 189, 248, ${pulse})` : `rgba(251, 113, 133, ${pulse})`;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 19, 6, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    ctx.rotate(renderSlope + (victoryLeap ? victoryLeap.rotRad * unit.facing : 0));
   }
 
   // Flip X for facing direction (+1 right, -1 left)
@@ -1065,15 +1117,20 @@ function drawFallbackSvgRig(
 
   ctx.restore(); // end pre-leg torso frame
 
-  // 3. Back & Front Legs (attached at hip y = -11)
+  // 3. Back & Front Legs with curved elliptical stride Arcs (Principle #7: planted support foot stays on ground!)
+  const backLegArcLift =
+    rigState.walkBlend > 0.02 ? Math.max(0, -Math.cos(rigState.walkCycleRad)) * 3.8 * rigState.walkBlend : 0;
+  const frontLegArcLift =
+    rigState.walkBlend > 0.02 ? Math.max(0, Math.cos(rigState.walkCycleRad)) * 3.8 * rigState.walkBlend : 0;
+
   ctx.save();
-  ctx.translate(-3.5, -11 - walkBounce * 0.5);
+  ctx.translate(-3.5, -11 - backLegArcLift);
   ctx.rotate(backLegAngle);
   drawPart(ctx, assets[`char_${skin}_leg_back`], 16, 16, 0.5, 0.25);
   ctx.restore();
 
   ctx.save();
-  ctx.translate(3.5, -11 - walkBounce * 0.5);
+  ctx.translate(3.5, -11 - frontLegArcLift);
   ctx.rotate(frontLegAngle);
   drawPart(ctx, assets[`char_${skin}_leg_front`], 16, 16, 0.5, 0.25);
   ctx.restore();
@@ -1381,7 +1438,7 @@ function drawCompanionMascot(
   ctx.restore();
 }
 
-/** Season 3 Mythic Santa Sovereign King — Nano Banana hand-painted character + articulated weapon! */
+/** Season 3 Mythic Santa Sovereign King — Grounded 3-Zone 12-Principles Articulation (ZERO idle floating!) */
 function drawSantaSovereignRig(
   ctx: CanvasRenderingContext2D,
   unit: UnitState,
@@ -1399,18 +1456,24 @@ function drawSantaSovereignRig(
   const aspect = santaSprite.naturalWidth / Math.max(1, santaSprite.naturalHeight);
   const drawH = 66;
   const drawW = drawH * aspect;
-  const lean = rigState.torsoLeanSpring.value * 0.45 + Math.sin(rigState.walkCycleRad) * rigState.walkBlend * 0.05;
+  const srcW = santaSprite.naturalWidth;
+  const srcH = santaSprite.naturalHeight;
+  const lean = rigState.torsoLeanSpring.value * 0.45 + Math.sin(rigState.walkCycleRad) * rigState.walkBlend * 0.055;
+  // Volume-preserving chest breathing anchored at ankle line (boots stay 100% planted on ground!)
+  const breathScale = volumePreservingScale(1 + breathY * 0.022);
+  const headLagRot = Math.sin(timeSec * 2.6 - 0.55) * 0.038 + rigState.hatSpring.value * 0.35;
 
   ctx.save();
-  ctx.translate(0, -walkBounce + breathY * 0.55);
+  // Translate vertically ONLY on real stride bounce — ZERO vertical float during idle!
+  ctx.translate(0, -walkBounce);
   ctx.rotate(lean);
 
   // Subtle festive golden-red aura beneath boots
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const halo = ctx.createRadialGradient(0, -24, 4, 0, -24, 34);
-  halo.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
-  halo.addColorStop(0.6, 'rgba(239, 68, 68, 0.14)');
+  halo.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
+  halo.addColorStop(0.6, 'rgba(239, 68, 68, 0.12)');
   halo.addColorStop(1, 'rgba(239, 68, 68, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
@@ -1418,7 +1481,60 @@ function drawSantaSovereignRig(
   ctx.fill();
   ctx.restore();
 
-  ctx.drawImage(santaSprite, -drawW * 0.5, -drawH + 2, drawW, drawH);
+  // 3-zone grounded draw (planted boots + breathing torso + overlapping-action crown/head)
+  const bootFrac = 0.22;
+  const headFrac = 0.38;
+  const midFrac = 1 - bootFrac - headFrac;
+  const bootH = drawH * bootFrac;
+  const midH = drawH * midFrac;
+  const headH = drawH * headFrac;
+  const srcBootY = Math.round(srcH * (1 - bootFrac));
+  const srcMidY = Math.round(srcH * headFrac);
+
+  // Boots locked firmly to y = 2
+  ctx.drawImage(
+    santaSprite,
+    0,
+    srcBootY - 2,
+    srcW,
+    srcH - srcBootY + 2,
+    -drawW * 0.5,
+    -bootH + 1,
+    drawW,
+    bootH + 1,
+  );
+  // Elastic breathing torso pivoting at ankle line
+  ctx.save();
+  ctx.translate(0, -bootH + 2);
+  ctx.scale(breathScale.sx, breathScale.sy);
+  ctx.drawImage(
+    santaSprite,
+    0,
+    srcMidY - 2,
+    srcW,
+    srcBootY - srcMidY + 4,
+    -drawW * 0.5,
+    -midH - 1,
+    drawW,
+    midH + 3,
+  );
+  // Phase-lagged head & crown
+  ctx.save();
+  ctx.translate(0, -midH + 1);
+  ctx.rotate(headLagRot);
+  ctx.drawImage(
+    santaSprite,
+    0,
+    0,
+    srcW,
+    srcMidY + 3,
+    -drawW * 0.5,
+    -headH - 1,
+    drawW,
+    headH + 2,
+  );
+  ctx.restore();
+  ctx.restore();
 
   // Articulated aimed weapon held at royal crimson glove height
   const weaponSprite = assets[weaponAssetKey] ?? assets[`weapon_${unit.weaponId}`];
@@ -1426,7 +1542,7 @@ function drawSantaSovereignRig(
     const aimRad = -(unit.aimAngleDeg * Math.PI) / 180;
     const recoil = rigState.recoilSpring.value * 0.55;
     ctx.save();
-    ctx.translate(8, -28);
+    ctx.translate(8, -28 + breathY * 0.5);
     ctx.rotate(aimRad);
     ctx.translate(-recoil - chargeRatio * 2.5, 0);
     if (usePremiumWeaponSkin && weaponSkinId && WEAPON_SKIN_GLOW_COLOR[weaponSkinId]) {

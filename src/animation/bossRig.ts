@@ -2,6 +2,11 @@
 // Uses boss_chassis, boss_plate_intact, boss_plate_cracked, boss_core, boss_telegraph, and boss_minion.
 
 import type { BossArmorPlate, BossTelegraph, UnitState } from '@shared/types';
+import {
+  WEIGHT_TIMING_PROFILES,
+  computeGroundedShadow,
+  volumePreservingScale,
+} from './principles';
 import type { AssetImageMap } from './rig';
 
 export interface BossRigRenderOptions {
@@ -110,8 +115,13 @@ export function drawBossRig(
   const plates: BossArmorPlate[] = boss.armorPlates ?? [];
   const allPlatesBroken = plates.length > 0 && plates.every((p) => p.destroyed);
 
-  const bobSpeed = isPhase2 ? 5.2 : 2.4;
-  const bobY = Math.sin(timeSec * bobSpeed) * (isPhase2 ? 3.2 : 2.2);
+  // Principles #1, #8, #9, #11: Colossal 40-ton siege tank — treads LOCKED to ground (y=0), ZERO floating!
+  // Hydraulic suspension breathes via volume-preserving squash/stretch + heavy hit recoil compression!
+  const timing = WEIGHT_TIMING_PROFILES.colossal;
+  const engineRate = isPhase2 ? timing.breathRateRad * 2.1 : timing.breathRateRad;
+  const enginePulse = Math.sin(timeSec * engineRate);
+  const hitRecoil = hitFlashSec > 0 ? Math.min(1, hitFlashSec / 0.07) * 0.085 : 0;
+  const chassisScale = volumePreservingScale(1 + enginePulse * timing.breathAmp - hitRecoil, 0.86, 1.08);
   const phase2TremorX = isPhase2 ? Math.sin(timeSec * 38) * 1.4 : 0;
 
   // Draw active telegraph reticle first so boss hull stays clearly readable
@@ -122,11 +132,12 @@ export function drawBossRig(
   ctx.save();
   ctx.translate(boss.x + phase2TremorX, boss.y);
 
-  // Heavy ground shadow
+  // Heavy grounded tread contact shadow (widens slightly during hydraulic compression!)
+  const shadow = computeGroundedShadow(0, chassisScale.sx);
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 12, 22, 0.45)';
+  ctx.fillStyle = 'rgba(8, 12, 22, 0.54)';
   ctx.beginPath();
-  ctx.ellipse(0, 2, 56, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 58 * shadow.scaleX, 12 * shadow.scaleY, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -146,15 +157,32 @@ export function drawBossRig(
     ctx.restore();
   }
 
-  ctx.translate(0, bobY);
+  // Secondary Action (#8): Heavy furnace exhaust steam puffs rising from smokestacks!
+  ctx.save();
+  for (let s = 0; s < 3; s++) {
+    const cycle = (timeSec * (isPhase2 ? 1.4 : 0.85) + s * 0.33) % 1;
+    const sx = (s % 2 === 0 ? -34 : 34) + Math.sin(cycle * 6 + s) * 6;
+    const sy = -96 - cycle * 32;
+    const sr = 5 + cycle * 10;
+    ctx.globalAlpha = (1 - cycle) * (isPhase2 ? 0.36 : 0.24);
+    ctx.fillStyle = isPhase2 ? '#fb923c' : '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 
-  // 1. Main armored chassis (treads resting at y = 0)
+  // Anchor volume-preserving hydraulic squash/stretch strictly at treads (0, 0)!
+  ctx.scale(chassisScale.sx, chassisScale.sy);
+
+  // 1. Main armored chassis (treads resting solidly at y = 0)
   drawCentered(ctx, assets['boss_chassis'], 0, -47, 132, 115, 0.5, 0.58);
 
-  // 2. Pulsing central reactor core (superheated & exposed in Phase 2 or when plates break)
+  // 2. Pulsing central reactor core (Overlapping Action #5: lags 0.45 rad behind chassis piston)
   const corePulseRate = isPhase2 || allPlatesBroken ? 9.5 : 4.2;
-  const coreScale = (isPhase2 ? 1.12 : 1.0) + Math.sin(timeSec * corePulseRate) * (isPhase2 ? 0.14 : 0.06);
-  const coreY = -53;
+  const coreScale =
+    (isPhase2 ? 1.12 : 1.0) + Math.sin(timeSec * corePulseRate - 0.45) * (isPhase2 ? 0.14 : 0.06);
+  const coreY = -53 + Math.sin(timeSec * engineRate - 0.5) * 1.4;
 
   ctx.save();
   ctx.translate(0, coreY);
@@ -202,10 +230,12 @@ export function drawBossRig(
 
     const hpRatio = plate.maxHp > 0 ? plate.hp / plate.maxHp : 1;
     const imgKey = hpRatio <= 0.5 ? 'boss_plate_cracked' : 'boss_plate_intact';
+    // Overlapping Action (#5): each armor plate has subtle staggered phase rattle
+    const plateLagY = Math.sin(timeSec * engineRate - 0.65 - i * 0.4) * 1.3;
     const plateWobble = hpRatio <= 0.5 ? Math.sin(timeSec * 18 + i) * 0.05 : 0;
 
     ctx.save();
-    ctx.translate(px, py);
+    ctx.translate(px, py + plateLagY);
     ctx.rotate(plateWobble);
     drawCentered(ctx, assets[imgKey], 0, 0, 40, 40, 0.5, 0.5);
 
@@ -247,21 +277,25 @@ export function drawBossMinion(
 ): void {
   if (!minion.alive) return;
 
-  const hoverY = Math.sin(timeSec * 5.2 + minion.x * 0.05) * 4.5;
-  const tilt = Math.max(-0.22, Math.min(0.22, minion.vx * 0.002));
+  // True flying drone: curved figure-8 arc hover + height-coupled ground shadow!
+  const hoverHeight = 14 + Math.sin(timeSec * 4.8 + minion.x * 0.05) * 5.2;
+  const hoverArcX = Math.cos(timeSec * 2.4 + minion.x * 0.05) * 2.4;
+  const tilt = Math.max(-0.22, Math.min(0.22, minion.vx * 0.002 + hoverArcX * 0.025));
+  const sh = computeGroundedShadow(hoverHeight, 1, 34);
 
   ctx.save();
   ctx.translate(minion.x, minion.y);
 
-  // Soft hover shadow
+  // Height-coupled ground shadow directly below flying drone
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 15, 28, 0.32)';
+  ctx.fillStyle = `rgba(10, 15, 28, ${(0.38 * sh.alpha).toFixed(3)})`;
   ctx.beginPath();
-  ctx.ellipse(0, 1, 14, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(hoverArcX * 0.5, 1, 14 * sh.scaleX, 4 * sh.scaleY, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  ctx.translate(0, -24 + hoverY);
+  const hoverY = 14 - hoverHeight;
+  ctx.translate(hoverArcX, -24 + hoverY);
   ctx.rotate(tilt);
   ctx.scale(minion.facing, 1);
 

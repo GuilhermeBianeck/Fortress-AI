@@ -23,3 +23,25 @@ export type {
 
 export { drawBossMinion, drawBossRig, drawBossTelegraph } from './bossRig';
 export type { BossRigRenderOptions } from './bossRig';
+
+export {
+  WEIGHT_TIMING_PROFILES,
+  clamp,
+  computeGroundedShadow,
+  computeProjectileVelocityScale,
+  easeInOutCubic,
+  easeInQuad,
+  easeOutBack,
+  easeOutCubic,
+  evaluateAnticipationLeap,
+  resolveLandingKingFacing,
+  sampleQuadraticArc,
+  volumePreservingScale,
+} from './principles';
+export type {
+  AnticipationLeapPose,
+  GroundedShadowMetrics,
+  Scale2D,
+  WeightClass,
+  WeightTimingProfile,
+} from './principles';
