@@ -344,7 +344,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             onClick={clickThen(onOpenStory)}
             data-testid="menu-story-btn"
-            className="royal-mode-tab col-span-full !min-h-[60px] !border-[#facc15] shadow-[0_0_20px_rgba(250,204,21,0.3)] sm:!min-h-[66px]"
+            className="royal-mode-tab royal-story-hero-tab col-span-full !min-h-[48px] !border-[#facc15] shadow-[0_0_20px_rgba(250,204,21,0.32)] sm:!min-h-[60px]"
           >
             <img
               src={STORY_WORLD_MAP_ART}
@@ -358,7 +358,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <Compass className="h-5 w-5 shrink-0 text-[#fde047]" />
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate font-royal text-xs font-black tracking-wide text-[#fff7d1] sm:text-sm">
-                    Story Campaign <span className="hidden sm:inline">• Road to Citadel</span>
+                    Story Campaign{' '}
+                    <span className="hidden sm:inline lg:hidden xl:inline">• Road to Citadel</span>
                   </span>
                   <span className="royal-mode-sub !text-[#d9f99d]">
                     20 Quests • Monsters, Perks &amp; Sound Unlocks

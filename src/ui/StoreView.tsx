@@ -637,9 +637,9 @@ export const StoreView: React.FC<StoreViewProps> = ({ profileStore, assets, onBa
           </div>
         </main>
       ) : (
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 lg:flex-row lg:overflow-hidden lg:px-6">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 pb-[max(18px,env(safe-area-inset-bottom,0px))] lg:flex-row lg:overflow-hidden lg:px-6">
           {/* Cosmetic Catalog Grid */}
-          <section className="min-h-0 flex-1 lg:overflow-y-auto lg:pr-1">
+          <section className="shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {displayedItems.map((item) => {
                 const rarity = RARITY_STYLES[item.rarity];

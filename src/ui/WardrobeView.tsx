@@ -260,7 +260,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
         </div>
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 lg:flex-row lg:overflow-hidden lg:px-6">
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 pb-[max(18px,env(safe-area-inset-bottom,0px))] lg:flex-row lg:overflow-hidden lg:px-6">
         {/* Left: Live Royal King Stage */}
         <aside className="royal-parchment flex w-full shrink-0 flex-col gap-3 p-3.5 lg:w-[370px] lg:overflow-y-auto xl:w-[420px]">
           <div className="flex items-center justify-between">
@@ -347,7 +347,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
         </aside>
 
         {/* Right: 6 Slot Tabs + Owned & Locked Items */}
-        <section className="royal-parchment flex min-h-0 flex-1 flex-col overflow-hidden">
+        <section className="royal-parchment flex shrink-0 flex-col lg:min-h-0 lg:flex-1 lg:overflow-hidden">
           <div className="royal-subbar flex shrink-0 flex-wrap items-center gap-1.5 p-2.5">
             {SLOT_TABS.map((slot) => {
               const isActive = activeSlot === slot.id;
@@ -377,7 +377,7 @@ export const WardrobeView: React.FC<WardrobeViewProps> = ({
             })}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <h3 className="mb-2.5 font-royal text-xs font-black uppercase text-[#ffe694]">
               Owned {SLOT_TABS.find((s) => s.id === activeSlot)?.label} ({slotItems.owned.length})
             </h3>

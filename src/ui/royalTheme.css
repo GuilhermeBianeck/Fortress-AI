@@ -143,8 +143,9 @@ body,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
-  padding: max(10px, env(safe-area-inset-top, 0px)) 18px 11px;
+  gap: 8px 12px;
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 11px
+    max(14px, env(safe-area-inset-left, 0px));
   background: linear-gradient(180deg, #1b3666 0%, #0e2144 58%, #09152e 100%);
   border-bottom: 2.5px solid #e6b244;
   box-shadow:
@@ -434,8 +435,137 @@ body,
 }
 
 /* ============================================================================
-   MAIN MENU — SUPERCELL ROYAL ARTILLERY COURTYARD STAGE (Desktop + Mobile)
+   MAIN MENU — SUPERCELL ROYAL ARTILLERY COURTYARD STAGE
+   (iPhone SE, iPhone Pro/Max, Foldable Duo, iPad Portrait & Landscape, Desktop)
    ============================================================================ */
+
+@keyframes royalBackdropBreathe {
+  0%,
+  100% {
+    transform: scale(1.015) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.055) translate3d(0, -0.6%, 0);
+  }
+}
+
+@keyframes royalLogoFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+    filter:
+      drop-shadow(0 8px 16px rgba(4, 12, 28, 0.78))
+      drop-shadow(0 0 22px rgba(255, 206, 78, 0.34));
+  }
+  50% {
+    transform: translateY(-5px) scale(1.018);
+    filter:
+      drop-shadow(0 13px 22px rgba(4, 12, 28, 0.84))
+      drop-shadow(0 0 32px rgba(255, 218, 102, 0.52));
+  }
+}
+
+@keyframes royalKingBreatheLeft {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1, 1) rotate(-0.6deg);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.02, 0.985) rotate(0.8deg);
+  }
+}
+
+@keyframes royalKingBreatheRight {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1, 1) rotate(0.6deg);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.02, 0.985) rotate(-0.8deg);
+  }
+}
+
+@keyframes royalKingCheerJump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(-18px) scale(1.09, 1.06);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.04, 0.97);
+  }
+  75% {
+    transform: translateY(-12px) scale(1.07, 1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes royalSheenSweep {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  85%,
+  100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+@keyframes royalCtaGlowPulse {
+  0%,
+  100% {
+    filter:
+      drop-shadow(0 8px 18px rgba(4, 206, 94, 0.48))
+      drop-shadow(0 4px 0 #663c08);
+  }
+  50% {
+    filter:
+      drop-shadow(0 10px 26px rgba(28, 245, 126, 0.72))
+      drop-shadow(0 4px 0 #663c08);
+  }
+}
+
+@keyframes royalVsPulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+    box-shadow:
+      0 0 18px rgba(255, 208, 64, 0.65),
+      inset 0 1px 0 rgba(255, 252, 224, 0.85);
+  }
+  50% {
+    transform: scale(1.1) rotate(3deg);
+    box-shadow:
+      0 0 28px rgba(255, 224, 96, 0.95),
+      inset 0 1px 0 rgba(255, 252, 224, 0.95);
+  }
+}
+
+@keyframes royalFuseFlicker {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.38);
+    opacity: 1;
+  }
+}
+
+@keyframes royalConsolePopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
 .royal-menu-root {
   position: relative;
@@ -448,6 +578,15 @@ body,
   isolation: isolate;
 }
 
+.royal-menu-courtyard-pic {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
 .royal-menu-courtyard {
   position: absolute;
   inset: 0;
@@ -458,6 +597,8 @@ body,
   pointer-events: none;
   user-select: none;
   z-index: 0;
+  animation: royalBackdropBreathe 18s ease-in-out infinite;
+  will-change: transform;
 }
 
 .royal-menu-atmosphere {
@@ -466,14 +607,23 @@ body,
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(9, 22, 48, 0.12) 0%, rgba(7, 17, 38, 0.44) 100%),
+    radial-gradient(ellipse at 50% 34%, rgba(9, 22, 48, 0.04) 0%, rgba(7, 17, 38, 0.36) 100%),
     linear-gradient(
       180deg,
-      rgba(8, 24, 54, 0.42) 0%,
-      rgba(10, 26, 56, 0.06) 24%,
-      rgba(8, 20, 44, 0.14) 76%,
-      rgba(5, 13, 28, 0.65) 100%
+      rgba(8, 24, 54, 0.32) 0%,
+      rgba(10, 26, 56, 0.02) 26%,
+      rgba(8, 20, 44, 0.1) 66%,
+      rgba(5, 13, 28, 0.62) 100%
     );
+}
+
+.royal-menu-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
 }
 
 /* Top Resource Bar */
@@ -656,6 +806,15 @@ body,
   z-index: 20;
 }
 
+.royal-menu-logo-stage {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  pointer-events: none;
+}
+
 .royal-menu-logo {
   position: relative;
   z-index: 25;
@@ -664,9 +823,136 @@ body,
   margin-bottom: -24px;
   pointer-events: none;
   user-select: none;
-  filter:
-    drop-shadow(0 8px 16px rgba(4, 12, 28, 0.72))
-    drop-shadow(0 0 18px rgba(255, 198, 72, 0.28));
+  animation: royalLogoFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Portrait / Foldable Duo / iPad Portrait Dedicated Unobstructed Living Kings Showcase */
+.royal-portrait-kings-stage {
+  display: none;
+  position: relative;
+  z-index: 22;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-bottom: -6px;
+}
+
+.royal-portrait-king-btn {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 8px 14px rgba(3, 10, 24, 0.72));
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.royal-portrait-king-btn:active {
+  transform: scale(0.95);
+}
+
+.royal-portrait-king-btn.is-left .royal-portrait-king-img {
+  animation: royalKingBreatheLeft 2.8s ease-in-out infinite;
+}
+
+.royal-portrait-king-btn.is-right .royal-portrait-king-img {
+  transform: scaleX(-1);
+  animation: royalKingBreatheRight 2.8s ease-in-out infinite 0.55s;
+}
+
+.royal-portrait-king-btn.is-cheering {
+  animation: royalKingCheerJump 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.royal-portrait-king-img {
+  position: relative;
+  z-index: 2;
+  height: clamp(120px, 18.5dvh, 186px);
+  width: auto;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.royal-portrait-king-btn .royal-hero-cannon {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: clamp(62px, 15vw, 94px);
+  margin-left: -26px;
+  margin-bottom: 4px;
+}
+
+.royal-portrait-king-btn.is-right .royal-hero-cannon {
+  order: -1;
+  margin-left: 0;
+  margin-right: -26px;
+  transform: scaleX(-1);
+}
+
+.royal-portrait-vs-crest {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid #fff3b0;
+  background: radial-gradient(circle at 35% 30%, #ffdf6e 0%, #e67e12 58%, #9b220d 100%);
+  animation: royalVsPulse 2.4s ease-in-out infinite;
+}
+
+.royal-vs-label {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fffbe6;
+  text-shadow: 0 2px 3px rgba(56, 10, 4, 0.9);
+}
+
+.royal-king-ground-glow {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 16px;
+  border-radius: 999px;
+  filter: blur(6px);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.royal-king-ground-glow.is-ember {
+  background: radial-gradient(ellipse at center, rgba(255, 118, 56, 0.85) 0%, transparent 72%);
+}
+
+.royal-king-ground-glow.is-ivory {
+  background: radial-gradient(ellipse at center, rgba(78, 212, 255, 0.85) 0%, transparent 72%);
+}
+
+.royal-cannon-fuse-spark {
+  position: absolute;
+  top: 16%;
+  right: 12%;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 0%, #ffe066 45%, rgba(255, 110, 20, 0) 78%);
+  box-shadow: 0 0 12px rgba(255, 196, 64, 0.95);
+  animation: royalFuseFlicker 0.65s ease-in-out infinite;
+  pointer-events: none;
 }
 
 /* Sculpted Midnight Royal Navy + 3D Forged Gold Console Shield */
@@ -685,25 +971,27 @@ body,
   );
   box-shadow:
     0 16px 42px rgba(4, 11, 26, 0.78),
-    0 0 36px rgba(255, 176, 48, 0.2),
+    0 0 36px rgba(255, 176, 48, 0.24),
     0 5px 0 #5b3609;
+  animation: royalConsolePopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .royal-console-inner {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 30px 18px 18px;
+  gap: 11px;
+  padding: 28px 18px 16px;
   border-radius: 18.5px;
   background:
-    radial-gradient(ellipse at 50% 4%, rgba(62, 136, 238, 0.24) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 4%, rgba(62, 136, 238, 0.26) 0%, transparent 55%),
     radial-gradient(circle at 0% 62%, rgba(255, 166, 48, 0.2) 0%, transparent 34%),
     radial-gradient(circle at 100% 62%, rgba(255, 166, 48, 0.2) 0%, transparent 34%),
-    linear-gradient(180deg, #182f59 0%, #0e1f3e 46%, #08142b 100%);
+    linear-gradient(180deg, rgba(24, 47, 89, 0.9) 0%, rgba(14, 31, 62, 0.92) 48%, rgba(8, 20, 43, 0.95) 100%);
+  backdrop-filter: blur(10px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 245, 196, 0.35),
-    inset 0 0 0 1.5px rgba(235, 186, 82, 0.35),
+    inset 0 1px 0 rgba(255, 245, 196, 0.38),
+    inset 0 0 0 1.5px rgba(235, 186, 82, 0.38),
     inset 0 -18px 34px rgba(3, 8, 20, 0.65);
 }
 
@@ -894,7 +1182,25 @@ body,
 }
 
 .royal-mode-tab:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.985);
+}
+
+.royal-story-hero-tab::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 28%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 248, 200, 0) 0%,
+    rgba(255, 240, 160, 0.28) 50%,
+    rgba(255, 248, 200, 0) 100%
+  );
+  animation: royalSheenSweep 4.6s ease-in-out infinite 1.2s;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .royal-mode-tab[aria-pressed='true'] {
@@ -938,22 +1244,21 @@ body,
   border: 0;
   background: transparent;
   cursor: pointer;
-  filter:
-    drop-shadow(0 8px 18px rgba(4, 206, 94, 0.45))
-    drop-shadow(0 4px 0 #663c08);
-  transition: filter 140ms ease, transform 110ms ease;
+  animation: royalCtaGlowPulse 2.8s ease-in-out infinite;
+  transition: filter 140ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
   touch-action: manipulation;
 }
 
 .royal-emerald-cta-shell:hover {
+  transform: translateY(-2px) scale(1.015);
   filter:
-    brightness(1.08)
-    drop-shadow(0 10px 24px rgba(16, 232, 112, 0.62))
+    brightness(1.1)
+    drop-shadow(0 12px 28px rgba(22, 245, 122, 0.7))
     drop-shadow(0 4px 0 #663c08);
 }
 
 .royal-emerald-cta-shell:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.985);
 }
 
 .royal-emerald-cta-bezel {
@@ -1013,7 +1318,7 @@ body,
   overflow: hidden;
 }
 
-/* Curved top crystal glass reflection */
+/* Curved top crystal glass reflection + continuous glossy gleam sweep */
 .royal-emerald-cta-core::before {
   content: '';
   position: absolute;
@@ -1022,7 +1327,24 @@ body,
   right: 24px;
   height: 44%;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.royal-emerald-cta-core::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 252, 224, 0.48) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: royalSheenSweep 3.8s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -1070,39 +1392,61 @@ body,
   transform: translateY(1px);
 }
 
-/* Flanking Royal Hero Kings & Cannons (Desktop full army, Mobile peeking busts!) */
+/* Flanking Interactive Royal Hero Kings & Siege Cannons (Desktop & Wide Landscape) */
 .royal-menu-kings-layer {
   position: absolute;
   inset: auto 0 38px 0;
-  z-index: 12;
+  z-index: 16;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   pointer-events: none;
-  padding: 0 max(18px, 3vw);
+  padding: 0 max(16px, 2.8vw);
 }
 
 .royal-hero-king-group {
   position: relative;
   display: flex;
   align-items: flex-end;
-  filter: drop-shadow(0 8px 14px rgba(4, 14, 28, 0.65));
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 18px rgba(4, 14, 28, 0.72));
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.royal-hero-king-group:hover {
+  transform: scale(1.045);
+}
+
+.royal-hero-king-group.is-left .royal-hero-king-img {
+  animation: royalKingBreatheLeft 3s ease-in-out infinite;
+}
+
+.royal-hero-king-group.is-right .royal-hero-king-img {
+  transform: scaleX(-1);
+  animation: royalKingBreatheRight 3s ease-in-out infinite 0.6s;
+}
+
+.royal-hero-king-group.is-cheering {
+  animation: royalKingCheerJump 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .royal-hero-king-img {
-  width: clamp(138px, 16vw, 238px);
+  position: relative;
+  z-index: 2;
+  width: clamp(136px, 15.5vw, 238px);
   height: auto;
   user-select: none;
   pointer-events: none;
 }
 
-.royal-hero-king-group.is-right .royal-hero-king-img {
-  transform: scaleX(-1);
-}
-
 .royal-hero-cannon {
   position: relative;
-  width: clamp(110px, 11.5vw, 178px);
+  z-index: 3;
+  width: clamp(104px, 11vw, 178px);
   aspect-ratio: 512 / 320;
   margin-left: -34px;
   margin-bottom: 6px;
@@ -1154,22 +1498,144 @@ body,
 }
 
 /* ============================================================================
-   RESPONSIVE MENU ADAPTATIONS (Mobile Portrait 390x844 & Landscape 844x390)
+   RESPONSIVE MENU ADAPTATIONS
+   (iPad Landscape, iPad Portrait, Foldable/Duo, iPhone Pro/Max, iPhone SE, Phone Landscape)
    ============================================================================ */
 
-@media (max-width: 960px) {
-  .royal-menu-seal {
-    display: none !important;
+/* iPad Landscape & Mid-Width Desktop (1024px - 1220px): keep console & flanking Kings 100% separated! */
+@media (max-width: 1220px) and (min-width: 1024px) {
+  .royal-menu-hero-wrap {
+    width: min(414px, 43vw);
+  }
+  .royal-menu-logo {
+    width: min(336px, 86%);
+    margin-bottom: -20px;
+  }
+  .royal-hero-king-img {
+    width: clamp(130px, 14vw, 178px);
   }
   .royal-hero-cannon {
-    display: none;
+    width: clamp(86px, 9.5vw, 124px);
+    margin-left: -24px;
+  }
+  .royal-hero-king-group.is-right .royal-hero-cannon {
+    margin-right: -24px;
   }
 }
 
+/* Portrait Tablets (iPad Portrait 768x1024 / 820x1180), Foldable Duo (540x720) & ALL Mobile Portrait:
+   Full Unobstructed Living Kings & Cannons ABOVE the Frosted Console over our 9:16 Portrait Castle Backdrop! */
+@media (max-width: 1023px) and (orientation: portrait), (max-width: 760px) {
+  .royal-menu-seal {
+    display: none !important;
+  }
+  .royal-menu-courtyard {
+    object-position: center 28%;
+  }
+  .royal-menu-kings-layer {
+    display: none !important;
+  }
+  .royal-portrait-kings-stage {
+    display: flex;
+  }
+  .royal-menu-center {
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 4px max(12px, env(safe-area-inset-right, 0px)) 56px
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+  .royal-menu-hero-wrap {
+    width: min(520px, 100%);
+    margin: auto 0;
+  }
+  .royal-menu-logo {
+    width: min(328px, 78%);
+    margin-bottom: -6px;
+  }
+  .royal-console-inner {
+    gap: 9px;
+    padding: 14px 14px 14px;
+  }
+  .royal-commander-divider {
+    display: none;
+  }
+  .royal-commander-input-wrap {
+    height: 40px;
+  }
+  .royal-commander-input-wrap input {
+    font-size: 14.5px;
+  }
+}
+
+/* iPad Portrait (700px - 1023px portrait): luxurious full-height Kings showcase! */
+@media (min-width: 700px) and (max-width: 1023px) and (orientation: portrait) {
+  .royal-menu-logo {
+    width: min(390px, 72%);
+    margin-bottom: -4px;
+  }
+  .royal-portrait-kings-stage {
+    padding: 4px 14px 0;
+    margin-bottom: -8px;
+  }
+  .royal-portrait-king-img {
+    height: clamp(180px, 21.5dvh, 240px);
+  }
+  .royal-portrait-king-btn .royal-hero-cannon {
+    width: 102px;
+    margin-left: -30px;
+  }
+  .royal-portrait-king-btn.is-right .royal-hero-cannon {
+    margin-right: -30px;
+  }
+  .royal-portrait-vs-crest {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 36px;
+  }
+  .royal-vs-label {
+    font-size: 16px;
+  }
+}
+
+/* Foldable / Surface Duo & Mid-Width Portrait (480px - 699px, e.g. 540x720) */
+@media (min-width: 480px) and (max-width: 699px) and (orientation: portrait) {
+  .royal-menu-logo {
+    width: 248px;
+    margin-bottom: -8px;
+  }
+  .royal-portrait-king-img {
+    height: clamp(114px, 16.5dvh, 146px);
+  }
+  .royal-portrait-king-btn .royal-hero-cannon {
+    width: 74px;
+    margin-left: -24px;
+  }
+  .royal-portrait-king-btn.is-right .royal-hero-cannon {
+    margin-right: -24px;
+  }
+  .royal-console-inner {
+    gap: 8px;
+    padding: 11px 13px 12px;
+  }
+  .royal-mode-tab {
+    min-height: 52px;
+    padding: 6px 8px;
+  }
+  .royal-emerald-cta-core {
+    min-height: 54px;
+    font-size: 24px;
+  }
+  .royal-council-btn {
+    min-height: 54px;
+  }
+}
+
+/* Phones (iPhone 14/15/16, Pro, Pro Max, Android <= 640px) */
 @media (max-width: 640px) {
   .royal-menu-topbar {
     gap: 4px;
-    padding: max(8px, env(safe-area-inset-top, 0px)) 7px 2px;
+    padding: max(6px, env(safe-area-inset-top, 0px)) max(7px, env(safe-area-inset-right, 0px)) 2px
+      max(7px, env(safe-area-inset-left, 0px));
   }
   .royal-tier-pill {
     min-height: 34px;
@@ -1183,7 +1649,7 @@ body,
     border-radius: 6px;
   }
   .royal-tier-xp-track {
-    min-width: 52px;
+    min-width: 50px;
     height: 4px;
   }
   .royal-tier-count-badge {
@@ -1209,99 +1675,130 @@ body,
     border-radius: 9px;
   }
   .royal-menu-center {
-    justify-content: flex-start;
-    padding: 8px 12px 92px;
+    padding: 2px 10px 48px;
   }
   .royal-menu-logo {
-    width: min(312px, 88%);
-    margin-bottom: -19px;
+    width: min(244px, 68%);
+    margin-bottom: -10px;
+  }
+  .royal-portrait-kings-stage {
+    padding: 0 2px;
+    margin-bottom: -6px;
+  }
+  .royal-portrait-king-img {
+    height: clamp(118px, 17dvh, 162px);
+  }
+  .royal-portrait-king-btn .royal-hero-cannon {
+    width: clamp(56px, 14.5vw, 72px);
+    margin-left: -24px;
+  }
+  .royal-portrait-king-btn.is-right .royal-hero-cannon {
+    margin-right: -24px;
+  }
+  .royal-portrait-vs-crest {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 18px;
+  }
+  .royal-vs-label {
+    font-size: 11.5px;
+  }
+  .royal-console-frame {
+    border-radius: 18px;
+    padding: 3px;
   }
   .royal-console-inner {
-    gap: 10px;
-    padding: 25px 13px 14px;
+    gap: 7px;
+    padding: 11px 11px 11px;
+    border-radius: 15px;
   }
   .royal-commander-input-wrap {
-    height: 44px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .royal-commander-input-wrap input {
+    font-size: 13.5px;
+    padding: 0 36px 0 36px;
+  }
+  .royal-commander-edit-pill {
+    width: 24px;
+    height: 24px;
+    right: 5px;
+  }
+  .royal-mode-grid {
+    gap: 6px;
   }
   .royal-mode-tab {
-    min-height: 54px;
-    font-size: 12.5px;
-    padding: 6px 8px;
+    min-height: 48px;
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: 11px;
   }
   .royal-mode-sub {
     font-size: 8.5px;
   }
   .royal-emerald-cta-core {
-    min-height: 60px;
-    font-size: 26px;
+    min-height: 50px;
+    font-size: 23px;
+    padding: 6px 18px;
   }
   .royal-council-grid {
-    gap: 6px;
+    gap: 5px;
   }
   .royal-council-btn {
-    min-height: 60px;
-    font-size: 10px;
-    border-radius: 11px;
-    padding: 5px 2px;
-  }
-  .royal-menu-kings-layer {
-    bottom: 34px;
-    padding: 0 0;
-  }
-  .royal-hero-king-img {
-    width: 148px;
+    min-height: 52px;
+    font-size: 9.5px;
+    border-radius: 10px;
+    padding: 4px 2px;
+    gap: 3px;
   }
   .royal-legal-dock {
-    width: calc(100% - 10px);
-    padding: 7px 10px max(7px, env(safe-area-inset-bottom, 0px));
-    font-size: 9.5px;
+    width: calc(100% - 8px);
+    padding: 5px 8px max(5px, env(safe-area-inset-bottom, 0px));
+    font-size: 9px;
+  }
+  .royal-legal-diamond {
+    width: 13px;
+    height: 13px;
+    top: -7px;
   }
 }
 
-/* Mobile Short Landscape (e.g. 844x390) */
-@media (max-height: 500px) and (orientation: landscape) {
-  .royal-menu-topbar {
-    padding: 4px 10px 0;
-  }
-  .royal-tier-pill,
-  .royal-currency-pill,
-  .royal-sq-icon-btn {
-    min-height: 32px;
-    height: 32px;
-    font-size: 11px;
-  }
-  .royal-menu-center {
-    padding: 0 10px 30px;
-    overflow-y: auto;
-  }
-  .royal-menu-hero-wrap {
-    width: min(440px, 92%);
-  }
+/* Compact iPhone SE (375x667) & Short Portrait Devices */
+@media (max-width: 420px) and (max-height: 700px) {
   .royal-menu-logo {
-    width: 215px;
-    margin-bottom: -14px;
+    width: 196px;
+    margin-bottom: -10px;
+  }
+  .royal-portrait-king-img {
+    height: 98px;
+  }
+  .royal-portrait-king-btn .royal-hero-cannon {
+    width: 48px;
+    margin-left: -20px;
+  }
+  .royal-portrait-king-btn.is-right .royal-hero-cannon {
+    margin-right: -20px;
+  }
+  .royal-portrait-vs-crest {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 14px;
+  }
+  .royal-vs-label {
+    font-size: 10px;
   }
   .royal-console-inner {
     gap: 6px;
-    padding: 18px 12px 10px;
-  }
-  .royal-commander-divider {
-    display: none;
+    padding: 9px 10px 9px;
   }
   .royal-commander-input-wrap {
-    height: 34px;
-  }
-  .royal-commander-input-wrap input {
-    font-size: 13px;
-  }
-  .royal-mode-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    height: 32px;
   }
   .royal-mode-tab {
-    min-height: 40px;
-    font-size: 11px;
-    padding: 4px 6px;
+    min-height: 42px;
+    padding: 4px 7px;
+    font-size: 11.5px;
   }
   .royal-mode-sub {
     display: none;
@@ -1312,25 +1809,112 @@ body,
   }
   .royal-council-btn {
     min-height: 44px;
+  }
+}
+
+/* Mobile & Foldable Short Landscape (e.g. 844x390, 717x512) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .royal-menu-seal {
+    display: none !important;
+  }
+  .royal-portrait-kings-stage {
+    display: none !important;
+  }
+  .royal-menu-kings-layer {
+    display: flex !important;
+    bottom: 24px;
+    padding: 0 max(8px, env(safe-area-inset-left, 0px));
+  }
+  .royal-hero-cannon {
+    display: none;
+  }
+  .royal-hero-king-img {
+    width: clamp(88px, 13.5vw, 126px);
+  }
+  .royal-menu-topbar {
+    padding: 4px max(10px, env(safe-area-inset-right, 0px)) 0
+      max(10px, env(safe-area-inset-left, 0px));
+  }
+  .royal-tier-pill,
+  .royal-currency-pill,
+  .royal-sq-icon-btn {
+    min-height: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+  .royal-menu-center {
+    padding: 0 10px 26px;
+    justify-content: center;
+    overflow-y: auto;
+  }
+  .royal-menu-hero-wrap {
+    width: min(440px, 60vw);
+  }
+  .royal-menu-logo {
+    width: 190px;
+    margin-bottom: -14px;
+  }
+  .royal-console-inner {
+    gap: 5px;
+    padding: 15px 10px 8px;
+  }
+  .royal-commander-divider {
+    display: none;
+  }
+  .royal-commander-input-wrap {
+    height: 30px;
+  }
+  .royal-commander-input-wrap input {
+    font-size: 12.5px;
+  }
+  .royal-mode-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .royal-mode-tab {
+    min-height: 38px;
+    font-size: 10.5px;
+    padding: 4px 6px;
+  }
+  .royal-mode-sub {
+    display: none;
+  }
+  .royal-emerald-cta-core {
+    min-height: 40px;
+    font-size: 18px;
+  }
+  .royal-council-btn {
+    min-height: 38px;
     flex-direction: row;
     gap: 4px;
     font-size: 10px;
-    padding: 4px 4px;
-  }
-  .royal-menu-kings-layer {
-    bottom: 24px;
-  }
-  .royal-hero-king-img {
-    width: 102px;
+    padding: 3px 4px;
   }
   .royal-legal-dock {
-    padding: 4px 12px;
-    font-size: 9px;
+    padding: 3px 12px max(3px, env(safe-area-inset-bottom, 0px));
+    font-size: 8.5px;
   }
   .royal-legal-diamond {
-    width: 12px;
-    height: 12px;
-    top: -6px;
+    width: 10px;
+    height: 10px;
+    top: -5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-menu-courtyard,
+  .royal-menu-logo,
+  .royal-portrait-king-btn,
+  .royal-portrait-king-img,
+  .royal-hero-king-group,
+  .royal-hero-king-img,
+  .royal-emerald-cta-shell,
+  .royal-emerald-cta-core::after,
+  .royal-portrait-vs-crest,
+  .royal-cannon-fuse-spark,
+  .royal-console-frame {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

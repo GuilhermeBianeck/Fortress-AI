@@ -146,9 +146,9 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-12 lg:overflow-hidden lg:p-5">
+      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 pb-[max(18px,env(safe-area-inset-bottom,0px))] lg:grid-cols-12 lg:overflow-hidden lg:p-5">
         {/* 17-Weapon Old-Age Medieval Armory */}
-        <section className="royal-parchment flex flex-col overflow-hidden p-4 lg:col-span-7">
+        <section className="royal-parchment flex flex-col p-4 lg:col-span-7 lg:overflow-hidden">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-royal text-sm font-black text-[#ffe694]">
               <Crosshair className="h-4 w-4 text-[#ffd262]" />
@@ -192,7 +192,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
             </div>
           )}
 
-          <div className="grid flex-1 grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+          <div className="grid max-h-[380px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3 lg:max-h-none lg:flex-1">
             {filteredWeapons.map((w) => {
               const active = w.id === config.weaponId;
               const inspected = w.id === inspectedWeapon.id;
@@ -293,7 +293,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
         </section>
 
         {/* Right: Battlefield Realms, Format & Fair AI */}
-        <section className="flex flex-col gap-4 overflow-y-auto pr-1 lg:col-span-5">
+        <section className="flex flex-col gap-4 lg:col-span-5 lg:overflow-y-auto lg:pr-1">
           {/* Map Picker */}
           <div className="royal-parchment p-4">
             <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -302,7 +302,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
                 <span>Battlefield Realm ({maps.length} Destructible Maps)</span>
               </div>
               <span className="rounded border border-[#e3b046]/65 bg-[#071429] px-2 py-0.5 text-[10px] font-black uppercase text-[#ffe492]">
-                {selectedMapObj ? selectedMapObj.hazardType : 'ALL 9 REALMS'}
+                {selectedMapObj ? selectedMapObj.hazardType : `ALL ${maps.length} REALMS`}
               </span>
             </div>
 

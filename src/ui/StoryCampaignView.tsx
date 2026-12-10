@@ -184,8 +184,15 @@ export const StoryCampaignView: React.FC<StoryCampaignViewProps> = ({
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#061329]/90 via-[#07152c]/82 to-[#040c1a]/95"
       />
 
-      {/* Top Royal Campaign Header */}
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#e5b348]/45 bg-gradient-to-b from-[#0e264a]/95 to-[#081730]/95 px-3 py-2 shadow-[0_6px_24px_rgba(0,0,0,0.45)] sm:px-5 sm:py-2.5">
+      {/* Top Royal Campaign Header (iPhone Notch & Safe-Area Aware) */}
+      <header
+        className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#e5b348]/45 bg-gradient-to-b from-[#0e264a]/95 to-[#081730]/95 px-3 py-2 shadow-[0_6px_24px_rgba(0,0,0,0.45)] sm:px-5 sm:py-2.5"
+        style={{
+          paddingTop: 'max(8px, env(safe-area-inset-top, 0px))',
+          paddingLeft: 'max(12px, env(safe-area-inset-left, 0px))',
+          paddingRight: 'max(12px, env(safe-area-inset-right, 0px))',
+        }}
+      >
         <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             type="button"
@@ -281,7 +288,11 @@ export const StoryCampaignView: React.FC<StoryCampaignViewProps> = ({
                 >
                   <div className="min-w-0">
                     <p className="truncate font-royal text-[10px] font-black uppercase tracking-wider text-[#ffe899] sm:text-[11px]">
-                      Act {act.roman}: {act.title}
+                      Act {act.roman}
+                      <span className="hidden xl:inline">: {act.title}</span>
+                    </p>
+                    <p className="truncate text-[9.5px] font-semibold text-[#9ec2ea] xl:hidden">
+                      {act.title}
                     </p>
                     <p className="hidden truncate text-[9.5px] font-semibold text-[#9ec2ea] xl:block">
                       {act.subtitle}
@@ -806,8 +817,13 @@ export const StoryCampaignView: React.FC<StoryCampaignViewProps> = ({
             </div>
           </div>
 
-          {/* Sticky Launch Quest Footer */}
-          <div className="shrink-0 border-t border-[#e5b348]/40 bg-[#061327]/96 p-3 sm:p-3.5">
+          {/* Sticky Launch Quest Footer (Safe-Area Bottom Aware for iPhone Home Bar) */}
+          <div
+            className="shrink-0 border-t border-[#e5b348]/40 bg-[#061327]/96 p-3 sm:p-3.5"
+            style={{
+              paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))',
+            }}
+          >
             {stageUnlocked ? (
               <button
                 type="button"
