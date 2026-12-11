@@ -62,8 +62,17 @@ function resolveDefaultWsUrl(): string {
   if (envUrl && envUrl.trim().length > 0) {
     return envUrl.trim().replace(/^https:\/\//i, 'wss://').replace(/^http:\/\//i, 'ws://');
   }
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  const isNative =
+    Boolean(cap?.isNativePlatform?.()) ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'ionic:';
+  const host = window.location.hostname || 'localhost';
+  if (isNative || host === 'www.fortressbattle.com' || host === 'fortressbattle.com') {
+    return 'wss://api.fortressbattle.com';
+  }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.hostname || 'localhost'}:3001`;
+  return `${proto}//${host}:3001`;
 }
 
 export const LobbyView: React.FC<LobbyViewProps> = ({

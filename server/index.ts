@@ -48,10 +48,21 @@ export function startFortressServer(
     const email = new EmailService(opts.emailOptions);
 
     const app = express();
-    const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '')
+    const configuredOrigins = (process.env.ALLOWED_ORIGINS ?? '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    // Always permit Capacitor iOS & Android native WebView origins when an allowlist is set
+    const NATIVE_CAPACITOR_ORIGINS = [
+      'capacitor://localhost',
+      'ionic://localhost',
+      'https://localhost',
+      'http://localhost',
+    ];
+    const allowedOrigins =
+      configuredOrigins.length > 0
+        ? Array.from(new Set([...configuredOrigins, ...NATIVE_CAPACITOR_ORIGINS]))
+        : [];
 
     app.use(
       cors({

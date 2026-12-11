@@ -963,6 +963,107 @@ export function createPlatformApiRouter(
   });
 
   // ---------------------------------------------------------------------------
+  // REVENUECAT SERVER-TO-SERVER WEBHOOK (STOREKIT 2 & GOOGLE PLAY BILLING)
+  // ---------------------------------------------------------------------------
+
+  router.post('/payments/revenuecat-webhook', (req, res) => {
+    const expectedAuth = (process.env.REVENUECAT_WEBHOOK_AUTH_KEY ?? '').trim();
+    if (!expectedAuth) {
+      res.status(503).json({ error: 'RevenueCat webhook authorization key is not configured.' });
+      return;
+    }
+
+    const incomingAuth = String(req.headers.authorization ?? '').trim();
+    const expectedBearer = expectedAuth.startsWith('Bearer ') ? expectedAuth : `Bearer ${expectedAuth}`;
+    const a = Buffer.from(incomingAuth, 'utf8');
+    const b = Buffer.from(expectedBearer, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      res.status(401).json({ error: 'Invalid RevenueCat webhook authorization header.' });
+      return;
+    }
+
+    const payload = (req.body ?? {}) as {
+      event?: {
+        id?: string;
+        type?: string;
+        app_user_id?: string;
+        product_id?: string;
+        transaction_id?: string;
+        store?: string;
+        country_code?: string;
+        price?: number;
+      };
+    };
+
+    const ev = payload.event;
+    if (!ev || !ev.id || !ev.type) {
+      res.status(400).json({ error: 'Malformed RevenueCat webhook event payload.' });
+      return;
+    }
+
+    // Acknowledge non-grant lifecycle notifications cleanly (TEST, CANCELLATION, EXPIRATION, etc.)
+    if (ev.type !== 'INITIAL_PURCHASE' && ev.type !== 'NON_RENEWING_PURCHASE') {
+      res.json({ received: true, ignoredType: ev.type });
+      return;
+    }
+
+    const accountId = String(ev.app_user_id ?? '').trim();
+    const productId = String(ev.product_id ?? '').trim();
+    const bundle = GEM_BUNDLES.find(
+      (item) =>
+        item.id === productId ||
+        item.appleProductId === productId ||
+        item.googlePlayProductId === productId,
+    );
+    if (!accountId || !bundle) {
+      res.json({ received: true, skipped: !accountId ? 'missing_account' : 'unknown_sku' });
+      return;
+    }
+
+    const account = db.getAccountProfile(accountId);
+    if (!account) {
+      res.json({ received: true, skipped: 'account_not_found' });
+      return;
+    }
+
+    const storeTag = String(ev.store ?? '').toUpperCase();
+    const provider =
+      storeTag === 'APP_STORE' || storeTag === 'MAC_APP_STORE'
+        ? 'revenuecat_apple'
+        : storeTag === 'PLAY_STORE'
+          ? 'revenuecat_google'
+          : 'revenuecat';
+
+    const totalGems = bundle.gems + bundle.bonusGems;
+    const credit = db.creditOrDebitCurrency({
+      accountId: account.accountId,
+      currency: 'gems',
+      amount: totalGems,
+      idempotencyKey: `rc:${ev.id.slice(0, 96)}`,
+      reason: `RevenueCat (${provider}) purchase: ${bundle.name}`,
+      itemId: bundle.id,
+    });
+
+    db.recordFinanceInvoice({
+      accountId: account.accountId,
+      provider,
+      externalOrderId: String(ev.transaction_id ?? ev.id).slice(0, 96),
+      bundleId: bundle.id,
+      amountUsdCents: Math.round((typeof ev.price === 'number' && ev.price > 0 ? ev.price : bundle.priceUsd) * 100),
+      gemsGranted: totalGems,
+      billingCountry: String(ev.country_code ?? 'US').slice(0, 2).toUpperCase(),
+      euWithdrawalWaived: true,
+    });
+
+    res.json({
+      received: true,
+      duplicate: credit.duplicate,
+      grantedGems: credit.duplicate ? 0 : totalGems,
+      provider,
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // CAREER STATS, MATCH HISTORY & LEADERBOARDS
   // ---------------------------------------------------------------------------
 

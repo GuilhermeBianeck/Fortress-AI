@@ -4,8 +4,8 @@
   "description": "Turn-based 2D royal medieval artillery warfare with pixel-destructible terrain, 17 siege weapons, 14 heroes, PvE Boss Raids, and multiplayer duels.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#0a0a12",
+  "orientation": "any",
+  "background_color": "#071326",
   "theme_color": "#ffd700",
   "icons": [
     {

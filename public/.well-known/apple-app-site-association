@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "REPLACE_WITH_APPLE_TEAM_ID.com.fortressbattle.app",
+        "paths": [
+          "/tos",
+          "/privacy",
+          "/refund-policy",
+          "/verify-email*",
+          "/reset-password*"
+        ]
+      }
+    ]
+  }
+}

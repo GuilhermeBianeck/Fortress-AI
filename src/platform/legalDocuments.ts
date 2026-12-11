@@ -143,7 +143,7 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
       {
         heading: '5. Retention & Infrastructure Sub-Processors',
         body: [
-          'Sub-processors: Vercel (frontend CDN), our dedicated VPS host (game server, SQLite database, and self-hosted Stalwart mail server — no third-party email marketing vendors receive your address), Cloudflare Turnstile (optional invisible anti-bot verification on auth forms), and Stripe/Paddle (PCI-DSS Level 1 payment & tax processing; we never see raw card numbers).',
+          'Sub-processors: Vercel (web frontend CDN), our dedicated VPS host (game server, SQLite database, and self-hosted Stalwart mail server — no third-party email marketing vendors receive your address), Cloudflare Turnstile (optional invisible anti-bot verification on web auth forms), Apple App Store & Google Play (native mobile In-App Purchase billing & tax processing), RevenueCat (mobile IAP receipt validation and cross-device purchase restoration), and PCI-DSS Level 1 web payment processors for web purchases (we never see or store raw card numbers).',
           'Retention: Expired sessions & auth email tokens purged at 7 days; raw IP logs at 30 days; inactive zero-purchase guests at 180 days; optional analytics at 13 months; statutory tax invoices archived 7–10 years isolated from deleted PII.',
         ],
       },
@@ -191,20 +191,21 @@ export const LEGAL_DOCUMENTS: Record<PolicyType, LegalDocument> = {
     shortTitle: 'Refunds',
     version: POLICY_VERSIONS.refunds,
     summary:
-      'Finality of digital sales, anti-chargeback terms, transparent pricing, PCI-DSS Level 1 checkout, and EU 14-day digital withdrawal waiver.',
+      'Finality of digital sales, Apple App Store & Google Play IAP refund rules, Restore Purchases, anti-chargeback terms, and EU 14-day digital withdrawal waiver.',
     sections: [
       {
-        heading: '1. Finality of Digital Sales & Transparent Pricing',
+        heading: '1. Finality of Digital Sales & Platform Billing Channels',
         body: [
-          'All Gem bundles display exact USD pricing before checkout. Real-money checkouts are processed exclusively by PCI-DSS Level 1 providers (Stripe / Paddle) with automatic tax calculation. Fortress Battle never collects, logs, or stores credit card numbers or CVV codes.',
-          'Because Gems and cosmetic items are digital content delivered immediately to your account, all completed sales are final and non-refundable except where required by applicable consumer law, duplicate billing, or verified non-delivery.',
+          'All Gem bundles display exact localized pricing prior to confirmation. On iOS devices, In-App Purchases are processed exclusively through Apple App Store (StoreKit 2). On Android devices, In-App Purchases are processed exclusively through Google Play Billing. On web browsers, eligible web checkouts are processed through PCI-DSS Level 1 providers. Fortress Battle never collects, logs, or stores credit card numbers or CVV codes.',
+          'Because Gems and cosmetic items are digital content delivered immediately to your account, all completed sales are final and non-refundable except where required by applicable consumer law, duplicate billing, or verified non-delivery. You may sync prior purchases across reinstalls or devices at any time using the in-app "Restore Purchases" button in the Royal Gem Vault.',
         ],
       },
       {
-        heading: '2. EU / UK 14-Day Right of Withdrawal Waiver',
+        heading: '2. App Store, Google Play & EU/UK Consumer Refund Requests',
         body: [
-          'Under the EU Consumer Rights Directive (2011/83/EU) and UK Consumer Contracts Regulations, digital content delivered immediately may waive the 14-day cooling-off period only with your express prior consent. Before crediting Gems, EU/UK players must check the explicit immediate-delivery waiver box.',
-          'Statutory consumer remedies for defective, duplicate, or undelivered digital items are always fully honored.',
+          'Purchases made via Apple App Store are billed by Apple and subject to Apple Media Services Terms — refund requests for iOS purchases must be submitted directly to Apple via reportaproblem.apple.com.',
+          'Purchases made via Google Play are billed by Google and subject to Google Play Refund Policies — refund requests for Android purchases may be submitted via Google Play Order History or by emailing billing@fortressbattle.com with your GPA order ID.',
+          'Under the EU Consumer Rights Directive (2011/83/EU) and UK Consumer Contracts Regulations, digital content delivered immediately may waive the 14-day cooling-off period only with your express prior consent. Statutory consumer remedies for defective, duplicate, or undelivered digital items are always fully honored.',
         ],
       },
       {

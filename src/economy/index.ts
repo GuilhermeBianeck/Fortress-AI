@@ -29,6 +29,17 @@ export {
 } from './paymentProvider';
 
 export {
+  fetchLocalizedStoreProducts,
+  getCachedLocalizedStorePrices,
+  getCapacitorPlatform,
+  identifyRevenueCatUser,
+  initializeNativeMobileShell,
+  isCapacitorNativeApp,
+  triggerNativeHaptic,
+  type LocalizedStorePrice,
+} from './revenueCatBridge';
+
+export {
   ALLOWED_COSMETIC_ITEM_KEYS,
   FORBIDDEN_P2W_STAT_KEYS,
   StoreService,

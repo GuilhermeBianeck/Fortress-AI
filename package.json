@@ -15,9 +15,19 @@
     "test": "vitest run",
     "sim:balance": "tsx simulations/balance-runner.ts",
     "test:e2e": "VITE_ENABLE_E2E_HOOKS=true vite build && playwright test",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "cap:sync": "cap sync",
+    "cap:ios": "cap open ios",
+    "cap:android": "cap open android",
+    "mobile:build": "npm run build && npx cap sync"
   },
   "dependencies": {
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/haptics": "^6.0.3",
+    "@capacitor/splash-screen": "^6.0.4",
+    "@capacitor/status-bar": "^6.0.3",
+    "@revenuecat/purchases-capacitor": "^9.2.2",
     "clsx": "^2.1.1",
     "cors": "^2.8.5",
     "dotenv": "^17.3.1",
@@ -30,6 +40,9 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/ios": "^6.2.4",
     "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.59.1",
     "@resvg/resvg-js": "^2.6.2",

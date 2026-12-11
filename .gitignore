@@ -43,3 +43,14 @@ server/dist/
 .env.local
 .env.*.local
 server/.env
+
+# Capacitor generated web-bundle copies & native build artifacts (re-created by npm run mobile:build)
+ios/App/App/public/
+ios/App/Pods/
+ios/DerivedData/
+android/app/src/main/assets/public/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/

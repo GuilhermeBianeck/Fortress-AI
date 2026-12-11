@@ -1062,4 +1062,176 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
       else process.env.ADMIN_ANALYTICS_KEY = prevKey;
     }
   });
+
+  it('verifies RevenueCat webhooks, IAP receipt verification, and idempotent Gem crediting for Apple & Google stores', async () => {
+    const prevRcKey = process.env.REVENUECAT_WEBHOOK_AUTH_KEY;
+    const prevAllowSandbox = process.env.ALLOW_SANDBOX_IAP;
+
+    try {
+      // 1. Provision a player account
+      const gRes = await fetch(`${baseUrl}/api/auth/guest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: 'MobileKing' }),
+      });
+      const guest = (await gRes.json()) as {
+        token: string;
+        account: { accountId: string; gems: number };
+      };
+      expect(guest.account.gems).toBe(150);
+
+      // 2. Without REVENUECAT_WEBHOOK_AUTH_KEY configured -> 503
+      delete process.env.REVENUECAT_WEBHOOK_AUTH_KEY;
+      const unconfRes = await fetch(`${baseUrl}/api/payments/revenuecat-webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: { id: 'ev_1', type: 'TEST' } }),
+      });
+      expect(unconfRes.status).toBe(503);
+
+      // 3. With secret configured, wrong Bearer token -> 401
+      process.env.REVENUECAT_WEBHOOK_AUTH_KEY = 'rc_secret_test_key_2026';
+      const badAuthRes = await fetch(`${baseUrl}/api/payments/revenuecat-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer wrong_secret',
+        },
+        body: JSON.stringify({ event: { id: 'ev_1', type: 'TEST' } }),
+      });
+      expect(badAuthRes.status).toBe(401);
+
+      // 4. Valid NON_RENEWING_PURCHASE from Apple App Store credits 1200 Gems (Citadel Vault)
+      const rcPayload = {
+        event: {
+          id: 'rc_evt_apple_999',
+          type: 'NON_RENEWING_PURCHASE',
+          app_user_id: guest.account.accountId,
+          product_id: 'com.fortressbattle.gems.vault_1200',
+          transaction_id: '2000000888999',
+          store: 'APP_STORE',
+          country_code: 'BR',
+          price: 9.99,
+        },
+      };
+      const okRc = await fetch(`${baseUrl}/api/payments/revenuecat-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer rc_secret_test_key_2026',
+        },
+        body: JSON.stringify(rcPayload),
+      });
+      expect(okRc.status).toBe(200);
+      const okData = (await okRc.json()) as {
+        received: boolean;
+        duplicate: boolean;
+        grantedGems: number;
+        provider: string;
+      };
+      expect(okData.received).toBe(true);
+      expect(okData.duplicate).toBe(false);
+      expect(okData.grantedGems).toBe(1200);
+      expect(okData.provider).toBe('revenuecat_apple');
+
+      // 5. Duplicate webhook replay grants 0 extra gems
+      const dupRc = await fetch(`${baseUrl}/api/payments/revenuecat-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer rc_secret_test_key_2026',
+        },
+        body: JSON.stringify(rcPayload),
+      });
+      const dupData = (await dupRc.json()) as { duplicate: boolean; grantedGems: number };
+      expect(dupData.duplicate).toBe(true);
+      expect(dupData.grantedGems).toBe(0);
+
+      // 6. Direct /api/payments/iap/verify grants Google Play SKU cleanly when enabled
+      process.env.ALLOW_SANDBOX_IAP = 'true';
+      const gpRes = await fetch(`${baseUrl}/api/payments/iap/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${guest.token}`,
+        },
+        body: JSON.stringify({
+          platform: 'google_play',
+          productId: 'com.fortressbattle.gems.starter_100',
+          transactionId: 'GPA.3344-5566-7788',
+          receiptToken: 'mock_google_play_token_xyz',
+        }),
+      });
+      expect(gpRes.status).toBe(200);
+      const gpData = (await gpRes.json()) as {
+        ok: boolean;
+        grantedGems: number;
+        account: { gems: number };
+      };
+      expect(gpData.ok).toBe(true);
+      expect(gpData.grantedGems).toBe(120);
+      expect(gpData.account.gems).toBe(150 + 1200 + 120);
+    } finally {
+      if (prevRcKey === undefined) delete process.env.REVENUECAT_WEBHOOK_AUTH_KEY;
+      else process.env.REVENUECAT_WEBHOOK_AUTH_KEY = prevRcKey;
+      if (prevAllowSandbox === undefined) delete process.env.ALLOW_SANDBOX_IAP;
+      else process.env.ALLOW_SANDBOX_IAP = prevAllowSandbox;
+    }
+  });
+
+  it('enforces Apple App Store & Google Play native manifest, PrivacyInfo.xcprivacy, API 35, and opaque AppIcon compliance', () => {
+    // iOS Privacy Manifest (ITMS-91053 mandatory since May 2024)
+    const privacyManifest = fs.readFileSync(
+      path.resolve(process.cwd(), 'ios/App/App/PrivacyInfo.xcprivacy'),
+      'utf8',
+    );
+    expect(privacyManifest).toContain('<key>NSPrivacyTracking</key>');
+    expect(privacyManifest).toContain('<false/>');
+    expect(privacyManifest).toContain('NSPrivacyAccessedAPICategoryUserDefaults');
+    expect(privacyManifest).toContain('CA92.1');
+
+    // PrivacyInfo.xcprivacy MUST be registered in Xcode project resources
+    const pbxproj = fs.readFileSync(
+      path.resolve(process.cwd(), 'ios/App/App.xcodeproj/project.pbxproj'),
+      'utf8',
+    );
+    expect(pbxproj).toContain('PrivacyInfo.xcprivacy in Resources');
+    expect(pbxproj).toContain('IPHONEOS_DEPLOYMENT_TARGET = 15.0;');
+
+    // iOS Info.plist export compliance & Podfile StoreKit 2 target
+    const infoPlist = fs.readFileSync(path.resolve(process.cwd(), 'ios/App/App/Info.plist'), 'utf8');
+    expect(infoPlist).toContain('<key>ITSAppUsesNonExemptEncryption</key>');
+    expect(infoPlist).toContain('<key>NSAllowsArbitraryLoads</key>');
+    const podfile = fs.readFileSync(path.resolve(process.cwd(), 'ios/App/Podfile'), 'utf8');
+    expect(podfile).toContain("platform :ios, '15.0'");
+    expect(podfile).toContain('RevenuecatPurchasesCapacitor');
+
+    // iOS 1024x1024 App Icon must be strictly opaque RGB PNG (colorType byte === 2, Apple ITMS-90717!)
+    const iconBuf = fs.readFileSync(
+      path.resolve(process.cwd(), 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),
+    );
+    const width = iconBuf.readUInt32BE(16);
+    const height = iconBuf.readUInt32BE(20);
+    const colorType = iconBuf[25];
+    expect(width).toBe(1024);
+    expect(height).toBe(1024);
+    expect(colorType).toBe(2); // Truecolor RGB without alpha!
+
+    // Google Play Android API 35 target + Play Billing permission + zero dangerous permissions
+    const varsGradle = fs.readFileSync(path.resolve(process.cwd(), 'android/variables.gradle'), 'utf8');
+    expect(varsGradle).toContain('compileSdkVersion = 35');
+    expect(varsGradle).toContain('targetSdkVersion = 35');
+
+    const androidManifest = fs.readFileSync(
+      path.resolve(process.cwd(), 'android/app/src/main/AndroidManifest.xml'),
+      'utf8',
+    );
+    expect(androidManifest).toContain('com.android.vending.BILLING');
+    expect(androidManifest).toContain('android:usesCleartextTraffic="false"');
+    expect(androidManifest).toContain('android:allowBackup="false"');
+    expect(androidManifest).not.toContain('android.permission.CAMERA');
+    expect(androidManifest).not.toContain('android.permission.ACCESS_FINE_LOCATION');
+    expect(androidManifest).not.toContain('android.permission.READ_CONTACTS');
+    expect(androidManifest).not.toContain('android.permission.RECORD_AUDIO');
+  });
 });

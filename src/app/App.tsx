@@ -3,7 +3,12 @@ import type { AdminSectionId, PolicyType } from '@shared/platformTypes';
 import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
 import type { MapId, WeaponId } from '@shared/types';
 import { getAllMaps, type MatchInitOptions } from '@core/index';
-import { getProfileStore } from '@economy/index';
+import {
+  getProfileStore,
+  identifyRevenueCatUser,
+  initializeNativeMobileShell,
+  isCapacitorNativeApp,
+} from '@economy/index';
 import { STORY_MONSTERS, getStoryStage, getStoryStore, type StoryStageDef } from '../story';
 import { loadAllAssets, type LoadedAssets } from '@render/index';
 import {
@@ -115,6 +120,51 @@ export const App: React.FC = () => {
   const [audioSettings, setAudioSettings] = useState<AudioMixerSettings>(() =>
     getAudioEngine().getSettings(),
   );
+
+  // Boot Capacitor 6 native mobile shell (StatusBar, SplashScreen, RevenueCat StoreKit 2 / Play Billing)
+  useEffect(() => {
+    if (!isCapacitorNativeApp()) return;
+    let cancelled = false;
+    void initializeNativeMobileShell(
+      profileStore.store.getGemBundles(),
+      platformClient.getSnapshot().account?.accountId ?? null,
+    ).then(() => {
+      if (!cancelled) {
+        profileStore.refreshNativeBillingProvider();
+      }
+    });
+
+    // Handle Android hardware Back button cleanly so users return to Main Menu instead of exiting mid-screen
+    let removeBackListener: (() => void) | null = null;
+    void import('@capacitor/app')
+      .then(({ App: CapApp }) =>
+        CapApp.addListener('backButton', ({ canGoBack }) => {
+          setScreen((cur) => {
+            if (cur !== 'menu') return 'menu';
+            if (!canGoBack) {
+              void CapApp.minimizeApp().catch(() => {});
+            }
+            return cur;
+          });
+        }),
+      )
+      .then((handle) => {
+        removeBackListener = () => {
+          void handle.remove();
+        };
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      removeBackListener?.();
+    };
+  }, [profileStore, platformClient]);
+
+  // Keep RevenueCat subscriber ID synchronized with Fortress Battle accountId for server-side webhooks
+  useEffect(() => {
+    void identifyRevenueCatUser(platformSnap.account?.accountId ?? null);
+  }, [platformSnap.account?.accountId]);
 
   const [loadout, setLoadout] = useState<LoadoutConfig>({
     mode: 'skirmish_1v1',

@@ -33,9 +33,11 @@ import {
 } from './ledger';
 import {
   MockCheckoutProvider,
+  NativeStoreBillingProvider,
   type CheckoutOutcome,
   type CheckoutResult,
   type CheckoutSession,
+  type NativeBillingBridge,
   type PaymentProvider,
   type RestorePurchasesResult,
 } from './paymentProvider';
@@ -183,8 +185,13 @@ export class ProfileStore {
   readonly store: StoreService;
   readonly battlePass: BattlePassService;
   readonly quests: QuestService;
-  readonly paymentProvider: PaymentProvider;
+  private _paymentProvider: PaymentProvider;
+  private readonly hasCustomPaymentProvider: boolean;
   readonly eventBus: TypedEventBus;
+
+  get paymentProvider(): PaymentProvider {
+    return this._paymentProvider;
+  }
 
   private readonly storage: StorageAdapter;
   private readonly profileStorageKey: string;
@@ -259,14 +266,22 @@ export class ProfileStore {
       onChange: onSubServiceChange,
     });
 
-    this.paymentProvider =
+    this.hasCustomPaymentProvider = Boolean(options.paymentProvider);
+    const nativeBridge =
+      typeof window !== 'undefined'
+        ? (window as unknown as { __FORTRESS_NATIVE_BILLING__?: NativeBillingBridge })
+            .__FORTRESS_NATIVE_BILLING__
+        : undefined;
+    this._paymentProvider =
       options.paymentProvider ??
-      new MockCheckoutProvider({
-        ledger: this.ledger,
-        onCheckoutCompleted: () => {
-          this.notifyChange();
-        },
-      });
+      (nativeBridge
+        ? new NativeStoreBillingProvider(nativeBridge, this.ledger)
+        : new MockCheckoutProvider({
+            ledger: this.ledger,
+            onCheckoutCompleted: () => {
+              this.notifyChange();
+            },
+          }));
 
     this.loadPersistedProfile();
     this.seedStarterItems();
@@ -556,6 +571,21 @@ export class ProfileStore {
     const result = await this.paymentProvider.completeCheckout(sessionId, outcome);
     this.notifyChange();
     return result;
+  }
+
+  /**
+   * Switches from default web provider to NativeStoreBillingProvider once Capacitor / RevenueCat
+   * finishes installing `window.__FORTRESS_NATIVE_BILLING__` during native app startup.
+   */
+  refreshNativeBillingProvider(): void {
+    if (this.hasCustomPaymentProvider || typeof window === 'undefined') return;
+    const nativeBridge = (
+      window as unknown as { __FORTRESS_NATIVE_BILLING__?: NativeBillingBridge }
+    ).__FORTRESS_NATIVE_BILLING__;
+    if (nativeBridge && !(this._paymentProvider instanceof NativeStoreBillingProvider)) {
+      this._paymentProvider = new NativeStoreBillingProvider(nativeBridge, this.ledger);
+      this.notifyChange();
+    }
   }
 
   /**

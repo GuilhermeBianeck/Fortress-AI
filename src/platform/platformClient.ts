@@ -74,6 +74,16 @@ export function resolveApiBaseUrl(): string {
       .replace(/\/$/, '');
   }
 
+  // Native Capacitor iOS (capacitor://localhost) & Android (https://localhost without dev port)
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  const isNative =
+    Boolean(cap?.isNativePlatform?.()) ||
+    window.location.protocol === 'capacitor:' ||
+    window.location.protocol === 'ionic:';
+  if (isNative) {
+    return 'https://api.fortressbattle.com';
+  }
+
   const host = window.location.hostname || 'localhost';
   if (host === 'www.fortressbattle.com' || host === 'fortressbattle.com') {
     return 'https://api.fortressbattle.com';

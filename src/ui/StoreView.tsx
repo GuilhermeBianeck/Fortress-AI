@@ -18,8 +18,11 @@ import {
 import { getAudioEngine } from '@audio/index';
 import {
   detectBillingPlatform,
+  fetchLocalizedStoreProducts,
+  getCachedLocalizedStorePrices,
   type CheckoutResult,
   type CheckoutSession,
+  type LocalizedStorePrice,
   type ProfileStore,
 } from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
@@ -205,6 +208,24 @@ export const StoreView: React.FC<StoreViewProps> = ({
   const [restoreBusy, setRestoreBusy] = useState(false);
   const [checkoutModalResult, setCheckoutModalResult] = useState<CheckoutResult | null>(null);
   const billingPlatform = useMemo(() => detectBillingPlatform(), []);
+  const isNativeStore =
+    billingPlatform === 'ios_app_store' || billingPlatform === 'google_play';
+  const [localizedPrices, setLocalizedPrices] = useState<Record<string, LocalizedStorePrice>>(() =>
+    getCachedLocalizedStorePrices(),
+  );
+
+  useEffect(() => {
+    if (!isNativeStore) return;
+    let active = true;
+    void fetchLocalizedStoreProducts(profileStore.store.getGemBundles()).then((map) => {
+      if (active && Object.keys(map).length > 0) {
+        setLocalizedPrices(map);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isNativeStore, profileStore]);
 
   useEffect(() => {
     platform.trackEvent('store_viewed', 'store', { tab: 'all' });
@@ -333,6 +354,13 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
   const handleOpenBundleCheckout = async (bundle: GemBundle): Promise<void> => {
     playUiSoundSafe('click');
+    if (pSnap.isChildSafeMode) {
+      setFeedback({
+        kind: 'error',
+        text: 'Kid-Safe Mode (<13): In-App Purchases require verified parental consent.',
+      });
+      return;
+    }
     platform.trackEvent('store_item_clicked', 'store', {
       bundleId: bundle.id,
       priceUsd: bundle.priceUsd,
@@ -342,12 +370,44 @@ export const StoreView: React.FC<StoreViewProps> = ({
     setCheckoutModalResult(null);
     try {
       const session = await profileStore.startGemBundleCheckout(bundle);
-      setCheckoutSession(session);
       platform.trackEvent('checkout_started', 'store', {
         bundleId: bundle.id,
         priceUsd: bundle.priceUsd,
         gems: bundle.gems + bundle.bonusGems,
       });
+
+      // Inside iOS App Store / Google Play native builds, immediately trigger StoreKit 2 / Play Billing sheet!
+      if (isNativeStore) {
+        const result = await profileStore.completeGemCheckout(session.sessionId, 'confirm');
+        if (result.status === 'confirmed') {
+          playUiSoundSafe('purchase');
+          platform.trackEvent('checkout_completed', 'store', {
+            bundleId: bundle.id,
+            priceUsd: bundle.priceUsd,
+            grantedGems: result.grantedGems,
+          });
+          setFeedback({
+            kind: 'success',
+            text:
+              result.message ??
+              `Purchase confirmed! +${result.grantedGems.toLocaleString()} Gems added to your vault.`,
+          });
+        } else if (result.status === 'cancelled') {
+          setFeedback({ kind: 'info', text: 'Purchase cancelled. No charge was made.' });
+        } else {
+          platform.trackEvent('checkout_failed', 'store', {
+            bundleId: bundle.id,
+            priceUsd: bundle.priceUsd,
+          });
+          setFeedback({
+            kind: 'error',
+            text: result.error ?? 'In-App Purchase could not be completed.',
+          });
+        }
+        return;
+      }
+
+      setCheckoutSession(session);
     } catch (err) {
       setFeedback({
         kind: 'error',
@@ -617,12 +677,27 @@ export const StoreView: React.FC<StoreViewProps> = ({
               </div>
             </div>
 
+            {pSnap.isChildSafeMode && (
+              <div
+                data-testid="gem-vault-coppa-lock"
+                className="flex items-center gap-2 rounded-xl border-2 border-[#fbbf24]/75 bg-[#451a03]/90 px-4 py-2.5 text-xs font-bold text-[#fde68a]"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#facc15]" />
+                <span>
+                  Kid-Safe Mode (&lt;13) is active: Real-money In-App Purchases are locked without
+                  Verifiable Parental Consent.
+                </span>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {gemBundles.map((bundle) => {
                 const totalGems = bundle.gems + bundle.bonusGems;
                 const isBest = bundle.badge === 'BEST VALUE';
                 const isStarter = Boolean(bundle.oneTimeOffer);
                 const gemsPerUsd = Math.round(totalGems / Math.max(0.01, bundle.priceUsd));
+                const localized = localizedPrices[bundle.id];
+                const displayPrice = localized?.priceString ?? `$${bundle.priceUsd.toFixed(2)} USD`;
                 const bundleArtUrl = resolveGemBundleArt(bundle.id);
                 return (
                   <div
@@ -683,7 +758,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                     <button
                       type="button"
                       data-testid={`buy-bundle-${bundle.id}`}
-                      disabled={checkoutBusy}
+                      disabled={checkoutBusy || pSnap.isChildSafeMode}
                       onClick={() => void handleOpenBundleCheckout(bundle)}
                       className={
                         isBest
@@ -692,7 +767,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                       }
                     >
                       <CreditCard className="h-4 w-4" />
-                      <span>${bundle.priceUsd.toFixed(2)} USD</span>
+                      <span>{pSnap.isChildSafeMode ? 'Locked (<13)' : displayPrice}</span>
                     </button>
                   </div>
                 );
