@@ -33,7 +33,10 @@ import {
   type AdminBattlesResponse,
   type AdminModerationQueue,
   type AdminPlayerRow,
+  type AdminQuestBalanceReport,
+  type AdminQuestStageMetrics,
   type AdminRecentMatchItem,
+  type AdminRecentQuestAttemptItem,
   type AgeTier,
   type AntiCheatReportSummary,
   type AuthSessionSummary,
@@ -52,9 +55,13 @@ import {
   type MatchRecapPayload,
   type PerformanceGrade,
   type PolicyType,
+  type QuestAttemptStatus,
+  type QuestBalanceHealth,
+  type RecordQuestAttemptPayload,
   type ServerLedgerEntry,
   type WeaponMasteryStat,
 } from '@shared/platformTypes';
+import { STORY_QUESTS } from '../src/story/storyData';
 
 export const DEFAULT_STARTER_GOLD = 500;
 export const DEFAULT_STARTER_GEMS = 150;
@@ -436,6 +443,33 @@ export class PlatformDatabase {
       );
       CREATE INDEX IF NOT EXISTS idx_f2_telemetry_created ON f2_telemetry_events(created_at);
 
+      CREATE TABLE IF NOT EXISTS f2_quest_attempts (
+        attempt_id TEXT PRIMARY KEY,
+        account_id TEXT REFERENCES f2_accounts(id) ON DELETE SET NULL,
+        analytics_id TEXT NOT NULL,
+        stage INTEGER NOT NULL,
+        act INTEGER NOT NULL,
+        stage_title TEXT NOT NULL,
+        map_id TEXT NOT NULL,
+        weapon_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'started',
+        stars_earned INTEGER NOT NULL DEFAULT 0,
+        objective_completed INTEGER NOT NULL DEFAULT 0,
+        turns INTEGER NOT NULL DEFAULT 0,
+        shots_fired INTEGER NOT NULL DEFAULT 0,
+        shots_hit INTEGER NOT NULL DEFAULT 0,
+        damage_dealt INTEGER NOT NULL DEFAULT 0,
+        remaining_hp_pct INTEGER NOT NULL DEFAULT 0,
+        died_before_shooting INTEGER NOT NULL DEFAULT 0,
+        ko_reason TEXT NOT NULL DEFAULT 'none',
+        duration_sec INTEGER NOT NULL DEFAULT 0,
+        wind_scale REAL NOT NULL DEFAULT 1.0,
+        started_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_f2_quest_stage ON f2_quest_attempts(stage, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_f2_quest_updated ON f2_quest_attempts(updated_at DESC);
+
       CREATE TABLE IF NOT EXISTS f2_finance_archive (
         id TEXT PRIMARY KEY,
         account_ref_hash TEXT NOT NULL,
@@ -463,6 +497,8 @@ export class PlatformDatabase {
       ['shots_hit', `ALTER TABLE f2_matches ADD COLUMN shots_hit INTEGER NOT NULL DEFAULT 0`],
       ['performance_json', `ALTER TABLE f2_matches ADD COLUMN performance_json TEXT`],
       ['recap_json', `ALTER TABLE f2_matches ADD COLUMN recap_json TEXT`],
+      ['story_stage', `ALTER TABLE f2_matches ADD COLUMN story_stage INTEGER`],
+      ['stars_earned', `ALTER TABLE f2_matches ADD COLUMN stars_earned INTEGER`],
     ];
     for (const [col, sql] of alterStatements) {
       if (!matchCols.has(col)) {
@@ -1731,6 +1767,437 @@ export class PlatformDatabase {
   }
 
   // ---------------------------------------------------------------------------
+  // STORY CAMPAIGN QUEST TELEMETRY & BALANCE DIAGNOSTICS
+  // ---------------------------------------------------------------------------
+
+  recordQuestAttempt(
+    accountId: string,
+    payload: RecordQuestAttemptPayload,
+  ): { ok: true; attemptId: string } {
+    const now = Date.now();
+    const attemptId = String(payload.attemptId || `qa_${now}_${crypto.randomBytes(4).toString('hex')}`).slice(0, 64);
+    const acc = this.db
+      .prepare(`SELECT id, analytics_id FROM f2_accounts WHERE id = ?`)
+      .get(accountId) as { id: string; analytics_id: string } | undefined;
+
+    const analyticsId = acc?.analytics_id ?? `anon_${sha256Hex(accountId).slice(0, 16)}`;
+    const safeAccountId = acc ? acc.id : null;
+    const stageNum = Math.max(1, Math.min(20, Math.round(Number(payload.stage) || 1)));
+    const questDef = STORY_QUESTS.find((q) => q.stage === stageNum) ?? STORY_QUESTS[0]!;
+    const status: QuestAttemptStatus =
+      payload.status === 'won' || payload.status === 'lost' || payload.status === 'abandoned'
+        ? payload.status
+        : 'started';
+
+    const shotsFired = Math.max(0, Math.round(Number(payload.shotsFired) || 0));
+    const shotsHit = Math.max(0, Math.min(shotsFired, Math.round(Number(payload.shotsHit) || 0)));
+    const diedBeforeShooting =
+      payload.diedBeforeShooting !== undefined
+        ? Boolean(payload.diedBeforeShooting)
+        : status === 'lost' && shotsFired === 0;
+    const starsEarned =
+      status === 'won'
+        ? Math.max(1, Math.min(3, Math.round(Number(payload.starsEarned) || 1)))
+        : 0;
+    const objectiveCompleted = status === 'won' && Boolean(payload.objectiveCompleted) ? 1 : 0;
+    const turns = Math.max(0, Math.round(Number(payload.turns) || 0));
+    const damageDealt = Math.max(0, Math.round(Number(payload.damageDealt) || 0));
+    const remainingHpPct =
+      status === 'won'
+        ? Math.max(0, Math.min(100, Math.round(Number(payload.remainingHpPct) || 0)))
+        : 0;
+    const koReason = String(payload.koReason || (status === 'lost' ? 'damage' : 'none')).slice(0, 24);
+    const durationSec = Math.max(0, Math.round(Number(payload.durationSec) || 0));
+    const windScale = Math.max(0.1, Math.min(2.0, Number(payload.windScale) || questDef.windScale));
+
+    this.db
+      .prepare(
+        `INSERT INTO f2_quest_attempts (
+          attempt_id, account_id, analytics_id, stage, act, stage_title, map_id, weapon_id,
+          status, stars_earned, objective_completed, turns, shots_fired, shots_hit, damage_dealt,
+          remaining_hp_pct, died_before_shooting, ko_reason, duration_sec, wind_scale, started_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(attempt_id) DO UPDATE SET
+          status = CASE
+            WHEN f2_quest_attempts.status IN ('won', 'lost') AND excluded.status IN ('started', 'abandoned')
+            THEN f2_quest_attempts.status
+            ELSE excluded.status
+          END,
+          stars_earned = CASE
+            WHEN f2_quest_attempts.status IN ('won', 'lost') AND excluded.status IN ('started', 'abandoned')
+            THEN f2_quest_attempts.stars_earned
+            ELSE excluded.stars_earned
+          END,
+          objective_completed = CASE
+            WHEN f2_quest_attempts.status IN ('won', 'lost') AND excluded.status IN ('started', 'abandoned')
+            THEN f2_quest_attempts.objective_completed
+            ELSE excluded.objective_completed
+          END,
+          turns = MAX(f2_quest_attempts.turns, excluded.turns),
+          shots_fired = MAX(f2_quest_attempts.shots_fired, excluded.shots_fired),
+          shots_hit = MAX(f2_quest_attempts.shots_hit, excluded.shots_hit),
+          damage_dealt = MAX(f2_quest_attempts.damage_dealt, excluded.damage_dealt),
+          remaining_hp_pct = CASE
+            WHEN excluded.status = 'won' THEN excluded.remaining_hp_pct
+            ELSE f2_quest_attempts.remaining_hp_pct
+          END,
+          died_before_shooting = CASE
+            WHEN excluded.status = 'lost' THEN excluded.died_before_shooting
+            WHEN excluded.status = 'won' THEN 0
+            ELSE f2_quest_attempts.died_before_shooting
+          END,
+          ko_reason = CASE
+            WHEN excluded.status IN ('won', 'lost') THEN excluded.ko_reason
+            ELSE f2_quest_attempts.ko_reason
+          END,
+          duration_sec = MAX(f2_quest_attempts.duration_sec, excluded.duration_sec),
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        attemptId,
+        safeAccountId,
+        analyticsId,
+        stageNum,
+        questDef.act,
+        questDef.title,
+        String(payload.mapId || questDef.mapId).slice(0, 40),
+        String(payload.weaponId || questDef.recommendedWeaponId).slice(0, 40),
+        status,
+        starsEarned,
+        objectiveCompleted,
+        turns,
+        shotsFired,
+        shotsHit,
+        damageDealt,
+        remainingHpPct,
+        diedBeforeShooting ? 1 : 0,
+        koReason,
+        durationSec,
+        windScale,
+        now,
+        now,
+      );
+
+    return { ok: true, attemptId };
+  }
+
+  getAdminQuestBalanceReport(windowDays = 30): AdminQuestBalanceReport {
+    const safeDays = Math.max(1, Math.min(365, Math.round(windowDays)));
+    const now = Date.now();
+    const sinceTs = now - safeDays * 24 * 60 * 60 * 1000;
+    const pct = (num: number, den: number): number | null =>
+      den > 0 ? Math.round((num / den) * 1000) / 10 : null;
+
+    const rows = this.db
+      .prepare(
+        `SELECT q.*, p.display_name
+         FROM f2_quest_attempts q
+         LEFT JOIN f2_profiles p ON p.account_id = q.account_id
+         WHERE q.updated_at >= ?
+         ORDER BY q.updated_at DESC`,
+      )
+      .all(sinceTs) as Array<Record<string, unknown>>;
+
+    interface StageAgg {
+      started: number;
+      wins: number;
+      losses: number;
+      abandoned: number;
+      players: Set<string>;
+      starsSum: number;
+      threeStars: number;
+      objectiveWins: number;
+      turnsSum: number;
+      turnsCount: number;
+      durationSum: number;
+      durationCount: number;
+      winHpSum: number;
+      shotsFiredSum: number;
+      shotsHitSum: number;
+      settledShotsCount: number;
+      diedBeforeShot: number;
+      pitfallDeaths: number;
+    }
+
+    const byStage = new Map<number, StageAgg>();
+    const allPlayers = new Set<string>();
+
+    for (const r of rows) {
+      const stage = Number(r.stage) || 1;
+      let agg = byStage.get(stage);
+      if (!agg) {
+        agg = {
+          started: 0,
+          wins: 0,
+          losses: 0,
+          abandoned: 0,
+          players: new Set<string>(),
+          starsSum: 0,
+          threeStars: 0,
+          objectiveWins: 0,
+          turnsSum: 0,
+          turnsCount: 0,
+          durationSum: 0,
+          durationCount: 0,
+          winHpSum: 0,
+          shotsFiredSum: 0,
+          shotsHitSum: 0,
+          settledShotsCount: 0,
+          diedBeforeShot: 0,
+          pitfallDeaths: 0,
+        };
+        byStage.set(stage, agg);
+      }
+
+      const st = String(r.status || 'started') as QuestAttemptStatus;
+      const anId = String(r.analytics_id || 'anon');
+      agg.started++;
+      agg.players.add(anId);
+      allPlayers.add(anId);
+
+      const turns = Number(r.turns) || 0;
+      const dur = Number(r.duration_sec) || 0;
+      const sf = Number(r.shots_fired) || 0;
+      const sh = Number(r.shots_hit) || 0;
+
+      if (st === 'won') {
+        agg.wins++;
+        const stars = Math.max(1, Math.min(3, Number(r.stars_earned) || 1));
+        agg.starsSum += stars;
+        if (stars >= 3) agg.threeStars++;
+        if (Number(r.objective_completed)) agg.objectiveWins++;
+        agg.winHpSum += Number(r.remaining_hp_pct) || 0;
+      } else if (st === 'lost') {
+        agg.losses++;
+        if (Number(r.died_before_shooting) || sf === 0) agg.diedBeforeShot++;
+        const ko = String(r.ko_reason || '');
+        if (ko === 'pitfall' || ko === 'hazard') agg.pitfallDeaths++;
+      } else if (st === 'abandoned') {
+        agg.abandoned++;
+      }
+
+      if (st === 'won' || st === 'lost') {
+        if (turns > 0) {
+          agg.turnsSum += turns;
+          agg.turnsCount++;
+        }
+        if (dur > 0) {
+          agg.durationSum += dur;
+          agg.durationCount++;
+        }
+        agg.shotsFiredSum += sf;
+        agg.shotsHitSum += sh;
+        agg.settledShotsCount++;
+      }
+    }
+
+    const actTargets: Record<1 | 2 | 3 | 4, [number, number]> = {
+      1: [70, 95],
+      2: [60, 90],
+      3: [52, 85],
+      4: [45, 80],
+    };
+
+    let totalAttempts = 0;
+    let totalWins = 0;
+    let totalLosses = 0;
+    let totalAbandoned = 0;
+    let totalObjectiveWins = 0;
+    let totalDiedBeforeShot = 0;
+    let balancedQuestsCount = 0;
+    let tooHardQuestsCount = 0;
+    let tooEasyQuestsCount = 0;
+    let noDataQuestsCount = 0;
+
+    const quests: AdminQuestStageMetrics[] = STORY_QUESTS.map((q) => {
+      const agg = byStage.get(q.stage);
+      const [targetMin, targetMax] = actTargets[q.act];
+      const attemptsStarted = agg?.started ?? 0;
+      const wins = agg?.wins ?? 0;
+      const losses = agg?.losses ?? 0;
+      const abandoned = agg?.abandoned ?? 0;
+      const settledAttempts = wins + losses;
+
+      totalAttempts += attemptsStarted;
+      totalWins += wins;
+      totalLosses += losses;
+      totalAbandoned += abandoned;
+      totalObjectiveWins += agg?.objectiveWins ?? 0;
+      totalDiedBeforeShot += agg?.diedBeforeShot ?? 0;
+
+      const winRatePct = pct(wins, settledAttempts);
+      const completionRatePct = pct(wins, attemptsStarted);
+      const abandonRatePct = pct(abandoned, attemptsStarted);
+      const objectiveRatePct = pct(agg?.objectiveWins ?? 0, settledAttempts);
+      const threeStarRatePct = pct(agg?.threeStars ?? 0, wins);
+      const avgStars = wins > 0 ? Math.round(((agg?.starsSum ?? 0) / wins) * 100) / 100 : null;
+      const avgTurns =
+        agg && agg.turnsCount > 0 ? Math.round((agg.turnsSum / agg.turnsCount) * 10) / 10 : null;
+      const avgDurationSec =
+        agg && agg.durationCount > 0 ? Math.round(agg.durationSum / agg.durationCount) : null;
+      const avgRemainingHpPct = wins > 0 ? Math.round((agg!.winHpSum / wins) * 10) / 10 : null;
+      const avgShotsFired =
+        agg && agg.settledShotsCount > 0
+          ? Math.round((agg.shotsFiredSum / agg.settledShotsCount) * 10) / 10
+          : null;
+      const accuracyPct =
+        agg && agg.shotsFiredSum > 0 ? pct(agg.shotsHitSum, agg.shotsFiredSum) : null;
+      const diedBeforeShootingCount = agg?.diedBeforeShot ?? 0;
+      const diedBeforeShootingPct = pct(diedBeforeShootingCount, settledAttempts);
+      const pitfallDeaths = agg?.pitfallDeaths ?? 0;
+      const pitfallDeathPct = pct(pitfallDeaths, losses);
+
+      let balanceStatus: QuestBalanceHealth = 'no_data';
+      let balanceDiagnosis = 'Awaiting completed attempts for balance diagnosis.';
+
+      const earlyKoSpike =
+        diedBeforeShootingCount >= 1 &&
+        (settledAttempts <= 4 || (diedBeforeShootingPct ?? 0) >= 10);
+
+      if (earlyKoSpike) {
+        balanceStatus = 'critical_hard';
+        balanceDiagnosis = `CRITICAL: ${diedBeforeShootingCount} defeat(s) with 0 shots fired — inspect Turn 1 hazard/enemy pressure.`;
+      } else if (settledAttempts >= 2 && wins === 0) {
+        balanceStatus = 'critical_hard';
+        balanceDiagnosis = `TOO HARD: 0% win rate across ${settledAttempts} completed attempts (Act ${q.act} target ${targetMin}%–${targetMax}%).`;
+      } else if (settledAttempts < 3) {
+        balanceStatus = 'no_data';
+        balanceDiagnosis =
+          attemptsStarted > 0
+            ? `${settledAttempts}/3 settled runs recorded — need ${3 - settledAttempts} more for high-confidence classification.`
+            : 'No player attempts recorded in this window yet.';
+      } else if ((winRatePct ?? 0) < targetMin - 15) {
+        balanceStatus = 'critical_hard';
+        balanceDiagnosis = `TOO HARD: ${winRatePct}% win rate is far below Act ${q.act} target (${targetMin}%–${targetMax}%)${
+          (pitfallDeathPct ?? 0) >= 50 ? ' — high Pitfall KO rate!' : ' — lower enemy HP or damage.'
+        }`;
+      } else if ((winRatePct ?? 0) < targetMin || (attemptsStarted >= 4 && (abandonRatePct ?? 0) >= 40)) {
+        balanceStatus = 'slightly_hard';
+        balanceDiagnosis =
+          (winRatePct ?? 0) < targetMin
+            ? `SLIGHTLY HARD: ${winRatePct}% win rate sits below Act ${q.act} floor (${targetMin}%).`
+            : `HIGH ABANDON: ${abandonRatePct}% of started attempts were abandoned mid-battle.`;
+      } else if (q.stage >= 4 && settledAttempts >= 4 && (winRatePct ?? 0) > targetMax && (avgRemainingHpPct ?? 0) >= 82) {
+        balanceStatus = 'too_easy';
+        balanceDiagnosis = `TOO EASY: ${winRatePct}% win rate with ${avgRemainingHpPct}% average HP remaining.`;
+      } else {
+        balanceStatus = 'balanced';
+        balanceDiagnosis = `BALANCED: ${winRatePct}% win rate inside Act ${q.act} target (${targetMin}%–${targetMax}%).`;
+      }
+
+      if (balanceStatus === 'balanced') balancedQuestsCount++;
+      else if (balanceStatus === 'critical_hard' || balanceStatus === 'slightly_hard') tooHardQuestsCount++;
+      else if (balanceStatus === 'too_easy') tooEasyQuestsCount++;
+      else noDataQuestsCount++;
+
+      return {
+        stage: q.stage,
+        act: q.act,
+        title: q.title,
+        subtitle: q.subtitle,
+        mapId: q.mapId,
+        isBossStage: q.isBossStage,
+        recommendedWeaponId: q.recommendedWeaponId,
+        targetWinRateMinPct: targetMin,
+        targetWinRateMaxPct: targetMax,
+        attemptsStarted,
+        settledAttempts,
+        wins,
+        losses,
+        abandoned,
+        uniquePlayers: agg?.players.size ?? 0,
+        winRatePct,
+        completionRatePct,
+        abandonRatePct,
+        objectiveRatePct,
+        threeStarRatePct,
+        avgStars,
+        avgTurns,
+        avgDurationSec,
+        avgRemainingHpPct,
+        avgShotsFired,
+        accuracyPct,
+        diedBeforeShootingCount,
+        diedBeforeShootingPct,
+        pitfallDeaths,
+        pitfallDeathPct,
+        balanceStatus,
+        balanceDiagnosis,
+      };
+    });
+
+    const severityRank: Record<QuestBalanceHealth, number> = {
+      critical_hard: 0,
+      slightly_hard: 1,
+      too_easy: 2,
+      balanced: 3,
+      no_data: 4,
+    };
+
+    const flaggedQuests = quests
+      .filter(
+        (q) =>
+          q.balanceStatus === 'critical_hard' ||
+          q.balanceStatus === 'slightly_hard' ||
+          q.balanceStatus === 'too_easy',
+      )
+      .sort(
+        (a, b) =>
+          severityRank[a.balanceStatus] - severityRank[b.balanceStatus] ||
+          (a.winRatePct ?? 0) - (b.winRatePct ?? 0),
+      );
+
+    const recentAttempts: AdminRecentQuestAttemptItem[] = rows.slice(0, 40).map((r) => ({
+      attemptId: String(r.attempt_id),
+      displayName: r.display_name ? String(r.display_name) : null,
+      stage: Number(r.stage) || 1,
+      act: Number(r.act) || 1,
+      stageTitle: String(r.stage_title || ''),
+      mapId: String(r.map_id || ''),
+      weaponId: String(r.weapon_id || ''),
+      status: String(r.status || 'started') as QuestAttemptStatus,
+      starsEarned: Number(r.stars_earned) || 0,
+      objectiveCompleted: Boolean(Number(r.objective_completed)),
+      turns: Number(r.turns) || 0,
+      shotsFired: Number(r.shots_fired) || 0,
+      shotsHit: Number(r.shots_hit) || 0,
+      damageDealt: Number(r.damage_dealt) || 0,
+      remainingHpPct: Number(r.remaining_hp_pct) || 0,
+      diedBeforeShooting: Boolean(Number(r.died_before_shooting)),
+      koReason: String(r.ko_reason || 'none'),
+      durationSec: Number(r.duration_sec) || 0,
+      updatedAt: Number(r.updated_at) || now,
+    }));
+
+    const settledTotal = totalWins + totalLosses;
+    return {
+      generatedAt: new Date(now).toISOString(),
+      windowDays: safeDays,
+      overview: {
+        totalAttempts,
+        settledAttempts: settledTotal,
+        wins: totalWins,
+        losses: totalLosses,
+        abandoned: totalAbandoned,
+        uniquePlayers: allPlayers.size,
+        overallWinRatePct: pct(totalWins, settledTotal),
+        overallCompletionRatePct: pct(totalWins, totalAttempts),
+        overallAbandonRatePct: pct(totalAbandoned, totalAttempts),
+        overallObjectiveRatePct: pct(totalObjectiveWins, settledTotal),
+        diedBeforeShootingCount: totalDiedBeforeShot,
+        diedBeforeShootingPct: pct(totalDiedBeforeShot, settledTotal),
+        balancedQuestsCount,
+        tooHardQuestsCount,
+        tooEasyQuestsCount,
+        noDataQuestsCount,
+      },
+      quests,
+      flaggedQuests,
+      recentAttempts,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // ADMIN PORTAL OPERATIONS: PLAYERS, MODERATION & RECENT ACTIVITY
   // ---------------------------------------------------------------------------
 
@@ -2859,6 +3326,7 @@ export class PlatformDatabase {
       // Hard wipe PII & optional telemetry while preserving anonymized match records & isolated finance archive!
       this.db.prepare(`DELETE FROM f2_telemetry_events WHERE analytics_id = ?`).run(acc.analytics_id);
       this.db.prepare(`UPDATE f2_matches SET account_id = NULL WHERE account_id = ?`).run(accountId);
+      this.db.prepare(`UPDATE f2_quest_attempts SET account_id = NULL WHERE account_id = ?`).run(accountId);
       this.db.prepare(`DELETE FROM f2_accounts WHERE id = ?`).run(accountId);
       return { ok: true, purgeAfter: now };
     }
@@ -2915,6 +3383,7 @@ export class PlatformDatabase {
     for (const a of dueAccounts) {
       this.db.prepare(`DELETE FROM f2_telemetry_events WHERE analytics_id = ?`).run(a.analytics_id);
       this.db.prepare(`UPDATE f2_matches SET account_id = NULL WHERE account_id = ?`).run(a.id);
+      this.db.prepare(`UPDATE f2_quest_attempts SET account_id = NULL WHERE account_id = ?`).run(a.id);
       this.db.prepare(`DELETE FROM f2_accounts WHERE id = ?`).run(a.id);
     }
 
@@ -2933,6 +3402,7 @@ export class PlatformDatabase {
       if (!hasFinance) {
         this.db.prepare(`DELETE FROM f2_telemetry_events WHERE analytics_id = ?`).run(g.analytics_id);
         this.db.prepare(`UPDATE f2_matches SET account_id = NULL WHERE account_id = ?`).run(g.id);
+        this.db.prepare(`UPDATE f2_quest_attempts SET account_id = NULL WHERE account_id = ?`).run(g.id);
         this.db.prepare(`DELETE FROM f2_accounts WHERE id = ?`).run(g.id);
       }
     }

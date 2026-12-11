@@ -1144,6 +1144,48 @@ export function createPlatformApiRouter(
     });
   });
 
+  // Record Story Campaign Quest lifecycle telemetry (started -> won / lost / abandoned) for Admin Balance Diagnostics
+  router.post('/stats/record-quest-attempt', (req, res) => {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    const ipHash = getClientIpHash(req);
+    if (!limiter.consume(`questattempt:${ipHash}`, 30, 2)) {
+      res.status(429).json({ error: 'Quest telemetry rate limited.' });
+      return;
+    }
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const stage = Math.max(1, Math.min(20, Math.round(Number(b.stage) || 1)));
+    const status =
+      b.status === 'won' || b.status === 'lost' || b.status === 'abandoned'
+        ? b.status
+        : 'started';
+    const result = db.recordQuestAttempt(auth.accountId, {
+      attemptId:
+        typeof b.attemptId === 'string' && b.attemptId.trim().length >= 4
+          ? b.attemptId.trim().slice(0, 64)
+          : `qa_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+      stage,
+      act: Math.max(1, Math.min(4, Math.round(Number(b.act) || Math.ceil(stage / 5)))),
+      stageTitle: typeof b.stageTitle === 'string' ? b.stageTitle.slice(0, 64) : `Quest ${stage}`,
+      mapId: (typeof b.mapId === 'string' ? b.mapId : 'bramble_hollow') as MapId,
+      weaponId: (typeof b.weaponId === 'string' ? b.weaponId : 'mortar') as WeaponId,
+      status,
+      starsEarned: Number(b.starsEarned) || 0,
+      objectiveCompleted: Boolean(b.objectiveCompleted),
+      turns: Number(b.turns) || 0,
+      shotsFired: Number(b.shotsFired) || 0,
+      shotsHit: Number(b.shotsHit) || 0,
+      damageDealt: Number(b.damageDealt) || 0,
+      remainingHpPct: Number(b.remainingHpPct) || 0,
+      diedBeforeShooting:
+        b.diedBeforeShooting !== undefined ? Boolean(b.diedBeforeShooting) : undefined,
+      koReason: typeof b.koReason === 'string' ? b.koReason.slice(0, 24) : undefined,
+      durationSec: Number(b.durationSec) || 0,
+      windScale: Number(b.windScale) || 1,
+    });
+    res.json(result);
+  });
+
   // Attach client-side FPS performance + battle recap timeline to completed PvP matches
   router.post('/stats/attach-match-telemetry', (req, res) => {
     const auth = requireAuth(req, res);
@@ -1422,6 +1464,13 @@ export function createPlatformApiRouter(
     const days = Number(req.query.days ?? 30);
     const summary = db.getAdminAnalyticsSummary(Number.isFinite(days) ? days : 30);
     res.json(summary);
+  });
+
+  router.get('/admin/quests', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const days = Number(req.query.days ?? 30);
+    const report = db.getAdminQuestBalanceReport(Number.isFinite(days) ? days : 30);
+    res.json(report);
   });
 
   router.get('/admin/matches', (req, res) => {

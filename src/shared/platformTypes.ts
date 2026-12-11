@@ -90,11 +90,125 @@ export interface AdminAnalyticsSummary {
 export type AdminSectionId =
   | 'overview'
   | 'analytics'
+  | 'quests'
   | 'battles'
   | 'players'
   | 'moderation'
   | 'campaigns'
   | 'system';
+
+export type QuestAttemptStatus = 'started' | 'won' | 'lost' | 'abandoned';
+
+export type QuestBalanceHealth =
+  | 'balanced'
+  | 'critical_hard'
+  | 'slightly_hard'
+  | 'too_easy'
+  | 'no_data';
+
+export interface RecordQuestAttemptPayload {
+  attemptId: string;
+  stage: number;
+  act: number;
+  stageTitle: string;
+  mapId: MapId;
+  weaponId: WeaponId;
+  status: QuestAttemptStatus;
+  starsEarned?: number;
+  objectiveCompleted?: boolean;
+  turns?: number;
+  shotsFired?: number;
+  shotsHit?: number;
+  damageDealt?: number;
+  remainingHpPct?: number;
+  diedBeforeShooting?: boolean;
+  koReason?: string;
+  durationSec?: number;
+  windScale?: number;
+}
+
+export interface AdminQuestStageMetrics {
+  stage: number;
+  act: 1 | 2 | 3 | 4;
+  title: string;
+  subtitle: string;
+  mapId: MapId;
+  isBossStage: boolean;
+  recommendedWeaponId: WeaponId;
+  targetWinRateMinPct: number;
+  targetWinRateMaxPct: number;
+  attemptsStarted: number;
+  settledAttempts: number;
+  wins: number;
+  losses: number;
+  abandoned: number;
+  uniquePlayers: number;
+  winRatePct: number | null;
+  completionRatePct: number | null;
+  abandonRatePct: number | null;
+  objectiveRatePct: number | null;
+  threeStarRatePct: number | null;
+  avgStars: number | null;
+  avgTurns: number | null;
+  avgDurationSec: number | null;
+  avgRemainingHpPct: number | null;
+  avgShotsFired: number | null;
+  accuracyPct: number | null;
+  diedBeforeShootingCount: number;
+  diedBeforeShootingPct: number | null;
+  pitfallDeaths: number;
+  pitfallDeathPct: number | null;
+  balanceStatus: QuestBalanceHealth;
+  balanceDiagnosis: string;
+}
+
+export interface AdminRecentQuestAttemptItem {
+  attemptId: string;
+  displayName: string | null;
+  stage: number;
+  act: number;
+  stageTitle: string;
+  mapId: string;
+  weaponId: string;
+  status: QuestAttemptStatus;
+  starsEarned: number;
+  objectiveCompleted: boolean;
+  turns: number;
+  shotsFired: number;
+  shotsHit: number;
+  damageDealt: number;
+  remainingHpPct: number;
+  diedBeforeShooting: boolean;
+  koReason: string;
+  durationSec: number;
+  updatedAt: number;
+}
+
+export interface AdminQuestBalanceReport {
+  generatedAt: string;
+  windowDays: number;
+  overview: {
+    totalAttempts: number;
+    settledAttempts: number;
+    wins: number;
+    losses: number;
+    abandoned: number;
+    uniquePlayers: number;
+    overallWinRatePct: number | null;
+    overallCompletionRatePct: number | null;
+    overallAbandonRatePct: number | null;
+    overallObjectiveRatePct: number | null;
+    diedBeforeShootingCount: number;
+    diedBeforeShootingPct: number | null;
+    balancedQuestsCount: number;
+    tooHardQuestsCount: number;
+    tooEasyQuestsCount: number;
+    noDataQuestsCount: number;
+  };
+  quests: AdminQuestStageMetrics[];
+  flaggedQuests: AdminQuestStageMetrics[];
+  recentAttempts: AdminRecentQuestAttemptItem[];
+}
 
 export type PerformanceGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 

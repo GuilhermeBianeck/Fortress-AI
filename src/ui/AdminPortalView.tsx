@@ -33,6 +33,7 @@ import {
   ShieldCheck,
   Sparkles,
   Swords,
+  Target,
   Trash2,
   UserCheck,
   Users,
@@ -44,9 +45,11 @@ import type {
   AdminCampaignTemplateInfo,
   AdminModerationQueue,
   AdminPlayerRow,
+  AdminQuestBalanceReport,
   AdminSectionId,
   AdminSystemStatus,
   BattleReviewDetail,
+  QuestBalanceHealth,
 } from '@shared/platformTypes';
 import { formatDurationSec } from '../platform/matchPerformanceTracker';
 import { PAGE_BACKDROPS } from '@sprites/aaaArt';
@@ -111,6 +114,9 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   // Portal live data slices
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [analytics, setAnalytics] = useState<AdminAnalyticsSummary | null>(null);
+  const [questsReport, setQuestsReport] = useState<AdminQuestBalanceReport | null>(null);
+  const [questActFilter, setQuestActFilter] = useState<'all' | 1 | 2 | 3 | 4>('all');
+  const [questHealthFilter, setQuestHealthFilter] = useState<'all' | 'flagged' | 'balanced' | 'no_data'>('all');
   const [system, setSystem] = useState<AdminSystemStatus | null>(null);
   const [battlesData, setBattlesData] = useState<AdminBattlesResponse | null>(null);
   const [playersData, setPlayersData] = useState<{ total: number; players: AdminPlayerRow[] } | null>(
@@ -182,9 +188,10 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
       if (!isSessionAdmin && !keyArg) return;
       setLoading(true);
       setError(null);
-      const [anRes, sysRes] = await Promise.all([
+      const [anRes, sysRes, qRes] = await Promise.all([
         client.fetchAdminAnalytics(keyArg, windowDays),
         client.fetchAdminSystem(keyArg),
+        client.fetchAdminQuests(keyArg, windowDays),
       ]);
       setLoading(false);
       if (!anRes.ok) {
@@ -192,11 +199,13 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         if (anRes.status === 401 || anRes.status === 403) {
           setAnalytics(null);
           setSystem(null);
+          setQuestsReport(null);
         }
         return;
       }
       setAnalytics(anRes.data);
       if (sysRes.ok) setSystem(sysRes.data);
+      if (qRes.ok) setQuestsReport(qRes.data);
       if (keyArg && !isSessionAdmin) {
         setAdminKey(keyArg);
         try {
@@ -263,19 +272,22 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     void Promise.all([
       client.fetchAdminAnalytics(keyArg, days),
       client.fetchAdminSystem(keyArg),
-    ]).then(([anRes, sysRes]) => {
+      client.fetchAdminQuests(keyArg, days),
+    ]).then(([anRes, sysRes, qRes]) => {
       if (cancelled) return;
       if (!anRes.ok) {
         setError(anRes.error);
         if (anRes.status === 401 || anRes.status === 403) {
           setAnalytics(null);
           setSystem(null);
+          setQuestsReport(null);
         }
         return;
       }
       setError(null);
       setAnalytics(anRes.data);
       if (sysRes.ok) setSystem(sysRes.data);
+      if (qRes.ok) setQuestsReport(qRes.data);
     });
     return () => {
       cancelled = true;
@@ -286,7 +298,11 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   useEffect(() => {
     if (!isAuthorized) return;
     let cancelled = false;
-    if (section === 'battles') {
+    if (section === 'quests') {
+      void client.fetchAdminQuests(activeKey, days).then((res) => {
+        if (!cancelled && res.ok) setQuestsReport(res.data);
+      });
+    } else if (section === 'battles') {
       void client
         .fetchAdminBattles(
           { query: battleSearch, mode: battleModeFilter, perf: battlePerfFilter, limit: 100 },
@@ -318,6 +334,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     isAuthorized,
     activeKey,
     client,
+    days,
     playerSearch,
     playerFilter,
     battleSearch,
@@ -355,6 +372,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     setAdminKey('');
     setKeyInput('');
     setAnalytics(null);
+    setQuestsReport(null);
     setSystem(null);
     setBattlesData(null);
     setPlayersData(null);
@@ -388,6 +406,34 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const handleDownloadQuestsJson = () => {
+    if (!questsReport) return;
+    const blob = new Blob([JSON.stringify(questsReport, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fortress-battle-quest-balance-${questsReport.windowDays}d.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filteredQuests = useMemo(() => {
+    const list = questsReport?.quests ?? [];
+    return list.filter((q) => {
+      if (questActFilter !== 'all' && q.act !== questActFilter) return false;
+      if (questHealthFilter === 'flagged') {
+        return (
+          q.balanceStatus === 'critical_hard' ||
+          q.balanceStatus === 'slightly_hard' ||
+          q.balanceStatus === 'too_easy'
+        );
+      }
+      if (questHealthFilter === 'balanced') return q.balanceStatus === 'balanced';
+      if (questHealthFilter === 'no_data') return q.balanceStatus === 'no_data';
+      return true;
+    });
+  }, [questsReport, questActFilter, questHealthFilter]);
 
   // Player actions
   const selectedPlayer = useMemo(
@@ -464,6 +510,24 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
   }> = [
     { id: 'overview', label: 'Command Center', shortLabel: 'Overview', icon: LayoutDashboard },
     { id: 'analytics', label: 'Funnels & Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+    {
+      id: 'quests',
+      label: 'Quests & Balance',
+      shortLabel: 'Quests',
+      icon: Target,
+      badge:
+        questsReport && questsReport.flaggedQuests.length > 0
+          ? `${questsReport.flaggedQuests.length} alert`
+          : questsReport
+            ? `${questsReport.overview.balancedQuestsCount}/20`
+            : undefined,
+      badgeTone:
+        questsReport && questsReport.overview.tooHardQuestsCount > 0
+          ? 'crimson'
+          : questsReport && questsReport.flaggedQuests.length > 0
+            ? 'amber'
+            : 'emerald',
+    },
     {
       id: 'battles',
       label: 'Battles & Perf',
@@ -785,6 +849,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                 <p className="text-[11px] font-semibold text-[#b8d4f0]">
                   {section === 'overview' && 'Live platform pulse, shortcuts & operational status'}
                   {section === 'analytics' && 'Onboarding, Gameplay & Store drop-off funnels'}
+                  {section === 'quests' && 'Story Campaign win rates, early KOs, star mastery & per-quest balance status'}
                   {section === 'battles' && 'Per-game FPS performance, match durations & battle recaps'}
                   {section === 'players' && 'Search accounts, grant Gold/Gems, moderate & verify'}
                   {section === 'moderation' && 'Anti-cheat flags, GDPR Art. 22 appeals & abuse logs'}
@@ -795,7 +860,7 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {section === 'analytics' && (
+              {(section === 'analytics' || section === 'quests') && (
                 <>
                   {([7, 30, 90] as const).map((w) => (
                     <button
@@ -813,8 +878,10 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                   ))}
                   <button
                     type="button"
-                    onClick={handleDownloadAnalyticsJson}
-                    disabled={!analytics}
+                    onClick={
+                      section === 'quests' ? handleDownloadQuestsJson : handleDownloadAnalyticsJson
+                    }
+                    disabled={section === 'quests' ? !questsReport : !analytics}
                     className="royal-btn-emerald !min-h-[34px] px-3 text-xs"
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -978,6 +1045,18 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
                       icon: BarChart3,
                       cta: 'Open Analytics',
                       accent: 'text-[#72e6ff]',
+                    },
+                    {
+                      id: 'quests' as const,
+                      title: 'Story Quests & Balance Status',
+                      desc: 'Track win rates, early KOs (0 shots fired), abandon rates, remaining HP, and automated balance health across all 20 Quests.',
+                      stat:
+                        questsReport && questsReport.overview.settledAttempts > 0
+                          ? `${questsReport.overview.overallWinRatePct ?? 0}% win rate • ${questsReport.flaggedQuests.length} flagged`
+                          : `${questsReport?.overview.totalAttempts ?? 0} quest attempts tracked`,
+                      icon: Target,
+                      cta: 'Inspect Quests',
+                      accent: 'text-[#5cf2a4]',
                     },
                     {
                       id: 'battles' as const,
@@ -1160,6 +1239,387 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
             {/* SECTION 2: FUNNELS & ANALYTICS (/admin/analytics)               */}
             {/* =============================================================== */}
             {section === 'analytics' && analytics && <AdminAnalyticsPanels data={analytics} />}
+
+            {/* =============================================================== */}
+            {/* SECTION 2A: STORY QUESTS WIN RATES & BALANCE (/admin/quests)    */}
+            {/* =============================================================== */}
+            {section === 'quests' && (
+              <div className="space-y-4 text-xs" data-testid="admin-quests-panel">
+                {/* Executive Quest Balance KPI Strip */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                  {[
+                    {
+                      label: `Quest Attempts (${days}d)`,
+                      val: questsReport?.overview.totalAttempts.toLocaleString() ?? '0',
+                      sub: `${questsReport?.overview.settledAttempts ?? 0} completed • ${questsReport?.overview.uniquePlayers ?? 0} players`,
+                      accent: 'text-[#ffe799]',
+                    },
+                    {
+                      label: 'Overall Win Rate',
+                      val:
+                        questsReport?.overview.overallWinRatePct != null
+                          ? `${questsReport.overview.overallWinRatePct}%`
+                          : '—',
+                      sub: `${questsReport?.overview.wins ?? 0}W • ${questsReport?.overview.losses ?? 0}L`,
+                      accent: 'text-[#5cf2a4]',
+                    },
+                    {
+                      label: 'Pro Objective Rate',
+                      val:
+                        questsReport?.overview.overallObjectiveRatePct != null
+                          ? `${questsReport.overview.overallObjectiveRatePct}%`
+                          : '—',
+                      sub: 'Lesson mastery on completed runs',
+                      accent: 'text-[#72e6ff]',
+                    },
+                    {
+                      label: 'Early KOs (0 Shots)',
+                      val: String(questsReport?.overview.diedBeforeShootingCount ?? 0),
+                      sub:
+                        questsReport?.overview.diedBeforeShootingPct != null
+                          ? `${questsReport.overview.diedBeforeShootingPct}% of completed runs`
+                          : 'Zero no-shot deaths',
+                      accent:
+                        (questsReport?.overview.diedBeforeShootingCount ?? 0) > 0
+                          ? 'text-[#ff7e70]'
+                          : 'text-[#5cf2a4]',
+                    },
+                    {
+                      label: 'Abandon Rate',
+                      val:
+                        questsReport?.overview.overallAbandonRatePct != null
+                          ? `${questsReport.overview.overallAbandonRatePct}%`
+                          : '—',
+                      sub: `${questsReport?.overview.abandoned ?? 0} mid-quest exits`,
+                      accent:
+                        (questsReport?.overview.overallAbandonRatePct ?? 0) >= 35
+                          ? 'text-[#ffd262]'
+                          : 'text-[#e2c6ff]',
+                    },
+                    {
+                      label: 'Quest Health Status',
+                      val: `${questsReport?.overview.balancedQuestsCount ?? 0} / 20`,
+                      sub: `${questsReport?.overview.tooHardQuestsCount ?? 0} too hard • ${questsReport?.overview.tooEasyQuestsCount ?? 0} too easy`,
+                      accent:
+                        (questsReport?.overview.tooHardQuestsCount ?? 0) > 0
+                          ? 'text-[#ff8b80]'
+                          : 'text-[#5cf2a4]',
+                    },
+                  ].map((k) => (
+                    <div key={k.label} className="royal-parchment-inset p-3.5">
+                      <div className="text-[10px] font-bold tracking-wider text-[#8ea9c9] uppercase">
+                        {k.label}
+                      </div>
+                      <div className={`mt-1 font-royal text-2xl font-black ${k.accent}`}>{k.val}</div>
+                      <div className="mt-1 text-[11px] font-semibold text-[#b8d0eb]">{k.sub}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Automated Unbalanced / Bottleneck Quests Alert */}
+                {questsReport && questsReport.flaggedQuests.length > 0 && (
+                  <div
+                    data-testid="admin-quests-alerts"
+                    className="rounded-2xl border border-[#ff7f6e]/60 bg-gradient-to-r from-[#3d1316]/92 via-[#281629]/92 to-[#0e2040]/92 p-4"
+                  >
+                    <div className="mb-2 flex items-center gap-2 font-royal text-sm font-black text-[#ffd89b]">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-[#ff8b80]" />
+                      <span>
+                        {questsReport.flaggedQuests.length} Quest(s) Outside Target Balance Band
+                      </span>
+                    </div>
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {questsReport.flaggedQuests.map((fq) => (
+                        <div
+                          key={fq.stage}
+                          className="flex items-start justify-between gap-2 rounded-xl border border-[#ff8b80]/35 bg-[#09162d]/80 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-extrabold text-[#fff4d4]">
+                              Quest #{fq.stage} ({`Act ${fq.act}`}) — {fq.title}
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[#cfe3fb]">{fq.balanceDiagnosis}</p>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded px-2 py-0.5 font-mono text-[10px] font-black uppercase ${
+                              fq.balanceStatus === 'critical_hard'
+                                ? 'bg-[#7a161e] text-[#ffd0d0]'
+                                : fq.balanceStatus === 'slightly_hard'
+                                  ? 'bg-[#5c3608] text-[#ffe49c]'
+                                  : 'bg-[#124559] text-[#a8f0ff]'
+                            }`}
+                          >
+                            {fq.winRatePct != null ? `${fq.winRatePct}% WIN` : 'ALERT'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Act & Balance Health Filters + 20-Quest Balance Matrix */}
+                <div className="royal-parchment space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-royal text-sm font-black text-[#ffe694]">
+                        All 20 Story Quests — Win Rate &amp; Balance Matrix
+                      </h2>
+                      <p className="text-[11px] text-[#9bb8d8]">
+                        Compares live win rate, remaining HP, turns, and 0-shot deaths against each Act&apos;s target band.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All Acts (20)' },
+                          { id: 1, label: 'Act I (1–5)' },
+                          { id: 2, label: 'Act II (6–10)' },
+                          { id: 3, label: 'Act III (11–15)' },
+                          { id: 4, label: 'Act IV (16–20)' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={String(tab.id)}
+                          type="button"
+                          onClick={() => setQuestActFilter(tab.id)}
+                          className={
+                            questActFilter === tab.id
+                              ? 'royal-btn-sapphire !min-h-[30px] px-2.5 text-[11px]'
+                              : 'royal-btn-parchment !min-h-[30px] px-2.5 text-[11px] font-bold'
+                          }
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                      <span className="mx-1 h-4 w-px bg-[#e4b144]/30" />
+                      {(
+                        [
+                          { id: 'all', label: 'All Status' },
+                          { id: 'flagged', label: 'Needs Tuning' },
+                          { id: 'balanced', label: 'Balanced' },
+                          { id: 'no_data', label: 'No Data' },
+                        ] as const
+                      ).map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setQuestHealthFilter(st.id)}
+                          className={
+                            questHealthFilter === st.id
+                              ? 'royal-btn-gold !min-h-[30px] px-2.5 text-[11px]'
+                              : 'royal-btn-parchment !min-h-[30px] px-2.5 text-[11px] font-bold'
+                          }
+                        >
+                          {st.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto" data-testid="admin-quests-table">
+                    <table className="w-full min-w-[920px] border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#e4b144]/30 text-[10px] font-black tracking-wider text-[#8fb4db] uppercase">
+                          <th className="py-2 pr-3">Quest</th>
+                          <th className="px-2 py-2">Balance Status</th>
+                          <th className="px-2 py-2">Attempts (W / L / Abn)</th>
+                          <th className="px-2 py-2">Win Rate vs Target</th>
+                          <th className="px-2 py-2">Stars &amp; Obj</th>
+                          <th className="px-2 py-2">Pace &amp; HP Left</th>
+                          <th className="px-2 py-2">0-Shot / Pitfall KOs</th>
+                          <th className="py-2 pl-2">Balance Diagnosis</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#e4b144]/15">
+                        {filteredQuests.map((q) => {
+                          const statusMeta: Record<
+                            QuestBalanceHealth,
+                            { label: string; cls: string; bar: string }
+                          > = {
+                            balanced: {
+                              label: 'BALANCED',
+                              cls: 'border-[#4ee89d]/60 bg-[#0b3f2b] text-[#9affcf]',
+                              bar: 'bg-[#42e695]',
+                            },
+                            critical_hard: {
+                              label: 'TOO HARD',
+                              cls: 'border-[#ff7366]/70 bg-[#5c1319] text-[#ffd1cc]',
+                              bar: 'bg-[#ff5f52]',
+                            },
+                            slightly_hard: {
+                              label: 'HARD',
+                              cls: 'border-[#fbbf24]/65 bg-[#4d3006] text-[#ffe59e]',
+                              bar: 'bg-[#f59e0b]',
+                            },
+                            too_easy: {
+                              label: 'TOO EASY',
+                              cls: 'border-[#67e8f9]/65 bg-[#0c3b4e] text-[#b4f5ff]',
+                              bar: 'bg-[#38bdf8]',
+                            },
+                            no_data: {
+                              label: 'AWAITING DATA',
+                              cls: 'border-[#64748b]/50 bg-[#0f1f38] text-[#9cb5d4]',
+                              bar: 'bg-[#475569]',
+                            },
+                          };
+                          const sm = statusMeta[q.balanceStatus];
+                          return (
+                            <tr
+                              key={q.stage}
+                              data-testid={`admin-quest-row-${q.stage}`}
+                              className="hover:bg-[#0d2347]/55"
+                            >
+                              <td className="py-2.5 pr-3">
+                                <div className="flex items-center gap-1.5 font-extrabold text-[#fff4d1]">
+                                  <span className="rounded bg-[#132d59] px-1.5 py-0.5 font-mono text-[10px] text-[#72e6ff]">
+                                    #{q.stage}
+                                  </span>
+                                  {q.isBossStage && (
+                                    <Crown className="h-3.5 w-3.5 shrink-0 text-[#ffd262]" />
+                                  )}
+                                  <span>{q.title}</span>
+                                </div>
+                                <div className="mt-0.5 text-[10.5px] text-[#8fb4db]">
+                                  Act {q.act} • {q.mapId.replace(/_/g, ' ')} •{' '}
+                                  {q.recommendedWeaponId.replace(/_/g, ' ')}
+                                </div>
+                              </td>
+                              <td className="px-2 py-2.5">
+                                <span
+                                  className={`inline-block rounded-md border px-2 py-0.5 font-mono text-[10px] font-black ${sm.cls}`}
+                                >
+                                  {sm.label}
+                                </span>
+                              </td>
+                              <td className="px-2 py-2.5 font-mono text-[11px]">
+                                <div className="font-bold text-[#eef6ff]">
+                                  <span className="text-[#5cf2a4]">{q.wins}W</span> /{' '}
+                                  <span className="text-[#ff9389]">{q.losses}L</span> /{' '}
+                                  <span className="text-[#ffd262]">{q.abandoned}A</span>
+                                </div>
+                                <div className="text-[10px] text-[#8ea9c9]">
+                                  {q.attemptsStarted} started • {q.uniquePlayers} players
+                                </div>
+                              </td>
+                              <td className="px-2 py-2.5">
+                                <div className="flex items-center justify-between font-mono text-[11px]">
+                                  <strong className="text-[#fff5d6]">
+                                    {q.winRatePct != null ? `${q.winRatePct}%` : '—'}
+                                  </strong>
+                                  <span className="text-[10px] text-[#8ea9c9]">
+                                    target {q.targetWinRateMinPct}–{q.targetWinRateMaxPct}%
+                                  </span>
+                                </div>
+                                <div className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-[#071429]">
+                                  <div
+                                    className={`h-full rounded-full ${sm.bar}`}
+                                    style={{ width: `${Math.min(100, q.winRatePct ?? 0)}%` }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="px-2 py-2.5 font-mono text-[11px] text-[#dbeafe]">
+                                <div>{q.avgStars != null ? `${q.avgStars.toFixed(1)} ★` : '—'}</div>
+                                <div className="text-[10px] text-[#8ea9c9]">
+                                  Obj: {q.objectiveRatePct != null ? `${q.objectiveRatePct}%` : '—'}
+                                </div>
+                              </td>
+                              <td className="px-2 py-2.5 font-mono text-[11px] text-[#dbeafe]">
+                                <div>{q.avgTurns != null ? `${q.avgTurns} turns` : '—'}</div>
+                                <div className="text-[10px] text-[#8ea9c9]">
+                                  HP: {q.avgRemainingHpPct != null ? `${q.avgRemainingHpPct}%` : '—'} • Acc:{' '}
+                                  {q.accuracyPct != null ? `${q.accuracyPct}%` : '—'}
+                                </div>
+                              </td>
+                              <td className="px-2 py-2.5 font-mono text-[11px]">
+                                <div
+                                  className={
+                                    q.diedBeforeShootingCount > 0
+                                      ? 'font-black text-[#ff7e70]'
+                                      : 'text-[#8ea9c9]'
+                                  }
+                                >
+                                  0-Shot: {q.diedBeforeShootingCount}
+                                  {q.diedBeforeShootingPct != null ? ` (${q.diedBeforeShootingPct}%)` : ''}
+                                </div>
+                                <div className="text-[10px] text-[#8ea9c9]">
+                                  Pitfall: {q.pitfallDeaths}
+                                  {q.pitfallDeathPct != null ? ` (${q.pitfallDeathPct}%)` : ''}
+                                </div>
+                              </td>
+                              <td className="max-w-xs py-2.5 pl-2 text-[11px] leading-snug text-[#c6dcf4]">
+                                {q.balanceDiagnosis}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Recent Quest Attempts Feed */}
+                <div className="royal-parchment space-y-2.5 p-4">
+                  <h3 className="font-royal text-sm font-black text-[#ffe694]">
+                    Recent Story Quest Attempts ({questsReport?.recentAttempts.length ?? 0})
+                  </h3>
+                  {!questsReport || questsReport.recentAttempts.length === 0 ? (
+                    <div className="royal-parchment-inset p-4 text-center text-[#8ea9c9]">
+                      No Story Quest attempts recorded in this window yet.
+                    </div>
+                  ) : (
+                    <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+                      {questsReport.recentAttempts.slice(0, 25).map((att) => (
+                        <div
+                          key={att.attemptId}
+                          className="royal-parchment-inset flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <strong className="text-[#eef6ff]">{att.displayName ?? 'Commander'}</strong>
+                            <span className="ml-2 font-bold text-[#ffe694]">
+                              Quest #{att.stage} — {att.stageTitle}
+                            </span>
+                            <span className="ml-2 text-[11px] text-[#8fb4db]">
+                              ({att.weaponId.replace(/_/g, ' ')} • {att.mapId.replace(/_/g, ' ')})
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10.5px]">
+                            <span className="text-[#cfe3fa]">
+                              {att.turns}t • {att.shotsHit}/{att.shotsFired} shots
+                            </span>
+                            {att.status === 'won' && (
+                              <span className="text-[#ffe28a]">
+                                {'★'.repeat(att.starsEarned)} ({att.remainingHpPct}% HP)
+                              </span>
+                            )}
+                            {att.status === 'lost' && (
+                              <span className="text-[#ff9c92]">
+                                KO: {att.koReason}
+                                {att.diedBeforeShooting ? ' [0-SHOT!]' : ''}
+                              </span>
+                            )}
+                            <span
+                              className={`rounded px-2 py-0.5 font-black uppercase ${
+                                att.status === 'won'
+                                  ? 'bg-[#0b3f2b] text-[#7effc1]'
+                                  : att.status === 'lost'
+                                    ? 'bg-[#5c1319] text-[#ffc4be]'
+                                    : att.status === 'abandoned'
+                                      ? 'bg-[#4d3006] text-[#ffe294]'
+                                      : 'bg-[#123363] text-[#9be4ff]'
+                              }`}
+                            >
+                              {att.status}
+                            </span>
+                            <span className="text-[#8ea9c9]">{formatRelativeTime(att.updatedAt)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* =============================================================== */}
             {/* SECTION 2B: BATTLES & GAME PERFORMANCE (/admin/battles)         */}

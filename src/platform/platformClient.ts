@@ -13,6 +13,7 @@ import {
   type AdminCampaignTemplateInfo,
   type AdminModerationQueue,
   type AdminPlayerRow,
+  type AdminQuestBalanceReport,
   type AdminSystemStatus,
   type AuthSessionSummary,
   type BattleReviewDetail,
@@ -27,6 +28,7 @@ import {
   type MatchRecapPayload,
   type PolicyType,
   type PrivacyContext,
+  type RecordQuestAttemptPayload,
   type TelemetryEventInput,
 } from '@shared/platformTypes';
 import type { MapId, MatchMode, WeaponId } from '@shared/types';
@@ -722,6 +724,17 @@ class PlatformClientStore {
     });
   }
 
+  async recordQuestAttempt(payload: RecordQuestAttemptPayload): Promise<void> {
+    if (!this.snapshot.token) {
+      const ok = await this.ensureSession();
+      if (!ok) return;
+    }
+    await this.apiFetch('/api/stats/record-quest-attempt', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async fetchMyBattleReview(
     matchId: string,
   ): Promise<{ ok: true; data: BattleReviewDetail } | { ok: false; error: string }> {
@@ -820,6 +833,16 @@ class PlatformClientStore {
   ): Promise<{ ok: true; data: AdminAnalyticsSummary } | { ok: false; status: number; error: string }> {
     return this.adminFetch<AdminAnalyticsSummary>(
       `/api/admin/analytics?days=${encodeURIComponent(String(days))}`,
+      adminKey,
+    );
+  }
+
+  async fetchAdminQuests(
+    adminKey?: string,
+    days = 30,
+  ): Promise<{ ok: true; data: AdminQuestBalanceReport } | { ok: false; status: number; error: string }> {
+    return this.adminFetch<AdminQuestBalanceReport>(
+      `/api/admin/quests?days=${encodeURIComponent(String(days))}`,
       adminKey,
     );
   }

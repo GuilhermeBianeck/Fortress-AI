@@ -217,6 +217,7 @@ export const App: React.FC = () => {
   const [isMultiplayerBattle, setIsMultiplayerBattle] = useState(false);
   const [activeStoryStage, setActiveStoryStage] = useState<StoryStageDef | null>(null);
   const [activeStoryWeaponId, setActiveStoryWeaponId] = useState<WeaponId | null>(null);
+  const [activeQuestAttemptId, setActiveQuestAttemptId] = useState<string | null>(null);
   const [activeExtendedAimSight, setActiveExtendedAimSight] = useState(false);
   const [storyFocusStage, setStoryFocusStage] = useState<number | undefined>(undefined);
 
@@ -402,6 +403,7 @@ export const App: React.FC = () => {
         setMpRoom(room);
         setActiveSnapshot(snapshot);
         setActiveStoryStage(null);
+        setActiveQuestAttemptId(null);
         setActiveExtendedAimSight(false); // STRICT Zero-P2W in PvP!
         setActiveMatchOptions({
           seed,
@@ -529,6 +531,7 @@ export const App: React.FC = () => {
       setActiveSnapshot(null);
       setIsMultiplayerBattle(false);
       setActiveStoryStage(null);
+      setActiveQuestAttemptId(null);
       setActiveExtendedAimSight(pvePerks.extendedAimSight);
       setActiveMatchOptions({
         seed,
@@ -592,6 +595,11 @@ export const App: React.FC = () => {
         });
       }
 
+      const actEnemyDmgScale =
+        stage.act === 1 ? 0.56 : stage.act === 2 ? 0.7 : stage.act === 3 ? 0.82 : 0.9;
+      const actEnemyCarveScale =
+        stage.act === 1 ? 0.6 : stage.act === 2 ? 0.76 : stage.act === 3 ? 0.88 : 0.94;
+
       stage.enemies.forEach((enemy, idx) => {
         const profile = STORY_MONSTERS[enemy.monsterId];
         units.push({
@@ -605,6 +613,8 @@ export const App: React.FC = () => {
           hp: enemy.hp,
           monsterId: enemy.monsterId,
           monsterScale: enemy.scale ?? profile.defaultScale,
+          storyDamageScale: actEnemyDmgScale,
+          storyCarveScale: actEnemyCarveScale,
         });
       });
 
@@ -614,17 +624,19 @@ export const App: React.FC = () => {
         stage.windScale,
         windExp,
       );
+      const attemptId = `qa_s${stage.stage}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       setActiveSnapshot(null);
       setIsMultiplayerBattle(false);
       setActiveStoryStage(stage);
       setActiveStoryWeaponId(weaponId);
+      setActiveQuestAttemptId(attemptId);
       setStoryFocusStage(stage.stage);
       setActiveExtendedAimSight(pvePerks.extendedAimSight);
       setActiveMatchOptions({
         seed,
         mapId: stage.mapId,
         mode: 'story',
-        enableTurnTimer: true,
+        enableTurnTimer: false,
         windScale: effectiveStageWindScale,
         includeBossRaidUnit: stage.includeBossRaidUnit,
         units,
@@ -635,6 +647,16 @@ export const App: React.FC = () => {
         mapId: stage.mapId,
         weaponId,
         storyStage: stage.stage,
+      });
+      void platformClient.recordQuestAttempt({
+        attemptId,
+        stage: stage.stage,
+        act: stage.act,
+        stageTitle: stage.title,
+        mapId: stage.mapId,
+        weaponId,
+        status: 'started',
+        windScale: effectiveStageWindScale,
       });
       setScreen('battle');
     },
@@ -650,6 +672,7 @@ export const App: React.FC = () => {
     setActiveSnapshot(null);
     setIsMultiplayerBattle(false);
     setActiveStoryStage(null);
+    setActiveQuestAttemptId(null);
     setActiveExtendedAimSight(pvePerks.extendedAimSight);
     setActiveMatchOptions({
       seed,
@@ -975,6 +998,7 @@ export const App: React.FC = () => {
           profileStore={profileStore}
           storyStage={activeStoryStage}
           storyStore={storyStore}
+          questAttemptId={activeQuestAttemptId}
           extendedAimSight={activeExtendedAimSight}
           windExperienceProfile={windExperienceProfile}
           onPlayAgain={() => {

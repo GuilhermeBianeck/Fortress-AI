@@ -25,8 +25,22 @@ export function decideAITurnCommands(
   const aiCfg = getAIConfig();
   const difficulty = unit.aiDifficulty ?? 'medium';
   const archetype = unit.aiArchetype ?? 'sniper';
-  const diffProf = aiCfg.difficulties[difficulty];
+  const baseDiffProf = aiCfg.difficulties[difficulty];
   const archProf = aiCfg.archetypes[archetype];
+  const isStoryEnemy = snapshot.mode === 'story' && unit.team === 'bravo';
+  const diffProf = isStoryEnemy
+    ? {
+        ...baseDiffProf,
+        angleJitterDeg:
+          difficulty === 'easy' ? 9.2 : difficulty === 'medium' ? 4.6 : 1.9,
+        powerJitter:
+          difficulty === 'easy' ? 13.8 : difficulty === 'medium' ? 7.2 : 3.1,
+        // Never deliberately hunt pitfall KOs under the player's feet in early/mid Story quests!
+        huntsPitfalls: difficulty === 'hard' && baseDiffProf.huntsPitfalls,
+        // Keep Story enemies fair: no offensive combo spam on Easy/Medium!
+        usesCombos: difficulty === 'hard',
+      }
+    : baseDiffProf;
 
   // Purely local PRNG for human-like difficulty jitter (NEVER reads engine RNG!)
   const localRng = new Mulberry32(
@@ -209,12 +223,17 @@ export function decideAITurnCommands(
   );
 
   // Arm Rage Ultimate whenever full and shot looks accurate & safe!
-  if (unit.rage >= unit.maxRage && solution.selfSafe && solution.missDistance < 75) {
+  if (unit.rage >= unit.maxRage && solution.selfSafe && solution.missDistance < 75 && !isStoryEnemy) {
     commands.push({ type: 'ARM_ULTIMATE', unitId: unit.id, armed: true });
     intent = 'ultimate_pow';
   } else if (diffProf.usesCombos && solution.selfSafe && solution.missDistance < 65) {
-    // Archetype-distinct AP Combo usage!
-    if (archetype === 'demolitionist') {
+    // In Story Mode, even Hard enemies stick to a fair single +50% DMG boost rather than Triple Shot / Double Turn spam
+    if (isStoryEnemy) {
+      if (apBudget >= 35 && snapshot.turnNumber >= 4) {
+        commands.push({ type: 'TOGGLE_MODIFIER', unitId: unit.id, modifierId: 'damage_50' });
+        apBudget -= 35;
+      }
+    } else if (archetype === 'demolitionist') {
       if (apBudget >= 50 && (chosen.pitfallOpportunity || weapon.carveRadius >= 42)) {
         commands.push({ type: 'TOGGLE_MODIFIER', unitId: unit.id, modifierId: 'triple_shot' });
         apBudget -= 50;

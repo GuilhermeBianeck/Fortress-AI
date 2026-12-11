@@ -79,6 +79,8 @@ export interface UnitSpawnSpec {
   hp?: number;
   monsterId?: StoryMonsterId;
   monsterScale?: number;
+  storyDamageScale?: number;
+  storyCarveScale?: number;
   startingShieldHp?: number;
   startingApBonus?: number;
   extraItemUses?: Partial<Record<ItemId, number>>;
@@ -157,6 +159,15 @@ export class GameEngine {
         }
       }
 
+      const initialTurnDelay =
+        options.mode === 'story'
+          ? spec.team === 'alpha'
+            ? spec.isAI
+              ? 25
+              : 0
+            : 45 + Math.max(0, bravoIdx - 1) * 45
+          : idx * 10;
+
       return {
         id: spec.id,
         name: spec.name,
@@ -182,7 +193,7 @@ export class GameEngine {
         maxAp,
         rage: 0,
         maxRage: RAGE_MAX,
-        turnDelay: idx * 10,
+        turnDelay: initialTurnDelay,
         alive: true,
         weaponId: spec.weaponId,
         aimAngleDeg: defaultAngle,
@@ -200,6 +211,8 @@ export class GameEngine {
             : [],
         monsterId: spec.monsterId,
         monsterScale: spec.monsterScale,
+        storyDamageScale: spec.storyDamageScale,
+        storyCarveScale: spec.storyCarveScale,
         cosmetics: { ...DEFAULT_COSMETIC_LOADOUT, ...(spec.cosmetics ?? {}) },
       };
     });
@@ -211,6 +224,11 @@ export class GameEngine {
           ? 795
           : 765;
 
+    const openingActiveUnit =
+      options.mode === 'story'
+        ? (units.find((u) => u.team === 'alpha' && !u.isAI) ?? units[0])
+        : units[0];
+
     this.state = {
       seed: options.seed,
       rngState: this.prng.getState(),
@@ -219,8 +237,9 @@ export class GameEngine {
       mode: options.mode,
       mapId: options.mapId,
       phase: 'aiming',
-      activeUnitId: units[0]?.id ?? '',
+      activeUnitId: openingActiveUnit?.id ?? '',
       turnTimerSec: DEFAULT_TURN_TIMER_SEC,
+      turnTimerEnabled: this.enableTurnTimer,
       wind: initialWind,
       windScale,
       suddenDeath: false,
@@ -428,8 +447,10 @@ export class GameEngine {
     }
 
     const worldAngleRad = computeWorldAngleRad(unit.facing, unit.slopeAngleRad, angleDeg);
-    const dmgMult = isTeleport ? 0 : combo.damageMultiplier;
-    const carveMult = isTeleport ? 0 : combo.carveMultiplier;
+    const unitDmgScale = unit.storyDamageScale ?? 1;
+    const unitCarveScale = unit.storyCarveScale ?? 1;
+    const dmgMult = isTeleport ? 0 : combo.damageMultiplier * unitDmgScale;
+    const carveMult = isTeleport ? 0 : combo.carveMultiplier * unitCarveScale;
 
     // Fire first volley immediately
     this.spawnVolley(unit, weapon.id, worldAngleRad, power, dmgMult, carveMult, isUltimate, isTeleport);
@@ -450,8 +471,20 @@ export class GameEngine {
       });
     }
 
-    // Apply turn delay (Double Turn schedules ONE immediate follow-up turn; cannot chain on bonus turn)
-    const baseDelay = weapon.turnDelay + combo.extraTurnDelay;
+    // Apply turn delay (in Story Mode, prevent outnumbered 1v2 enemy turn-lapping & heavy item-lesson penalties)
+    const isStory = this.state.mode === 'story';
+    const effectiveExtraDelay =
+      isStory && unit.team === 'alpha' && !unit.isAI
+        ? Math.min(25, combo.extraTurnDelay)
+        : combo.extraTurnDelay;
+    let baseDelay = weapon.turnDelay + effectiveExtraDelay;
+    if (isStory && unit.team === 'bravo' && unit.isAI) {
+      const aliveAlpha = this.state.units.filter((u) => u.alive && u.team === 'alpha').length;
+      const aliveBravo = this.state.units.filter((u) => u.alive && u.team === 'bravo' && !u.isBoss).length;
+      if (aliveBravo > aliveAlpha) {
+        baseDelay = Math.round(baseDelay * (1 + 0.36 * (aliveBravo - aliveAlpha)));
+      }
+    }
     if (combo.grantsExtraTurn && !this.inBonusTurn && this.extraTurnUnitId !== unit.id) {
       this.extraTurnUnitId = unit.id;
       unit.turnDelay += combo.extraTurnDelay;

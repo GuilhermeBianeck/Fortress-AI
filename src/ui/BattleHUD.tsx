@@ -319,14 +319,18 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 
           <div className="text-center">
             <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#b6cfe9]">
-              TIME
+              {state.turnTimerEnabled === false ? 'PACE' : 'TIME'}
             </div>
             <div
               className={`font-mono text-lg font-black leading-none sm:text-xl ${
-                timerUrgent ? 'animate-pulse text-[#ff6b5e]' : 'text-[#fff7dc]'
+                state.turnTimerEnabled === false
+                  ? 'text-[#7ce3ff]'
+                  : timerUrgent
+                    ? 'animate-pulse text-[#ff6b5e]'
+                    : 'text-[#fff7dc]'
               }`}
             >
-              {timerSec}s
+              {state.turnTimerEnabled === false ? '∞' : `${timerSec}s`}
             </div>
           </div>
         </div>

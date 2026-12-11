@@ -240,9 +240,11 @@ export interface UnitState {
   bossPhase?: 1 | 2;
   armorPlates?: BossArmorPlate[];
   telegraph?: BossTelegraph | null;
-  // Story-mode custom monster visual identity (NEVER changes PvP balance)
+  // Story-mode custom monster visual identity & PvE tuning (NEVER changes PvP balance)
   monsterId?: StoryMonsterId;
   monsterScale?: number;
+  storyDamageScale?: number;
+  storyCarveScale?: number;
   // Purely cosmetic metadata (NEVER read by src/core/ physics or damage!)
   cosmetics: CosmeticLoadout;
 }
@@ -295,6 +297,7 @@ export interface EngineState {
   phase: TurnPhase;
   activeUnitId: string;
   turnTimerSec: number;
+  turnTimerEnabled?: boolean;
   wind: number; // -10 .. +10
   windScale?: number; // Experience/stage wind multiplier (0.14 .. 1.40, default 1)
   suddenDeath: boolean;
@@ -344,6 +347,7 @@ export interface CommandResult {
 export interface AIWorldSnapshot {
   tick: number;
   turnNumber: number;
+  mode?: MatchMode;
   mapId: MapId;
   wind: number;
   suddenDeath: boolean;

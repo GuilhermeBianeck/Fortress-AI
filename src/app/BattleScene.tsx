@@ -65,6 +65,7 @@ export interface BattleSceneProps {
   profileStore: ProfileStore;
   storyStage?: StoryStageDef | null;
   storyStore?: StoryStore | null;
+  questAttemptId?: string | null;
   extendedAimSight?: boolean;
   windExperienceProfile?: WindExperienceProfile;
   onPlayAgain: () => void;
@@ -186,6 +187,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   profileStore,
   storyStage = null,
   storyStore = null,
+  questAttemptId = null,
   extendedAimSight = false,
   windExperienceProfile,
   onPlayAgain,
@@ -355,6 +357,10 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   }, []);
 
   const assetsRef = useRef<LoadedAssets | null>(assets);
+  const questAttemptIdRef = useRef<string | null>(questAttemptId);
+  useEffect(() => {
+    questAttemptIdRef.current = questAttemptId;
+  }, [questAttemptId]);
 
   // Initialize deterministic engine, renderer, audio SFX/wind, quests, and multiplayer callbacks
   useEffect(() => {
@@ -643,6 +649,28 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         );
         getAudioEngine().setActiveStorySoundPack(storyStore.getEquippedSoundId());
         setStoryResult(summary);
+
+        const questWon = ev.winnerTeam === playerTeam;
+        void platform.recordQuestAttempt({
+          attemptId: questAttemptIdRef.current || `qa_s${storyStage.stage}_${matchId}`,
+          stage: storyStage.stage,
+          act: storyStage.act,
+          stageTitle: storyStage.title,
+          mapId: storyStage.mapId,
+          weaponId: primaryUnit?.weaponId ?? storyStage.recommendedWeaponId,
+          status: questWon ? 'won' : 'lost',
+          starsEarned: summary.starsEarned,
+          objectiveCompleted: summary.objectiveCompleted,
+          turns: engine.state.turnNumber,
+          shotsFired,
+          shotsHit,
+          damageDealt: dmg,
+          remainingHpPct,
+          diedBeforeShooting: !questWon && shotsFired === 0,
+          koReason: questWon ? 'none' : (primaryUnit?.koReason ?? 'damage'),
+          durationSec,
+          windScale: engine.state.windScale ?? storyStage.windScale,
+        });
       }
       setHudState(structuredClone(engine.state));
 
@@ -1144,6 +1172,15 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
               if (hitMem) crossedMemoryRef.current = true;
               getAudioEngine().soundBank.playChargeTick(pow, hitMem);
             }
+          }
+
+          // In local modes with a turn timer, never yank an active drag/charge out of the player's hands mid-aim!
+          if (
+            !isMultiplayer &&
+            engine.state.turnTimerEnabled !== false &&
+            (chargingRef.current || scrubPowerRef.current !== null || aimPreviewRef.current !== null)
+          ) {
+            engine.state.turnTimerSec = Math.max(engine.state.turnTimerSec, 2.5);
           }
         }
 
@@ -1822,12 +1859,44 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           onOpenAudio={onOpenAudio}
           onExitMenu={() => {
             if (!settledRef.current && engineRef.current) {
-              getPlatformClient().trackEvent('match_abandoned', 'gameplay', {
-                mode: engineRef.current.state.mode,
-                mapId: engineRef.current.state.mapId,
-                turns: engineRef.current.state.turnNumber,
+              const liveState = engineRef.current.state;
+              const platform = getPlatformClient();
+              platform.trackEvent('match_abandoned', 'gameplay', {
+                mode: liveState.mode,
+                mapId: liveState.mapId,
+                turns: liveState.turnNumber,
                 firedShot: firstShotTrackedRef.current,
               });
+              if (storyStage) {
+                const myUnits = liveState.units.filter((u) => !u.isAI && u.team === playerTeam);
+                let liveFired = 0;
+                let liveHit = 0;
+                let liveDmg = 0;
+                for (const u of myUnits) {
+                  liveFired += liveState.stats.shotsFired[u.id] ?? 0;
+                  liveHit += liveState.stats.shotsHit[u.id] ?? 0;
+                  liveDmg += liveState.stats.damageDealt[u.id] ?? 0;
+                }
+                const elapsedSec = perfTrackerRef.current
+                  ? Math.max(1, Math.round((Date.now() - perfTrackerRef.current.startedAt) / 1000))
+                  : 1;
+                void platform.recordQuestAttempt({
+                  attemptId:
+                    questAttemptIdRef.current || `qa_s${storyStage.stage}_abn_${Date.now()}`,
+                  stage: storyStage.stage,
+                  act: storyStage.act,
+                  stageTitle: storyStage.title,
+                  mapId: storyStage.mapId,
+                  weaponId: myUnits[0]?.weaponId ?? storyStage.recommendedWeaponId,
+                  status: 'abandoned',
+                  turns: liveState.turnNumber,
+                  shotsFired: liveFired,
+                  shotsHit: liveHit,
+                  damageDealt: liveDmg,
+                  durationSec: elapsedSec,
+                  windScale: liveState.windScale ?? storyStage.windScale,
+                });
+              }
             }
             onReturnMenu();
           }}

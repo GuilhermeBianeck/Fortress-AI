@@ -5,6 +5,7 @@ import type { AdminSectionId, FunnelStepMetric } from '@shared/platformTypes';
 export const ADMIN_SECTION_PATHS: Record<AdminSectionId, string> = {
   overview: '/admin',
   analytics: '/admin/analytics',
+  quests: '/admin/quests',
   battles: '/admin/battles',
   players: '/admin/players',
   moderation: '/admin/moderation',
@@ -16,6 +17,7 @@ export function resolveAdminSectionFromPathname(pathname: string): AdminSectionI
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (normalized === '/admin') return 'overview';
   if (normalized === '/admin/analytics') return 'analytics';
+  if (normalized === '/admin/quests') return 'quests';
   if (normalized === '/admin/battles') return 'battles';
   if (normalized === '/admin/players') return 'players';
   if (normalized === '/admin/moderation') return 'moderation';

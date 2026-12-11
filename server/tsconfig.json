@@ -3,5 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["./**/*.ts", "../src/shared/**/*.ts", "../src/core/**/*.ts", "../src/gameplay/**/*.ts", "../config/**/*.json"]
+  "include": ["./**/*.ts", "../src/shared/**/*.ts", "../src/core/**/*.ts", "../src/gameplay/**/*.ts", "../src/story/storyData.ts", "../config/**/*.json"]
 }

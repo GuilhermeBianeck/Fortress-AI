@@ -13,6 +13,7 @@ export function buildAIWorldSnapshot(engine: GameEngine): AIWorldSnapshot {
   return {
     tick: engine.state.tick,
     turnNumber: engine.state.turnNumber,
+    mode: engine.state.mode,
     mapId: engine.state.mapId,
     wind: engine.state.wind,
     suddenDeath: engine.state.suddenDeath,
