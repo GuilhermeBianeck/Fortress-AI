@@ -1539,7 +1539,7 @@ export class BattleRenderer {
         const shortName =
           item.u.name.length > 12 ? `${item.u.name.slice(0, 11)}…` : item.u.name;
         const label = side === 'left' ? `◀ ${shortName}` : `${shortName} ▶`;
-        const sub = `${item.distM}m • VER`;
+        const sub = `${item.distM}m • VIEW`;
 
         ctx.save();
         ctx.font = '800 11px "Cinzel", Georgia, serif';
@@ -1662,21 +1662,21 @@ export class BattleRenderer {
 
       const headline = isAct2
         ? f.winnerTeam === 'draw'
-          ? 'EMPATE REAL!'
+          ? 'ROYAL DRAW!'
           : f.winnerTeam === this.localPlayerTeam
-            ? 'VITÓRIA REAL!'
-            : 'DERROTA!'
+            ? 'ROYAL VICTORY!'
+            : 'DEFEAT!'
         : f.isBoss
-          ? 'BOSS ANIQUILADO!'
+          ? 'BOSS SLAIN!'
           : f.koReason === 'lava'
-            ? 'EXECUÇÃO NA LAVA!'
+            ? 'MAGMA EXECUTION!'
             : f.koReason === 'water' || f.koReason === 'pitfall'
-              ? 'QUEDA FATAL!'
-              : 'EXECUÇÃO FINAL!';
+              ? 'PITFALL EXECUTION!'
+              : 'FINAL EXECUTION!';
 
       const subtitle = isAct2
-        ? `${f.killerName} conquistou a arena`
-        : `${f.killerName} eliminou ${f.victimName}`;
+        ? `${f.killerName} conquered the arena`
+        : `${f.killerName} eliminated ${f.victimName}`;
 
       const bannerY = barH + (isSmall ? 46 : 54);
       const titleSize = isSmall ? 18 : 26;

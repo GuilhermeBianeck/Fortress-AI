@@ -1368,7 +1368,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             }
           }}
           onMiniMapJump={(wx, wy) => {
-            setScoutingTargetName('Mapa');
+            setScoutingTargetName('Battlefield');
             rendererRef.current?.camera.jumpToWorldPoint(wx, wy);
           }}
           onCenterCamera={handleCenterCamera}
@@ -1497,7 +1497,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }}
           className="fixed bottom-12 right-4 z-40 rounded-full border-2 border-[#f5cb69] bg-[#0b1f3f]/90 px-4 py-1.5 font-royal text-xs font-extrabold uppercase tracking-wider text-[#fff4cc] shadow-[0_8px_22px_rgba(0,0,0,0.6)] backdrop-blur-sm transition hover:brightness-115 active:scale-95"
         >
-          Continuar →
+          Continue →
         </button>
       )}
 

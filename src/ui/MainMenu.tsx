@@ -304,10 +304,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               }}
               data-testid="menu-holiday-toggle"
               aria-pressed={christmasThemeEnabled}
+              aria-label={
+                christmasThemeEnabled
+                  ? 'Christmas Theme Active — Switch to Classic'
+                  : 'Enable Christmas Theme'
+              }
               title={
                 christmasThemeEnabled
-                  ? 'Tema de Natal Ativo — Clique para alternar para Clássico'
-                  : 'Ativar Tema de Natal'
+                  ? 'Christmas Theme Active — Click to switch to Classic'
+                  : 'Enable Christmas Theme'
               }
               className={`royal-sq-icon-btn ${
                 christmasThemeEnabled
@@ -321,7 +326,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 }`}
               />
               <span className="hidden text-[11px] font-extrabold text-[#fff7d1] sm:inline">
-                {christmasThemeEnabled ? 'Natal' : 'Classic'}
+                {christmasThemeEnabled ? 'Xmas' : 'Classic'}
               </span>
             </button>
           )}

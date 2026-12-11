@@ -280,8 +280,12 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                 onScoutEnemy();
               }}
               data-testid="hud-scout-enemy-btn"
-              aria-label={scoutingTargetName ? 'Voltar ao seu Rei' : 'Ver Inimigo'}
-              title={scoutingTargetName ? 'Ver próximo inimigo / Voltar (Tab ou E)' : 'Ver Inimigo antes de atirar (Tab ou E)'}
+              aria-label={scoutingTargetName ? 'Return to Your King' : 'Scout Enemy'}
+              title={
+                scoutingTargetName
+                  ? 'Next Enemy / Return to Your King (Tab or E)'
+                  : 'Scout Enemy before firing (Tab or E)'
+              }
               className={`royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px] ${
                 scoutingTargetName
                   ? '!border-[#ffe28a] !bg-gradient-to-b !from-[#b91c1c] !to-[#7f1d1d] !text-[#fff7d6] shadow-[0_0_12px_rgba(248,113,113,0.7)]'
@@ -299,7 +303,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             }}
             data-testid="hud-center-camera-btn"
             aria-label="Center Camera on Active King"
-            title="Centralizar no seu Rei (C)"
+            title="Center Camera on Your King (C)"
             className="royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px]"
           >
             <Crosshair className="h-4 w-4" />
@@ -345,9 +349,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             className="pointer-events-auto flex items-center gap-1.5 rounded-full border-2 border-[#f5cb69] bg-[#5c1118]/94 px-3.5 py-1 text-[11px] font-extrabold text-[#fff4cc] shadow-[0_6px_18px_rgba(0,0,0,0.52)] backdrop-blur-sm transition hover:brightness-110 active:scale-95"
           >
             <Eye className="h-3.5 w-3.5 shrink-0 text-[#ffd866]" />
-            <span>Alvo: {scoutingTargetName}</span>
+            <span>Target: {scoutingTargetName}</span>
             <span className="text-[#fca5a5]">•</span>
-            <span className="text-[#fde68a]">Toque para voltar</span>
+            <span className="text-[#fde68a]">Tap to return</span>
           </button>
         </div>
       )}
