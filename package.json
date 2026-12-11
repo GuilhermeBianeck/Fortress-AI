@@ -14,6 +14,7 @@
     "email:preview": "tsx scripts/email-marketing.ts preview",
     "test": "vitest run",
     "sim:balance": "tsx simulations/balance-runner.ts",
+    "sim:quests": "tsx simulations/quest-balance-runner.ts",
     "test:e2e": "VITE_ENABLE_E2E_HOOKS=true vite build && playwright test",
     "lint": "eslint .",
     "cap:sync": "cap sync",

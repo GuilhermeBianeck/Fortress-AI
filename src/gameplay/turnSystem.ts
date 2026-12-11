@@ -105,8 +105,10 @@ export function beginNextTurn(
     events.emit('WIND_CHANGED', { previousWind: prevWind, wind: nextWind });
   }
 
-  // Sudden Death escalation
-  if (state.turnNumber >= SUDDEN_DEATH_TURN) {
+  // Sudden Death escalation (Story Campaign scales by unit count: ~12+ full rounds before water/lava rises)
+  const effectiveSuddenDeathTurn =
+    state.mode === 'story' ? Math.max(30, state.units.length * 12) : SUDDEN_DEATH_TURN;
+  if (state.turnNumber >= effectiveSuddenDeathTurn) {
     const wasSD = state.suddenDeath;
     state.suddenDeath = true;
     if (!wasSD) {
