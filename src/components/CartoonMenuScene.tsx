@@ -27,17 +27,6 @@ interface SkyParticle {
   kind: 'mote' | 'spark' | 'star' | 'snow';
 }
 
-interface ArcingShot {
-  active: boolean;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  age: number;
-  maxAge: number;
-  fromLeft: boolean;
-}
-
 interface BurstRequest {
   xRatio: number;
   yRatio: number;
@@ -133,17 +122,27 @@ const LandingKingActor = ({
 
     let width = 1;
     let height = 1;
-    const resize = () => {
+    let currentDpr = 1;
+    const syncCanvasSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const nextW = Math.max(1, Math.round(rect.width));
+      const nextH = Math.max(1, Math.round(rect.height));
+      const targetBufW = Math.max(1, Math.round(nextW * dpr));
+      const targetBufH = Math.max(1, Math.round(nextH * dpr));
+      if (canvas.width !== targetBufW || canvas.height !== targetBufH || currentDpr !== dpr) {
+        width = nextW;
+        height = nextH;
+        currentDpr = dpr;
+        canvas.width = targetBufW;
+        canvas.height = targetBufH;
+      }
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize);
+    syncCanvasSize();
+    window.addEventListener('resize', syncCanvasSize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncCanvasSize) : null;
+    ro?.observe(canvas);
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -207,12 +206,21 @@ const LandingKingActor = ({
       lastTs = ts;
       const nowSec = ts * 0.001;
 
+      // Guarantee 1:1 pixel aspect ratio on every frame (prevents iOS/mobile flex or URL-bar stretch!)
+      syncCanvasSize();
       ctx.clearRect(0, 0, width, height);
 
       // Ground plane sits firmly near the bottom edge so boots NEVER float in mid-air!
-      const groundY = height * 0.92;
+      const groundY = height * 0.93;
       const cx = width * 0.5;
-      const targetKingH = height * (variant === 'desktop' ? 0.78 : 0.8);
+      const maxKingH = height * (variant === 'desktop' ? 0.8 : 0.84);
+      const maxKingW = width * 0.9;
+      const christmasImg = isChristmasMode ? getChristmasKingImage(side) : null;
+      const imgAspect =
+        isChristmasMode && christmasImg && christmasImg.naturalHeight > 0
+          ? christmasImg.naturalWidth / christmasImg.naturalHeight
+          : 0.82;
+      const targetKingH = Math.min(maxKingH, maxKingW / Math.max(0.55, imgAspect));
 
       // Blink timer (Principle #8: Secondary Action)
       if (!prefersReduced) {
@@ -309,7 +317,6 @@ const LandingKingActor = ({
       ctx.restore();
 
       // 2. Render Character anchored strictly at boot-sole pivot (cx + offsetX, groundY + offsetY)
-      const christmasImg = isChristmasMode ? getChristmasKingImage(side) : null;
       const hasLivingRig = Boolean(livingKings.get(side, 'body'));
 
       ctx.save();
@@ -486,7 +493,8 @@ const LandingKingActor = ({
     rafId = window.requestAnimationFrame(frame);
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', syncCanvasSize);
+      ro?.disconnect();
     };
   }, [side, isChristmasMode, variant]);
 
@@ -502,9 +510,10 @@ const LandingKingActor = ({
 };
 
 /**
- * Lightweight 60 FPS Canvas 2D Hero Atmosphere Engine for the Landing Page.
- * Renders rotating volumetric sunbeams/aurora, falling snowflakes or rising embers,
- * periodic arcing cannonball volleys, and celebratory starbursts when Kings cheer!
+ * Clean, subtle 60 FPS Canvas 2D Atmosphere Engine for the Landing Page (Principle #3 Staging).
+ * Respects the painted AAA castle courtyard — renders ONLY gentle circular falling snow (Christmas)
+ * or soft drifting warm dust motes (Classic) plus celebratory starbursts when a King is tapped!
+ * Always maintains exact 1:1 backing-buffer aspect ratio via ResizeObserver + per-frame sync.
  */
 const MenuFxCanvas = ({
   theme,
@@ -527,65 +536,71 @@ const MenuFxCanvas = ({
 
     let width = 1;
     let height = 1;
-    const resize = () => {
+    let currentDpr = 1;
+    const syncSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const nextW = Math.max(1, Math.round(rect.width));
+      const nextH = Math.max(1, Math.round(rect.height));
+      const targetBufW = Math.max(1, Math.round(nextW * dpr));
+      const targetBufH = Math.max(1, Math.round(nextH * dpr));
+      if (canvas.width !== targetBufW || canvas.height !== targetBufH || currentDpr !== dpr) {
+        width = nextW;
+        height = nextH;
+        currentDpr = dpr;
+        canvas.width = targetBufW;
+        canvas.height = targetBufH;
+      }
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
     };
-    resize();
-    window.addEventListener('resize', resize);
+    syncSize();
+    window.addEventListener('resize', syncSize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
+    ro?.observe(canvas);
 
     const isChristmasSnow = Boolean(theme.isFestiveSnow);
     const particles: SkyParticle[] = [];
     const spawnAmbientMote = (scatterY: boolean) => {
-      if (isChristmasSnow && Math.random() < 0.72) {
+      if (isChristmasSnow) {
         particles.push({
           x: Math.random() * width,
-          y: scatterY ? Math.random() * height : -10 - Math.random() * 24,
-          vx: (Math.random() - 0.35) * 20,
-          vy: 26 + Math.random() * 38,
-          size: 2.0 + Math.random() * 3.4,
-          alpha: 0.55 + Math.random() * 0.42,
+          y: scatterY ? Math.random() * height : -8 - Math.random() * 20,
+          vx: (Math.random() - 0.35) * 14,
+          vy: 18 + Math.random() * 26,
+          size: 1.4 + Math.random() * 2.2,
+          alpha: 0.35 + Math.random() * 0.45,
           life: 0,
-          maxLife: 5.5 + Math.random() * 5.0,
-          color: Math.random() > 0.25 ? '#ffffff' : '#bae6fd',
+          maxLife: 6.5 + Math.random() * 5.0,
+          color: Math.random() > 0.2 ? '#ffffff' : '#dbeafe',
           kind: 'snow',
         });
         return;
       }
-      const roll = Math.random();
-      const festiveColor =
-        roll < 0.42 ? '#fde047' : roll < 0.7 ? '#ff6b6b' : roll < 0.9 ? '#4ade80' : '#ffffff';
-      const isWarm = roll > 0.35;
       particles.push({
         x: Math.random() * width,
-        y: scatterY ? Math.random() * height : height * (0.42 + Math.random() * 0.58),
-        vx: (Math.random() - 0.5) * 18,
-        vy: -(14 + Math.random() * 28),
-        size: 1.8 + Math.random() * 3.1,
-        alpha: 0.45 + Math.random() * 0.5,
+        y: scatterY ? Math.random() * height : height * (0.55 + Math.random() * 0.45),
+        vx: (Math.random() - 0.5) * 12,
+        vy: -(10 + Math.random() * 18),
+        size: 1.3 + Math.random() * 2.1,
+        alpha: 0.28 + Math.random() * 0.38,
         life: 0,
-        maxLife: 3.2 + Math.random() * 4.2,
-        color: isChristmasSnow ? festiveColor : isWarm ? theme.particlePrimary : theme.particleSecondary,
+        maxLife: 3.8 + Math.random() * 4.2,
+        color: Math.random() > 0.35 ? theme.particlePrimary : theme.particleSecondary,
         kind: 'mote',
       });
     };
 
     const moteCount = isChristmasSnow
-      ? Math.min(64, Math.max(36, Math.round(width / 19)))
-      : Math.min(40, Math.max(22, Math.round(width / 28)));
+      ? Math.min(48, Math.max(24, Math.round(width / 24)))
+      : Math.min(26, Math.max(14, Math.round(width / 42)));
     for (let i = 0; i < moteCount; i++) {
       spawnAmbientMote(true);
     }
 
-    const spawnStarBurst = (bx: number, by: number, accent: string, count = 20) => {
+    const spawnStarBurst = (bx: number, by: number, accent: string, count = 18) => {
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-        const speed = 55 + Math.random() * 145;
+        const speed = 50 + Math.random() * 125;
         const color = isChristmasSnow
           ? i % 4 === 0
             ? '#ffffff'
@@ -603,49 +618,20 @@ const MenuFxCanvas = ({
           x: bx,
           y: by,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 45,
-          size: 2.5 + Math.random() * 3.5,
-          alpha: 1,
+          vy: Math.sin(angle) * speed - 40,
+          size: 2.2 + Math.random() * 2.8,
+          alpha: 0.95,
           life: 0,
-          maxLife: 0.55 + Math.random() * 0.45,
+          maxLife: 0.5 + Math.random() * 0.4,
           color,
           kind: i % 2 === 0 ? 'star' : 'spark',
         });
       }
     };
 
-    const shot: ArcingShot = {
-      active: false,
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      age: 0,
-      maxAge: 2.2,
-      fromLeft: true,
-    };
-    let nextShotCountdown = 1.6;
     let timeSec = 0;
     let lastTs = performance.now();
     let rafId = 0;
-
-    const launchSkyShot = () => {
-      const fromLeft = Math.random() > 0.5;
-      const startX = fromLeft ? width * 0.04 : width * 0.96;
-      const startY = height * (0.28 + Math.random() * 0.14);
-      const flightSec = 1.65 + Math.random() * 0.55;
-      const targetX = fromLeft ? width * (0.76 + Math.random() * 0.16) : width * (0.08 + Math.random() * 0.16);
-      const targetY = height * (0.14 + Math.random() * 0.14);
-      const gravity = 210;
-      shot.active = true;
-      shot.fromLeft = fromLeft;
-      shot.x = startX;
-      shot.y = startY;
-      shot.vx = (targetX - startX) / flightSec;
-      shot.vy = (targetY - startY - 0.5 * gravity * flightSec * flightSec) / flightSec;
-      shot.age = 0;
-      shot.maxAge = flightSec;
-    };
 
     const drawStar = (cx: number, cy: number, r: number) => {
       ctx.beginPath();
@@ -666,110 +652,32 @@ const MenuFxCanvas = ({
       lastTs = ts;
       timeSec += dt;
 
+      syncSize();
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Subtle rotating golden sunbeams / aurora rays (Staging: softer so Kings & CTA stay focal)
-      const rayOriginX = width * 0.5;
-      const rayOriginY = height * 0.18;
-      const rayLen = Math.max(width, height) * 0.95;
-      ctx.save();
-      ctx.translate(rayOriginX, rayOriginY);
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 7; i++) {
-        const baseA = (i / 7) * Math.PI * 2 + timeSec * 0.055;
-        const pulse = 0.5 + Math.sin(timeSec * 1.0 + i * 1.4) * 0.3;
-        ctx.save();
-        ctx.rotate(baseA);
-        const grad = ctx.createLinearGradient(0, 0, rayLen, 0);
-        grad.addColorStop(0, theme.rayTint);
-        grad.addColorStop(0.55, 'rgba(255, 224, 140, 0.025)');
-        grad.addColorStop(1, 'rgba(255, 224, 140, 0)');
-        ctx.globalAlpha = pulse * 0.56;
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(rayLen, -rayLen * 0.085);
-        ctx.lineTo(rayLen, rayLen * 0.085);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-
-      // Drain queued celebratory star bursts
       if (burstQueueRef.current.length > 0) {
         for (const req of burstQueueRef.current) {
-          spawnStarBurst(req.xRatio * width, req.yRatio * height, req.color, 22);
+          spawnStarBurst(req.xRatio * width, req.yRatio * height, req.color, 18);
         }
         burstQueueRef.current.length = 0;
       }
 
-      // 2. Periodic animated fiery ballistic comet arcing across the upper sky (Principle #7 Arcs)
-      if (!prefersReduced) {
-        if (!shot.active) {
-          nextShotCountdown -= dt;
-          if (nextShotCountdown <= 0) {
-            launchSkyShot();
-            nextShotCountdown = 3.2 + Math.random() * 2.4;
-          }
-        } else {
-          shot.age += dt;
-          shot.vy += 210 * dt;
-          shot.x += shot.vx * dt;
-          shot.y += shot.vy * dt;
-
-          for (let k = 0; k < 2; k++) {
-            particles.push({
-              x: shot.x + (Math.random() - 0.5) * 4,
-              y: shot.y + (Math.random() - 0.5) * 4,
-              vx: -shot.vx * 0.08 + (Math.random() - 0.5) * 24,
-              vy: -shot.vy * 0.08 + (Math.random() - 0.5) * 24,
-              size: 2.2 + Math.random() * 3.2,
-              alpha: 0.92,
-              life: 0,
-              maxLife: 0.35 + Math.random() * 0.25,
-              color: k === 0 ? '#fff4b8' : theme.particleSecondary,
-              kind: 'spark',
-            });
-          }
-
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          const glow = ctx.createRadialGradient(shot.x, shot.y, 1, shot.x, shot.y, 18);
-          glow.addColorStop(0, 'rgba(255, 252, 220, 0.98)');
-          glow.addColorStop(0.45, 'rgba(255, 168, 56, 0.72)');
-          glow.addColorStop(1, 'rgba(255, 100, 24, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(shot.x, shot.y, 18, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          if (shot.age >= shot.maxAge) {
-            shot.active = false;
-            spawnStarBurst(shot.x, shot.y, theme.accentGlow, 14);
-          }
-        }
-      }
-
-      // 3. Update & render drifting embers, falling snowflakes, sparks, and celebration stars
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i]!;
         p.life += dt;
-        if (p.life >= p.maxLife || (p.kind === 'snow' && p.y > height + 16)) {
+        if (p.life >= p.maxLife || (p.kind === 'snow' && p.y > height + 12)) {
           particles.splice(i, 1);
           if (p.kind === 'mote' || p.kind === 'snow') spawnAmbientMote(false);
           continue;
         }
         if (p.kind === 'snow') {
-          p.x += (p.vx + Math.sin(timeSec * 1.45 + i * 0.9) * 18) * dt;
+          p.x += (p.vx + Math.sin(timeSec * 1.2 + i * 0.9) * 12) * dt;
           p.y += p.vy * dt;
-          if (p.x < -12) p.x = width + 10;
-          if (p.x > width + 12) p.x = -10;
+          if (p.x < -10) p.x = width + 8;
+          if (p.x > width + 10) p.x = -8;
         } else if (p.kind === 'mote') {
-          p.x += (p.vx + Math.sin(timeSec * 1.8 + i) * 14) * dt;
+          p.x += (p.vx + Math.sin(timeSec * 1.5 + i) * 10) * dt;
           p.y += p.vy * dt;
         } else {
           p.vy += 170 * dt;
@@ -784,25 +692,10 @@ const MenuFxCanvas = ({
         ctx.fillStyle = p.color;
 
         if (p.kind === 'star') {
-          drawStar(p.x, p.y, p.size * (1.15 - t * 0.4));
-        } else if (p.kind === 'snow') {
-          const r = Math.max(1.2, p.size);
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fill();
-          if (r >= 2.8) {
-            ctx.strokeStyle = p.color;
-            ctx.lineWidth = 0.8;
-            ctx.beginPath();
-            ctx.moveTo(p.x - r * 1.35, p.y);
-            ctx.lineTo(p.x + r * 1.35, p.y);
-            ctx.moveTo(p.x, p.y - r * 1.35);
-            ctx.lineTo(p.x, p.y + r * 1.35);
-            ctx.stroke();
-          }
+          drawStar(p.x, p.y, p.size * (1.1 - t * 0.35));
         } else {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, Math.max(0.8, p.size * (1 - t * 0.35)), 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, Math.max(0.8, p.size * (p.kind === 'snow' ? 1 : 1 - t * 0.3)), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -822,7 +715,8 @@ const MenuFxCanvas = ({
     rafId = window.requestAnimationFrame(frame);
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', syncSize);
+      ro?.disconnect();
     };
   }, [theme, burstQueueRef]);
 

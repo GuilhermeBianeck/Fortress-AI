@@ -844,8 +844,9 @@ body,
   position: relative;
   z-index: 2;
   display: block;
-  height: clamp(142px, 21dvh, 212px);
-  width: clamp(134px, 34vw, 198px);
+  flex-shrink: 0;
+  height: clamp(134px, 19.5dvh, 196px);
+  width: clamp(114px, 29vw, 174px);
   user-select: none;
   pointer-events: none;
 }
@@ -854,15 +855,16 @@ body,
   position: relative;
   z-index: 3;
   display: block;
-  width: clamp(62px, 15vw, 94px);
-  margin-left: -34px;
+  flex-shrink: 0;
+  width: clamp(54px, 13.5vw, 84px);
+  margin-left: -26px;
   margin-bottom: 10px;
 }
 
 .royal-portrait-king-btn.is-right .royal-hero-cannon {
   order: -1;
   margin-left: 0;
-  margin-right: -34px;
+  margin-right: -26px;
   transform: scaleX(-1);
 }
 
@@ -1659,15 +1661,15 @@ body,
     margin-bottom: -6px;
   }
   .royal-portrait-king-canvas {
-    height: clamp(136px, 19.5dvh, 186px);
-    width: clamp(124px, 34vw, 166px);
+    height: clamp(132px, 18.5dvh, 176px);
+    width: clamp(110px, 29vw, 146px);
   }
   .royal-portrait-king-btn .royal-hero-cannon {
-    width: clamp(56px, 14.5vw, 72px);
-    margin-left: -30px;
+    width: clamp(48px, 12.8vw, 64px);
+    margin-left: -22px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -30px;
+    margin-right: -22px;
   }
   .royal-portrait-vs-crest {
     width: 34px;
@@ -1746,15 +1748,15 @@ body,
   }
   .royal-portrait-king-canvas {
     height: 112px;
-    width: 108px;
+    width: 98px;
   }
   .royal-portrait-king-btn .royal-hero-cannon {
-    width: 48px;
-    margin-left: -26px;
+    width: 44px;
+    margin-left: -18px;
     margin-bottom: 6px;
   }
   .royal-portrait-king-btn.is-right .royal-hero-cannon {
-    margin-right: -26px;
+    margin-right: -18px;
   }
   .royal-portrait-vs-crest {
     width: 28px;
