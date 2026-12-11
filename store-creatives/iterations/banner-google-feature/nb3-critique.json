@@ -1,0 +1,91 @@
+{
+  "assetId": "banner-google-feature",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/banner-google-feature/v1-baseline.png",
+    "nb3Inspiration": "iterations/banner-google-feature/nb3-inspiration.png",
+    "v2Final": "iterations/banner-google-feature/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1024,
+      "height": 500,
+      "meanLuminance": 0.2701,
+      "contrastStd": 0.1212,
+      "meanSaturation": 0.3601,
+      "warmRimEnergy": 0.0498
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.5562,
+      "contrastStd": 0.2167,
+      "meanSaturation": 0.4017,
+      "warmRimEnergy": 0.1349
+    },
+    "v2Final": {
+      "width": 1024,
+      "height": 500,
+      "meanLuminance": 0.4292,
+      "contrastStd": 0.1937,
+      "meanSaturation": 0.4427,
+      "warmRimEnergy": 0.1276
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.2861,
+      "contrastDiff": 0.0955,
+      "saturationDiff": 0.0416,
+      "warmRimDiff": 0.0851
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.1591,
+      "contrastDiff": 0.0725,
+      "saturationDiff": 0.0826,
+      "warmRimDiff": 0.0778
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Framed left Crimson Fortress + Ember King and right Sapphire Ivory Citadel with all critical subjects and centered FORTRESS BATTLE logo strictly inside central 70% safe zone (zero critical elements within 15% of edges).",
+    "hexContrast": "Elevated warm sky contrast and added subtle royal navy radial scrim behind official forged-gold crest logo.",
+    "shadowDepth": "Deepened stone tower shadows and midground valley foliage depth for crisp foreground/background separation.",
+    "lightingDirection": "Golden-hour upper-left sunlight raking across castle stonework with blazing fireball trail glowing across upper-center sky.",
+    "particleBurstDensity": "Crisp arcing smoke plume and bright golden muzzle sparks leading the eye left-to-right across the logo.",
+    "textLegibility": "Official FORTRESS BATTLE crest logo + Cinzel ROYAL ARTILLERY WAR pill achieve > 11:1 luminance contrast inside safe zone."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.3,
+      "compositionAndLighting": 9.0,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.3,
+      "storeCompliance": 9.5
+    },
+    "overallScore": 9.31,
+    "passed": true,
+    "verdict": "Dramatic brightness and clarity lift from muddy v1: Ember King, opposing blue citadel, flaming cannonball arc, and centered crest + ROYAL ARTILLERY WAR pill pop cleanly at 1024x500. Minor caveat: logo plaque covers the cannon's muzzle flash seen in NB3."
+  }
+}

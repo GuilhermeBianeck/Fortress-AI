@@ -1,0 +1,91 @@
+{
+  "assetId": "icon-master",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/icon-master/v1-baseline.png",
+    "nb3Inspiration": "iterations/icon-master/nb3-inspiration.png",
+    "v2Final": "iterations/icon-master/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.36,
+      "contrastStd": 0.1976,
+      "meanSaturation": 0.5012,
+      "warmRimEnergy": 0.1337
+    },
+    "nb3Inspiration": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.3861,
+      "contrastStd": 0.2154,
+      "meanSaturation": 0.4914,
+      "warmRimEnergy": 0.2255
+    },
+    "v2Final": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.3861,
+      "contrastStd": 0.2154,
+      "meanSaturation": 0.4914,
+      "warmRimEnergy": 0.2255
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.0261,
+      "contrastDiff": 0.0178,
+      "saturationDiff": -0.0098,
+      "warmRimDiff": 0.0918
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.0261,
+      "contrastDiff": 0.0178,
+      "saturationDiff": -0.0098,
+      "warmRimDiff": 0.0918
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Tightened to heroic bust crop of smiling Ember Sovereign King beside blazing bronze siege cannon so silhouette remains instantly recognizable at 32x32 and 64x64px.",
+    "hexContrast": "Boosted Midnight Royal Navy (#081328 -> #1A335E) sky backdrop against Forged Gold (#FFF2B0 -> #F0B840) crown and Flame Orange (#FF7A2F) muzzle burst.",
+    "shadowDepth": "Added deep sculpted royal armor ambient occlusion and warm fire bounce across the cannon carriage.",
+    "lightingDirection": "Dual key lighting: warm fire-orange muzzle key from bottom-right balanced with cool frost-cyan (#72E6FF) sky rim light from upper-left.",
+    "particleBurstDensity": "Replaced flat emblem with active billowing flame tongue and trailing embers bursting across the right quadrant.",
+    "textLegibility": "Zero text inside icon master for universal localization and maximum thumbnail punch at 64x64px."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.6,
+      "compositionAndLighting": 9.7,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.5,
+      "storeCompliance": 9.8
+    },
+    "overallScore": 9.64,
+    "passed": true,
+    "verdict": "Huge leap from v1's flat generic crown badge to v2's expressive Ember King firing a blazing forged-gold cannon (faithful to NB3). Reads crisply even at 64x64px Steam icon scale with strong midnight-navy figure-ground contrast and opaque sRGB compliance."
+  }
+}

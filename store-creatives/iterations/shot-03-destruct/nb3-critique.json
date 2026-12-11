@@ -1,0 +1,91 @@
+{
+  "assetId": "shot-03-destruct",
+  "category": "captioned-gameplay-screenshot",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/shot-03-destruct/v1-baseline.png",
+    "nb3Inspiration": "iterations/shot-03-destruct/nb3-inspiration.png",
+    "v2Final": "iterations/shot-03-destruct/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.2856,
+      "contrastStd": 0.1895,
+      "meanSaturation": 0.4818,
+      "warmRimEnergy": 0.1268
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.2528,
+      "contrastStd": 0.1706,
+      "meanSaturation": 0.5005,
+      "warmRimEnergy": 0.1494
+    },
+    "v2Final": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.3217,
+      "contrastStd": 0.2181,
+      "meanSaturation": 0.5788,
+      "warmRimEnergy": 0.1777
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0328,
+      "contrastDiff": -0.0189,
+      "saturationDiff": 0.0187,
+      "warmRimDiff": 0.0226
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.0361,
+      "contrastDiff": 0.0286,
+      "saturationDiff": 0.097,
+      "warmRimDiff": 0.0509
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Matched live browser capture viewport height exactly to (outputHeight - topCaptionBandHeight) at 2x DPR so the ENTIRE bottom tactical HUD (AP, combos, items, POWER bar, FIRE button) renders 100% unclipped.",
+    "hexContrast": "Translated NB3 contrast delta into live BattleRenderer CapturePostGrade plus forged-gold (#FFFDE8 -> #FFE799 -> #F0B840 -> #C47E14) headline gradient over Midnight Royal Navy (#11264D -> #081328).",
+    "shadowDepth": "Added deep sculpted top-bar drop shadow, forged-gold horizontal divider beam, and subtle peripheral battlefield vignette.",
+    "lightingDirection": "Enabled live diagonal sunlit god-rays and warm golden impact rim bloom inside Canvas 2D BattleRenderer.",
+    "particleBurstDensity": "Stepped live engine impacts 14-17 frames past peak white flash and offset secondary sparks to flank boss/king silhouettes cleanly; triggered live Wardrobe test-fire blast for shot-06-heroes.",
+    "textLegibility": "Upgraded Cinzel 900 metallic gold headlines + Inter 800 high-contrast subtitles + Frost Cyan (#72E6FF) category pills strictly inset from iPhone 6.9\" Dynamic Island (>=190px), iPad 13\" (>=114px), and Google Play (>=96px) safe zones."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.3,
+      "compositionAndLighting": 9.2,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.8,
+      "storeCompliance": 9.6
+    },
+    "overallScore": 9.48,
+    "passed": true,
+    "verdict": "Dramatic upgrade over clipped v1: glowing Molten Cavern lava falls, amber crystals, multi-ring OIL + FIRE! chain explosion beside unobstructed Molten Raider, and 100% unclipped tactical HUD. Authentic live engine capture with strong warm-on-dark focal readability."
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "assetId": "steam-03",
+  "category": "steam-raw-gameplay",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/steam-03/v1-baseline.png",
+    "nb3Inspiration": "iterations/steam-03/nb3-inspiration.png",
+    "v2Final": "iterations/steam-03/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.4448,
+      "contrastStd": 0.1957,
+      "meanSaturation": 0.3584,
+      "warmRimEnergy": 0.1271
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.4229,
+      "contrastStd": 0.1921,
+      "meanSaturation": 0.363,
+      "warmRimEnergy": 0.1342
+    },
+    "v2Final": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.4815,
+      "contrastStd": 0.1962,
+      "meanSaturation": 0.4029,
+      "warmRimEnergy": 0.1686
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0219,
+      "contrastDiff": -0.0036,
+      "saturationDiff": 0.0046,
+      "warmRimDiff": 0.0071
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.0367,
+      "contrastDiff": 0.0005,
+      "saturationDiff": 0.0445,
+      "warmRimDiff": 0.0415
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Reframed live BattleRenderer camera to keep both hero/boss silhouettes and active trajectory/blast cleanly inside the 16:9 focal rule-of-thirds without edge crowding.",
+    "hexContrast": "Translated NB3 contrast delta into live engine CapturePostGrade (contrast 1.07, saturate 1.13, brightness 1.03) enhancing emerald grass, forged gold HUD bevels, and Midnight Navy framing.",
+    "shadowDepth": "Added live Canvas 2D peripheral atmospheric vignette (alpha 0.28) deepening cavern/castle shadow contrast.",
+    "lightingDirection": "Added live diagonal sunlit god-rays (sunRayAlpha 0.16) and focal warm golden rim light (warmRimAlpha 0.22-0.28) directly inside BattleRenderer.renderFrame().",
+    "particleBurstDensity": "Adjusted live capture impact frame offset (+14 to +17 ticks post-detonation, flanked slightly ahead of target) so vibrant fiery/icy/lightning particle petals frame unobstructed character & boss silhouettes instead of white-blinding them.",
+    "textLegibility": "Zero marketing text or border frames (100% pure Steam raw in-game action / clean trailer gameplay frame); crisp native in-game HUD and nameplates preserved."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:49:00Z",
+    "scores": {
+      "thumbnailReadability": 9.3,
+      "compositionAndLighting": 9.4,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 10.0,
+      "storeCompliance": 9.9
+    },
+    "overallScore": 9.63,
+    "passed": true,
+    "verdict": "BONUS POLISH PASS: Pure 1920x1080 raw gameplay with all three combatants cleanly framed, unclipped HUD, golden flanking sparks, and zero ghosted red text overlapping 'IRONCLAD DREADNOUGHT • PHASE 2'."
+  }
+}

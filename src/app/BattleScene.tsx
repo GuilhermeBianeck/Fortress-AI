@@ -26,6 +26,7 @@ import {
   BattleRenderer,
   FINISHER_CINEMATIC_SEC,
   type AimDragPreview,
+  type CapturePostGrade,
   type LoadedAssets,
   type RendererMetrics,
 } from '@render/index';
@@ -74,6 +75,36 @@ declare global {
       forceBossPhase2: () => void;
       forcePlayerWin: () => void;
       forcePlayerDefeat: () => void;
+      setManualStepMode: (enabled: boolean) => void;
+      stepFrame: (dtSec?: number) => { frameIndex: number; phase: string; projectiles: number };
+      setCamera: (x: number, y: number, zoom?: number, freePan?: boolean) => void;
+      releaseCamera: () => void;
+      setAimPreview: (preview: AimDragPreview | null) => void;
+      setChargeState: (charging: boolean, power: number) => void;
+      setUnitState: (
+        unitId: string,
+        patch: {
+          hp?: number;
+          rage?: number;
+          aimAngleDeg?: number;
+          facing?: 1 | -1;
+          x?: number;
+          y?: number;
+        },
+      ) => void;
+      setWind: (wind: number) => void;
+      spawnCaptureExplosion: (
+        x: number,
+        y: number,
+        radius: number,
+        element?: 'physical' | 'fire' | 'ice' | 'lightning' | 'oil' | 'gravity',
+        cosmeticId?: string,
+        isUltimate?: boolean,
+      ) => void;
+      setCaptureGrade: (grade: CapturePostGrade | null) => void;
+      getEventLog: () => Array<{ frame: number; timeSec: number; type: string; detail: Record<string, unknown> }>;
+      clearEventLog: () => void;
+      setHideHud: (hidden: boolean) => void;
     };
   }
 }
@@ -117,6 +148,13 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [battleReview, setBattleReview] = useState<BattleReviewDetail | null>(null);
   const [scoutingTargetName, setScoutingTargetName] = useState<string | null>(null);
   const [postMatchOpen, setPostMatchOpen] = useState(false);
+  const [hideHud, setHideHud] = useState(false);
+  const manualStepRef = useRef(false);
+  const manualFrameIndexRef = useRef(0);
+  const captureEventLogRef = useRef<
+    Array<{ frame: number; timeSec: number; type: string; detail: Record<string, unknown> }>
+  >([]);
+  const manualStepFnRef = useRef<((dtSec?: number) => { frameIndex: number; phase: string; projectiles: number }) | null>(null);
   const [finisherSkipVisible, setFinisherSkipVisible] = useState(false);
   const [coachExpanded, setCoachExpanded] = useState(false);
   const [storyUsedItemCount, setStoryUsedItemCount] = useState(0);
@@ -306,10 +344,62 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       scoutIndexRef.current = 0;
       setScoutingTargetName(null);
     });
-    const offProjFired = engine.events.on('PROJECTILE_FIRED', () => {
+    const offProjFired = engine.events.on('PROJECTILE_FIRED', (ev) => {
       scoutIndexRef.current = 0;
       setScoutingTargetName(null);
+      if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true') {
+        captureEventLogRef.current.push({
+          frame: manualFrameIndexRef.current,
+          timeSec: Math.round((manualFrameIndexRef.current / 60) * 1000) / 1000,
+          type: 'PROJECTILE_FIRED',
+          detail: { weaponId: ev.weaponId, isUltimate: ev.isUltimate, x: ev.x, y: ev.y },
+        });
+      }
     });
+    const offCaptureImpact =
+      import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true'
+        ? engine.events.on('PROJECTILE_IMPACT', (ev) => {
+            captureEventLogRef.current.push({
+              frame: manualFrameIndexRef.current,
+              timeSec: Math.round((manualFrameIndexRef.current / 60) * 1000) / 1000,
+              type: 'PROJECTILE_IMPACT',
+              detail: { radius: ev.radius, element: ev.element, isUltimate: ev.isUltimate, x: ev.x, y: ev.y },
+            });
+          })
+        : () => {};
+    const offCaptureReaction =
+      import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true'
+        ? engine.events.on('ELEMENT_TRIGGERED', (ev) => {
+            captureEventLogRef.current.push({
+              frame: manualFrameIndexRef.current,
+              timeSec: Math.round((manualFrameIndexRef.current / 60) * 1000) / 1000,
+              type: 'ELEMENT_TRIGGERED',
+              detail: { reaction: ev.reaction, x: ev.x, y: ev.y },
+            });
+          })
+        : () => {};
+    const offCaptureBossPhase =
+      import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true'
+        ? engine.events.on('BOSS_PHASE_CHANGED', (ev) => {
+            captureEventLogRef.current.push({
+              frame: manualFrameIndexRef.current,
+              timeSec: Math.round((manualFrameIndexRef.current / 60) * 1000) / 1000,
+              type: 'BOSS_PHASE_CHANGED',
+              detail: { phase: ev.phase, hp: ev.hp },
+            });
+          })
+        : () => {};
+    const offCaptureKo =
+      import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true'
+        ? engine.events.on('UNIT_FELL', (ev) => {
+            captureEventLogRef.current.push({
+              frame: manualFrameIndexRef.current,
+              timeSec: Math.round((manualFrameIndexRef.current / 60) * 1000) / 1000,
+              type: 'UNIT_FELL',
+              detail: { unitId: ev.unitId, reason: ev.reason, ko: ev.ko },
+            });
+          })
+        : () => {};
 
     const detachQuests = profileStore.quests.attachEventBus(
       engine.events,
@@ -605,6 +695,76 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           engine.stepTick();
           setHudState(structuredClone(engine.state));
         },
+        setManualStepMode: (enabled) => {
+          manualStepRef.current = enabled;
+          if (enabled) {
+            manualFrameIndexRef.current = 0;
+          }
+        },
+        stepFrame: (dtSec = FIXED_DT) => {
+          if (manualStepFnRef.current) {
+            return manualStepFnRef.current(dtSec);
+          }
+          return { frameIndex: manualFrameIndexRef.current, phase: engine.state.phase, projectiles: engine.state.projectiles.length };
+        },
+        setCamera: (x, y, zoom = 1.0, freePan = true) => {
+          if (freePan) {
+            renderer.camera.focusScoutTarget(x, y, zoom);
+            renderer.camera.x = x;
+            renderer.camera.y = y;
+            renderer.camera.zoom = zoom;
+          } else {
+            renderer.camera.reset(x, y, zoom);
+          }
+        },
+        releaseCamera: () => {
+          renderer.camera.releaseFreePan();
+        },
+        setAimPreview: (preview) => {
+          aimPreviewRef.current = preview;
+          renderer.setAimPreview(preview);
+          setChargingPower(preview && !preview.cancelled ? preview.power : 0);
+        },
+        setChargeState: (charging, power) => {
+          chargingRef.current = charging;
+          chargePowerRef.current = power;
+          scrubPowerRef.current = charging ? power : null;
+          setIsCharging(charging);
+          setChargingPower(power);
+        },
+        setUnitState: (unitId, patch) => {
+          const u = engine.getUnit(unitId);
+          if (!u) return;
+          if (patch.hp !== undefined) u.hp = patch.hp;
+          if (patch.rage !== undefined) u.rage = patch.rage;
+          if (patch.aimAngleDeg !== undefined) u.aimAngleDeg = patch.aimAngleDeg;
+          if (patch.facing !== undefined) u.facing = patch.facing;
+          if (patch.x !== undefined) u.x = patch.x;
+          if (patch.y !== undefined) u.y = patch.y;
+          setHudState(structuredClone(engine.state));
+        },
+        setWind: (wind) => {
+          engine.state.wind = wind;
+          setHudState(structuredClone(engine.state));
+        },
+        spawnCaptureExplosion: (x, y, radius, element = 'fire', cosmeticId = 'exp_supernova_gold', isUltimate = false) => {
+          renderer.vfx.spawnExplosion(x, y, radius, element, cosmeticId, isUltimate);
+          renderer.camera.focusImpact(x, y, radius, isUltimate);
+        },
+        setCaptureGrade: (grade) => {
+          renderer.setCaptureGrade(grade);
+          const canvas = canvasRef.current;
+          if (canvas) {
+            canvas.style.filter = grade?.enabled && grade.cssFilter ? grade.cssFilter : '';
+          }
+        },
+        getEventLog: () => [...captureEventLogRef.current],
+        clearEventLog: () => {
+          captureEventLogRef.current = [];
+        },
+        setHideHud: (hidden) => {
+          setHideHud(hidden);
+        },
       };
     }
 
@@ -613,6 +773,10 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       delete window.__FORTRESS_DEBUG__;
       offTurnStarted();
       offProjFired();
+      offCaptureImpact();
+      offCaptureReaction();
+      offCaptureBossPhase();
+      offCaptureKo();
       offMatchEnded();
       detachPerfTracker();
       perfTrackerRef.current = null;
@@ -661,11 +825,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     let hudSyncAccum = 0;
     let lastChargeTickVal = 0;
 
-    const loop = (now: number) => {
-      const rawDeltaMs = now - lastTs;
-      const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
-      lastTs = now;
-
+    const runSingleTick = (dt: number, now: number) => {
       const engine = engineRef.current;
       const renderer = rendererRef.current;
       const canvas = canvasRef.current;
@@ -728,7 +888,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }
 
           // Dynamic 60 FPS power charge sweep while holding SPACE or HOLD FIRE
-          if (chargingRef.current) {
+          if (chargingRef.current && !manualStepRef.current) {
             const elapsed = now - chargeStartMsRef.current;
             const pingPong = (elapsed % (CHARGE_FULL_MS * 2)) / CHARGE_FULL_MS;
             const ratio = pingPong <= 1 ? pingPong : 2 - pingPong;
@@ -778,6 +938,43 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             steps++;
           }
           physicsMs = performance.now() - physStart;
+        }
+        return physicsMs;
+      }
+      return 0;
+    };
+
+    manualStepFnRef.current = (dtSec = FIXED_DT) => {
+      const now = performance.now();
+      runSingleTick(dtSec, now);
+      manualFrameIndexRef.current += 1;
+      const engine = engineRef.current;
+      if (engine && manualFrameIndexRef.current % 4 === 0) {
+        setHudState(structuredClone(engine.state));
+      }
+      return {
+        frameIndex: manualFrameIndexRef.current,
+        phase: engine?.state.phase ?? 'unknown',
+        projectiles: engine?.state.projectiles.length ?? 0,
+      };
+    };
+
+    const loop = (now: number) => {
+      if (manualStepRef.current) {
+        lastTs = now;
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const rawDeltaMs = now - lastTs;
+      const dt = Math.min(0.05, Math.max(0.001, rawDeltaMs / 1000));
+      lastTs = now;
+
+      const engine = engineRef.current;
+      const renderer = rendererRef.current;
+      const canvas = canvasRef.current;
+
+      if (engine && renderer && canvas) {
+        const physicsMs = runSingleTick(dt, now);
 
           // Fair AI turn execution (only in non-multiplayer modes)
           if (!isMultiplayer && engine.getPhase() === 'aiming') {
@@ -803,7 +1000,6 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
               aiThinkTimerRef.current = 0;
             }
           }
-        }
 
         // Record per-frame performance sample while match is active
         if (!settledRef.current && perfTrackerRef.current) {
@@ -1316,7 +1512,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         }}
       />
 
-      {hudState && hudState.phase !== 'match_over' && (
+      {hudState && hudState.phase !== 'match_over' && !hideHud && (
         <BattleHUD
           state={hudState}
           controlledUnit={controlledUnit}

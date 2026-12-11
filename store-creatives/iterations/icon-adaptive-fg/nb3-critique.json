@@ -1,0 +1,91 @@
+{
+  "assetId": "icon-adaptive-fg",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/icon-adaptive-fg/v1-baseline.png",
+    "nb3Inspiration": "iterations/icon-adaptive-fg/nb3-inspiration.png",
+    "v2Final": "iterations/icon-adaptive-fg/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 432,
+      "height": 432,
+      "meanLuminance": 0.1069,
+      "contrastStd": 0.2222,
+      "meanSaturation": 0.2101,
+      "warmRimEnergy": 0.0689
+    },
+    "nb3Inspiration": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.5951,
+      "contrastStd": 0.0943,
+      "meanSaturation": 0.154,
+      "warmRimEnergy": 0.0977
+    },
+    "v2Final": {
+      "width": 432,
+      "height": 432,
+      "meanLuminance": 0.0559,
+      "contrastStd": 0.1663,
+      "meanSaturation": 0.0843,
+      "warmRimEnergy": 0.0459
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.4882,
+      "contrastDiff": -0.1279,
+      "saturationDiff": -0.0561,
+      "warmRimDiff": 0.0288
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": -0.051,
+      "contrastDiff": -0.0559,
+      "saturationDiff": -0.1258,
+      "warmRimDiff": -0.023
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Centered 3D forged golden royal crown + stylized bronze cannon + fireball strictly inside the Android 66dp (264px diameter) circular safe zone with 100% transparent alpha background.",
+    "hexContrast": "High-specular gold bevels (#FFF2B0 -> #C47E14) and crimson ruby gem pop cleanly against dark adaptive background masks.",
+    "shadowDepth": "Grounded wooden cannon carriage shading and internal crown rim occlusion for crisp 3D depth.",
+    "lightingDirection": "Top-left specular highlight across crown tips + warm bottom-right fireball rim glow.",
+    "particleBurstDensity": "Compact, high-energy fiery cannonball spark tightly contained inside safe radius so adaptive masks never clip sparks.",
+    "textLegibility": "Iconic zero-text foreground crest verified legible across circle, squircle, and rounded-square adaptive masks."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.0,
+      "compositionAndLighting": 9.3,
+      "brandFidelity": 9.5,
+      "gameplayAuthenticity": 9.4,
+      "storeCompliance": 9.8
+    },
+    "overallScore": 9.39,
+    "passed": true,
+    "verdict": "Clean upgrade from v1's boxed square badge to a sculpted ruby crown atop a firing miniature cannon with zero halo artifacts. Pixel audit confirms 0.00% pixels outside the 66dp safe circle (max radius 125.1px <= 132.0px); could scale ~5% larger for extra 48dp punch."
+  }
+}

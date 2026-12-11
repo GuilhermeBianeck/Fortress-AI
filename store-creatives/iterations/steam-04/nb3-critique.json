@@ -1,0 +1,91 @@
+{
+  "assetId": "steam-04",
+  "category": "steam-raw-gameplay",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/steam-04/v1-baseline.png",
+    "nb3Inspiration": "iterations/steam-04/nb3-inspiration.png",
+    "v2Final": "iterations/steam-04/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.545,
+      "contrastStd": 0.2063,
+      "meanSaturation": 0.3011,
+      "warmRimEnergy": 0.0277
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.5054,
+      "contrastStd": 0.2319,
+      "meanSaturation": 0.3625,
+      "warmRimEnergy": 0.0305
+    },
+    "v2Final": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.5793,
+      "contrastStd": 0.229,
+      "meanSaturation": 0.3009,
+      "warmRimEnergy": 0.0346
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0396,
+      "contrastDiff": 0.0256,
+      "saturationDiff": 0.0614,
+      "warmRimDiff": 0.0028
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.0343,
+      "contrastDiff": 0.0227,
+      "saturationDiff": -0.0002,
+      "warmRimDiff": 0.0069
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Reframed live BattleRenderer camera to keep both hero/boss silhouettes and active trajectory/blast cleanly inside the 16:9 focal rule-of-thirds without edge crowding.",
+    "hexContrast": "Translated NB3 contrast delta into live engine CapturePostGrade (contrast 1.07, saturate 1.13, brightness 1.03) enhancing emerald grass, forged gold HUD bevels, and Midnight Navy framing.",
+    "shadowDepth": "Added live Canvas 2D peripheral atmospheric vignette (alpha 0.28) deepening cavern/castle shadow contrast.",
+    "lightingDirection": "Added live diagonal sunlit god-rays (sunRayAlpha 0.16) and focal warm golden rim light (warmRimAlpha 0.22-0.28) directly inside BattleRenderer.renderFrame().",
+    "particleBurstDensity": "Adjusted live capture impact frame offset (+14 to +17 ticks post-detonation, flanked slightly ahead of target) so vibrant fiery/icy/lightning particle petals frame unobstructed character & boss silhouettes instead of white-blinding them.",
+    "textLegibility": "Zero marketing text or border frames (100% pure Steam raw in-game action / clean trailer gameplay frame); crisp native in-game HUD and nameplates preserved."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.1,
+      "compositionAndLighting": 9.0,
+      "brandFidelity": 9.5,
+      "gameplayAuthenticity": 10.0,
+      "storeCompliance": 9.9
+    },
+    "overallScore": 9.47,
+    "passed": true,
+    "verdict": "Crisp 1080p Frostpeak Glacier elemental duel upgrading v1's flat white dot into dynamic violet arcane rings and an ice-cyan starburst framing Frost Sovereign cleanly beneath aurora and sunlit peaks. Zero marketing overlays; minor note that attacker sits off-screen left."
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "assetId": "shot-05-arsenal",
+  "category": "captioned-gameplay-screenshot",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/shot-05-arsenal/v1-baseline.png",
+    "nb3Inspiration": "iterations/shot-05-arsenal/nb3-inspiration.png",
+    "v2Final": "iterations/shot-05-arsenal/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.1982,
+      "contrastStd": 0.1948,
+      "meanSaturation": 0.6909,
+      "warmRimEnergy": 0.0319
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.2091,
+      "contrastStd": 0.1696,
+      "meanSaturation": 0.5457,
+      "warmRimEnergy": 0.0352
+    },
+    "v2Final": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.2012,
+      "contrastStd": 0.2109,
+      "meanSaturation": 0.7518,
+      "warmRimEnergy": 0.0414
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.0109,
+      "contrastDiff": -0.0252,
+      "saturationDiff": -0.1452,
+      "warmRimDiff": 0.0033
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.003,
+      "contrastDiff": 0.0161,
+      "saturationDiff": 0.0609,
+      "warmRimDiff": 0.0095
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Matched live browser capture viewport height exactly to (outputHeight - topCaptionBandHeight) at 2x DPR so the ENTIRE bottom tactical HUD (AP, combos, items, POWER bar, FIRE button) renders 100% unclipped.",
+    "hexContrast": "Translated NB3 contrast delta into live BattleRenderer CapturePostGrade plus forged-gold (#FFFDE8 -> #FFE799 -> #F0B840 -> #C47E14) headline gradient over Midnight Royal Navy (#11264D -> #081328).",
+    "shadowDepth": "Added deep sculpted top-bar drop shadow, forged-gold horizontal divider beam, and subtle peripheral battlefield vignette.",
+    "lightingDirection": "Enabled live diagonal sunlit god-rays and warm golden impact rim bloom inside Canvas 2D BattleRenderer.",
+    "particleBurstDensity": "Stepped live engine impacts 14-17 frames past peak white flash and offset secondary sparks to flank boss/king silhouettes cleanly; triggered live Wardrobe test-fire blast for shot-06-heroes.",
+    "textLegibility": "Upgraded Cinzel 900 metallic gold headlines + Inter 800 high-contrast subtitles + Frost Cyan (#72E6FF) category pills strictly inset from iPhone 6.9\" Dynamic Island (>=190px), iPad 13\" (>=114px), and Google Play (>=96px) safe zones."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.1,
+      "compositionAndLighting": 9.2,
+      "brandFidelity": 9.8,
+      "gameplayAuthenticity": 9.9,
+      "storeCompliance": 9.6
+    },
+    "overallScore": 9.49,
+    "passed": true,
+    "verdict": "Major structural fix over v1's cropped header: restores full MEDIEVAL ARMORY & BATTLEFIELD nav bar, 1,221 GOLD counter, and bright emerald DEPLOY TO BATTLE CTA alongside crisp weapon cards and 14 destructible realm thumbnails. Authentic high-contrast Midnight Navy & Forged Gold UI."
+  }
+}

@@ -682,6 +682,86 @@ export const App: React.FC = () => {
     setScreen('story');
   }, [storyStore]);
 
+  // Expose DEV / E2E-only deterministic scene launcher for automated store asset capture
+  useEffect(() => {
+    if (!(import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true')) return;
+    const win = window as unknown as {
+      __FORTRESS_APP__?: {
+        openScreen: (next: Screen) => void;
+        setChristmasTheme: (enabled: boolean) => void;
+        launchMatch: (options: MatchInitOptions, extendedSight?: boolean) => void;
+        dismissConsent: () => void;
+        unlockShowcaseProfile: () => void;
+      };
+    };
+    win.__FORTRESS_APP__ = {
+      openScreen: (next) => {
+        setScreen(next);
+      },
+      setChristmasTheme: (enabled) => {
+        setChristmasThemeEnabled(enabled);
+        try {
+          window.localStorage.setItem('fortress_battle_christmas_theme_v1', enabled ? 'on' : 'off');
+        } catch {
+          // ignore
+        }
+      },
+      launchMatch: (options, extendedSight = true) => {
+        setActiveSnapshot(null);
+        setIsMultiplayerBattle(false);
+        setActiveStoryStage(null);
+        setActiveExtendedAimSight(extendedSight);
+        setActiveMatchOptions(options);
+        setMatchKey((k) => k + 1);
+        setScreen('battle');
+      },
+      dismissConsent: () => {
+        void platformClient.saveConsent(
+          { analytics: false, crashDiagnostics: false, marketingEmails: false, doNotSellOrShare: true },
+          ['cookies'],
+        );
+      },
+      unlockShowcaseProfile: () => {
+        profileStore.settleMatchRewards(
+          {
+            won: true,
+            damageDealt: 3200,
+            pitfallKills: 2,
+            elementalReactions: 3,
+            highAngleHits: 4,
+            bossDefeated: true,
+          },
+          { matchId: 'showcase_seed_1', applyQuestProgress: true },
+        );
+        try {
+          profileStore.ledger.credit({
+            currency: 'gold',
+            amount: 16000,
+            reason: 'quest_reward',
+            itemId: 'e2e_showcase_gold',
+            idempotencyKey: 'e2e_showcase_gold_v1',
+          });
+          for (const itemId of [
+            'hero_yeoman_archer',
+            'skin_frost_knight',
+            'hero_siege_engineer',
+            'hero_shieldmaiden',
+            'hero_court_magician',
+            'hero_highland_maiden',
+          ]) {
+            profileStore.purchaseItem(itemId);
+          }
+          profileStore.equipCosmetic('skin_frost_knight');
+        } catch {
+          // ignore if already owned
+        }
+      },
+    };
+    return () => {
+      delete win.__FORTRESS_APP__;
+    };
+  }, [platformClient, profileStore]);
+
   return (
     <div className="h-full w-full overflow-hidden">
       {screen === 'menu' && (

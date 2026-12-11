@@ -1,0 +1,91 @@
+{
+  "assetId": "event-apple-card",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/event-apple-card/v1-baseline.png",
+    "nb3Inspiration": "iterations/event-apple-card/nb3-inspiration.png",
+    "v2Final": "iterations/event-apple-card/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.3244,
+      "contrastStd": 0.1697,
+      "meanSaturation": 0.3919,
+      "warmRimEnergy": 0.0535
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.4127,
+      "contrastStd": 0.2152,
+      "meanSaturation": 0.4025,
+      "warmRimEnergy": 0.0783
+    },
+    "v2Final": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.3207,
+      "contrastStd": 0.1951,
+      "meanSaturation": 0.481,
+      "warmRimEnergy": 0.067
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.0883,
+      "contrastDiff": 0.0455,
+      "saturationDiff": 0.0106,
+      "warmRimDiff": 0.0248
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": -0.0037,
+      "contrastDiff": 0.0254,
+      "saturationDiff": 0.0891,
+      "warmRimDiff": 0.0135
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "1920x1080 Season 3 Christmas Sovereign hero framing Saint Nicholas Sovereign, Frost Shieldmaiden, and candy-cane golden cannon with lower-left dark snow shadow for clean headline lockup.",
+    "hexContrast": "Warm festive crimson/gold heroes pop vividly against Midnight Navy northern-aurora sky and Frost Cyan (#72E6FF) snow highlights.",
+    "shadowDepth": "Grounded stone battlement shadows beneath heroes anchor the typography band.",
+    "lightingDirection": "Brilliant golden star projectile flare on right casting warm highlights across armor and frost axes.",
+    "particleBurstDensity": "Festive fireworks, northern aurora curtains, and glittering star sparks energizing the top sky.",
+    "textLegibility": "Cinzel 900 metallic gold headline + Frost Cyan pill badge anchored safely inside 96px margins; strictly opaque sRGB."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.2,
+      "compositionAndLighting": 9.5,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.3,
+      "storeCompliance": 8.9
+    },
+    "overallScore": 9.29,
+    "passed": true,
+    "verdict": "Vibrant elevation over v1's dark card: Saint Nicholas Sovereign, Frost Valkyrie, candy-cane star cannon, fireworks, and forged-gold CHRISTMAS SOVEREIGN headline read crisply inside safe margins. Strictly opaque sRGB; note Apple HIG prefers text-minimal event card art if iOS overlays native metadata."
+  }
+}

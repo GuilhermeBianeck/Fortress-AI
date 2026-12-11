@@ -1,0 +1,91 @@
+{
+  "assetId": "shot-08-climax",
+  "category": "captioned-gameplay-screenshot",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/shot-08-climax/v1-baseline.png",
+    "nb3Inspiration": "iterations/shot-08-climax/nb3-inspiration.png",
+    "v2Final": "iterations/shot-08-climax/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.4903,
+      "contrastStd": 0.2526,
+      "meanSaturation": 0.4353,
+      "warmRimEnergy": 0.0809
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.4211,
+      "contrastStd": 0.2501,
+      "meanSaturation": 0.4865,
+      "warmRimEnergy": 0.0943
+    },
+    "v2Final": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.4604,
+      "contrastStd": 0.279,
+      "meanSaturation": 0.5135,
+      "warmRimEnergy": 0.1125
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0692,
+      "contrastDiff": -0.0025,
+      "saturationDiff": 0.0512,
+      "warmRimDiff": 0.0134
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": -0.0299,
+      "contrastDiff": 0.0264,
+      "saturationDiff": 0.0782,
+      "warmRimDiff": 0.0316
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Matched live browser capture viewport height exactly to (outputHeight - topCaptionBandHeight) at 2x DPR so the ENTIRE bottom tactical HUD (AP, combos, items, POWER bar, FIRE button) renders 100% unclipped.",
+    "hexContrast": "Translated NB3 contrast delta into live BattleRenderer CapturePostGrade plus forged-gold (#FFFDE8 -> #FFE799 -> #F0B840 -> #C47E14) headline gradient over Midnight Royal Navy (#11264D -> #081328).",
+    "shadowDepth": "Added deep sculpted top-bar drop shadow, forged-gold horizontal divider beam, and subtle peripheral battlefield vignette.",
+    "lightingDirection": "Enabled live diagonal sunlit god-rays and warm golden impact rim bloom inside Canvas 2D BattleRenderer.",
+    "particleBurstDensity": "Stepped live engine impacts 14-17 frames past peak white flash and offset secondary sparks to flank boss/king silhouettes cleanly; triggered live Wardrobe test-fire blast for shot-06-heroes.",
+    "textLegibility": "Upgraded Cinzel 900 metallic gold headlines + Inter 800 high-contrast subtitles + Frost Cyan (#72E6FF) category pills strictly inset from iPhone 6.9\" Dynamic Island (>=190px), iPad 13\" (>=114px), and Google Play (>=96px) safe zones."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.2,
+      "compositionAndLighting": 9.0,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.8,
+      "storeCompliance": 9.6
+    },
+    "overallScore": 9.41,
+    "passed": true,
+    "verdict": "Clear upgrade over v1's clipped HUD: all four 2v2 heroes, twin sunlit castles, and unclipped tactical HUD read vividly in 16:9. Minor caveat: the golden impact fireball partially overlaps the left half of Ivory Frost King's torso, though his crown, face, and nameplate remain recognizable."
+  }
+}

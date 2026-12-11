@@ -1,0 +1,91 @@
+{
+  "assetId": "event-gplay-square",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/event-gplay-square/v1-baseline.png",
+    "nb3Inspiration": "iterations/event-gplay-square/nb3-inspiration.png",
+    "v2Final": "iterations/event-gplay-square/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1080,
+      "height": 1080,
+      "meanLuminance": 0.3206,
+      "contrastStd": 0.1589,
+      "meanSaturation": 0.3746,
+      "warmRimEnergy": 0.0353
+    },
+    "nb3Inspiration": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.3199,
+      "contrastStd": 0.2286,
+      "meanSaturation": 0.6227,
+      "warmRimEnergy": 0.1219
+    },
+    "v2Final": {
+      "width": 1080,
+      "height": 1080,
+      "meanLuminance": 0.2742,
+      "contrastStd": 0.2296,
+      "meanSaturation": 0.6981,
+      "warmRimEnergy": 0.132
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0007,
+      "contrastDiff": 0.0697,
+      "saturationDiff": 0.2481,
+      "warmRimDiff": 0.0866
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": -0.0464,
+      "contrastDiff": 0.0707,
+      "saturationDiff": 0.3235,
+      "warmRimDiff": 0.0967
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "1080x1080 high-punch square emblem centering gleaming 3D crown and crossed siege cannons between top official logo and bottom title lockup.",
+    "hexContrast": "Radiant emerald/cyan gem bursts and forged gold metal pop off Midnight Royal Navy sky.",
+    "shadowDepth": "Layered radial vignette focuses attention squarely on the central crest emblem.",
+    "lightingDirection": "Symmetrical golden rim lighting from central crown radiating outward.",
+    "particleBurstDensity": "Tight radial energy sparks and cannon embers reading cleanly at small Play Store card width.",
+    "textLegibility": "Large centered logo (640px) + concise 3-word Cinzel title readable at 180px thumbnail width."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.7,
+      "compositionAndLighting": 9.7,
+      "brandFidelity": 9.7,
+      "gameplayAuthenticity": 9.4,
+      "storeCompliance": 9.4
+    },
+    "overallScore": 9.58,
+    "passed": true,
+    "verdict": "Massive leap from dim v1: bold symmetrical crossed cannons, jewel-encrusted crown, glowing emerald crystals, crisp top crest, and concise 3-word ROYAL SIEGE CLASH headline deliver AAA mobile promo punch even at small Play Store square tile sizes."
+  }
+}

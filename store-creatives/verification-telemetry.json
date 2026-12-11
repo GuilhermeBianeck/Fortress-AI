@@ -1,0 +1,457 @@
+{
+  "passed": true,
+  "failures": [],
+  "telemetry": {
+    "images": {
+      "icons/apple/app-icon-1024.png": {
+        "w": 1024,
+        "h": 1024,
+        "mode": "RGB",
+        "bytes": 1441381
+      },
+      "icons/google-play/icon-512.png": {
+        "w": 512,
+        "h": 512,
+        "mode": "RGBA",
+        "bytes": 485319
+      },
+      "icons/google-play/adaptive-foreground-432.png": {
+        "w": 432,
+        "h": 432,
+        "mode": "RGBA",
+        "bytes": 64748
+      },
+      "icons/google-play/adaptive-background-432.png": {
+        "w": 432,
+        "h": 432,
+        "mode": "RGB",
+        "bytes": 200548
+      },
+      "icons/steam/client-icon-256.png": {
+        "w": 256,
+        "h": 256,
+        "mode": "RGB",
+        "bytes": 121465
+      },
+      "icons/steam/community-icon-184.png": {
+        "w": 184,
+        "h": 184,
+        "mode": "RGB",
+        "bytes": 66638
+      },
+      "icons/steam/icon-64.png": {
+        "w": 64,
+        "h": 64,
+        "mode": "RGB",
+        "bytes": 10689
+      },
+      "icons/steam/icon-32.png": {
+        "w": 32,
+        "h": 32,
+        "mode": "RGB",
+        "bytes": 2976
+      },
+      "banners/google-play/feature-graphic-1024x500.png": {
+        "w": 1024,
+        "h": 500,
+        "mode": "RGB",
+        "bytes": 777466
+      },
+      "banners/apple/product-page-header-4320x1080.png": {
+        "w": 4320,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 4673497
+      },
+      "banners/steam/header-capsule-920x430.png": {
+        "w": 920,
+        "h": 430,
+        "mode": "RGB",
+        "bytes": 604965
+      },
+      "banners/steam/main-capsule-1232x706.png": {
+        "w": 1232,
+        "h": 706,
+        "mode": "RGB",
+        "bytes": 1263342
+      },
+      "banners/steam/vertical-library-capsule-600x900.png": {
+        "w": 600,
+        "h": 900,
+        "mode": "RGB",
+        "bytes": 805261
+      },
+      "banners/steam/small-capsule-462x174.png": {
+        "w": 462,
+        "h": 174,
+        "mode": "RGB",
+        "bytes": 120721
+      },
+      "screenshots/apple/iphone-69/01.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3542482
+      },
+      "screenshots/apple/ipad-13/01.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5448160
+      },
+      "screenshots/google-play/01.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3657032
+      },
+      "screenshots/apple/iphone-69/02.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3620429
+      },
+      "screenshots/apple/ipad-13/02.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5570286
+      },
+      "screenshots/google-play/02.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3704011
+      },
+      "screenshots/apple/iphone-69/03.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3549744
+      },
+      "screenshots/apple/ipad-13/03.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5523039
+      },
+      "screenshots/google-play/03.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3650351
+      },
+      "screenshots/apple/iphone-69/04.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3670445
+      },
+      "screenshots/apple/ipad-13/04.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5723238
+      },
+      "screenshots/google-play/04.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3794292
+      },
+      "screenshots/apple/iphone-69/05.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 2223095
+      },
+      "screenshots/apple/ipad-13/05.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 3132543
+      },
+      "screenshots/google-play/05.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 2197760
+      },
+      "screenshots/apple/iphone-69/06.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 1923467
+      },
+      "screenshots/apple/ipad-13/06.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 2498996
+      },
+      "screenshots/google-play/06.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 2035955
+      },
+      "screenshots/apple/iphone-69/07.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 2909492
+      },
+      "screenshots/apple/ipad-13/07.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 3701327
+      },
+      "screenshots/google-play/07.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3005673
+      },
+      "screenshots/apple/iphone-69/08.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3686641
+      },
+      "screenshots/apple/ipad-13/08.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5586724
+      },
+      "screenshots/google-play/08.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3783180
+      },
+      "screenshots/apple/iphone-69/01-variant-b.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3538350
+      },
+      "screenshots/apple/ipad-13/01-variant-b.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5488986
+      },
+      "screenshots/google-play/01-variant-b.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3647370
+      },
+      "screenshots/apple/iphone-69/02-variant-b.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3617578
+      },
+      "screenshots/apple/ipad-13/02-variant-b.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5552789
+      },
+      "screenshots/google-play/02-variant-b.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3684878
+      },
+      "screenshots/apple/iphone-69/03-variant-b.png": {
+        "w": 2868,
+        "h": 1320,
+        "mode": "RGB",
+        "bytes": 3677389
+      },
+      "screenshots/apple/ipad-13/03-variant-b.png": {
+        "w": 2752,
+        "h": 2064,
+        "mode": "RGB",
+        "bytes": 5760734
+      },
+      "screenshots/google-play/03-variant-b.png": {
+        "w": 2560,
+        "h": 1440,
+        "mode": "RGB",
+        "bytes": 3804055
+      },
+      "screenshots/steam/01.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2623632
+      },
+      "screenshots/steam/02.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2635389
+      },
+      "screenshots/steam/03.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2721611
+      },
+      "screenshots/steam/04.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2711821
+      },
+      "screenshots/steam/05.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2716845
+      },
+      "screenshots/steam/06.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2822681
+      },
+      "events/apple/in-app-event-card-1920x1080.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2644740
+      },
+      "events/apple/in-app-event-detail-1080x1920.png": {
+        "w": 1080,
+        "h": 1920,
+        "mode": "RGB",
+        "bytes": 2406093
+      },
+      "events/google-play/promo-content-1920x1080.png": {
+        "w": 1920,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 2605226
+      },
+      "events/google-play/promo-content-1080x1080.png": {
+        "w": 1080,
+        "h": 1080,
+        "mode": "RGB",
+        "bytes": 1508312
+      }
+    },
+    "videos": {
+      "videos/apple-app-preview-iphone-69.mp4": {
+        "dims": "1920x886",
+        "fps": 60.0,
+        "durationSec": 25.0,
+        "profile": "High",
+        "pixFmt": "yuv420p",
+        "blackFrames": 0,
+        "frozenSegments": 0,
+        "minSliceMotionMad": 3.07,
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "audioBitrateKbps": 320.7,
+        "integratedLufs": -14.6,
+        "truePeakDb": -4.6,
+        "silentGaps": 0,
+        "musicCoveragePct": 100.0,
+        "sfxCorrelation": "27/27"
+      },
+      "videos/apple-app-preview-ipad-13.mp4": {
+        "dims": "1600x1200",
+        "fps": 60.0,
+        "durationSec": 25.0,
+        "profile": "High",
+        "pixFmt": "yuv420p",
+        "blackFrames": 0,
+        "frozenSegments": 0,
+        "minSliceMotionMad": 2.78,
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "audioBitrateKbps": 320.7,
+        "integratedLufs": -14.6,
+        "truePeakDb": -4.6,
+        "silentGaps": 0,
+        "musicCoveragePct": 100.0,
+        "sfxCorrelation": "27/27"
+      },
+      "videos/google-play-promo-1080p60.mp4": {
+        "dims": "1920x1080",
+        "fps": 60.0,
+        "durationSec": 45.0,
+        "profile": "High",
+        "pixFmt": "yuv420p",
+        "blackFrames": 0,
+        "frozenSegments": 0,
+        "minSliceMotionMad": 2.75,
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "audioBitrateKbps": 319.3,
+        "integratedLufs": -14.6,
+        "truePeakDb": -4.9,
+        "silentGaps": 0,
+        "musicCoveragePct": 97.8,
+        "sfxCorrelation": "46/46"
+      },
+      "videos/steam-gameplay-trailer-1080p60.mp4": {
+        "dims": "1920x1080",
+        "fps": 60.0,
+        "durationSec": 50.0,
+        "profile": "High",
+        "pixFmt": "yuv420p",
+        "blackFrames": 0,
+        "frozenSegments": 0,
+        "minSliceMotionMad": 2.55,
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "audioBitrateKbps": 321.2,
+        "integratedLufs": -14.6,
+        "truePeakDb": -2.7,
+        "silentGaps": 0,
+        "musicCoveragePct": 98.0,
+        "sfxCorrelation": "46/46"
+      }
+    },
+    "playable": {
+      "loadMs": 36,
+      "consoleErrors": [],
+      "netErrors": [],
+      "midMetrics": {
+        "rafFrames": 385,
+        "shotsFired": 2,
+        "cratersCarved": 1,
+        "totalDamage": 296,
+        "audioActive": true,
+        "audioContextState": "running",
+        "bgmNotesPlayed": 18,
+        "sfxTriggered": 3,
+        "endCardVisible": false
+      },
+      "endMetrics": {
+        "rafFrames": 408,
+        "shotsFired": 2,
+        "cratersCarved": 1,
+        "totalDamage": 296,
+        "audioActive": true,
+        "audioContextState": "running",
+        "bgmNotesPlayed": 18,
+        "sfxTriggered": 4,
+        "endCardVisible": true
+      }
+    },
+    "provenance": {
+      "assetCount": 35,
+      "minCriticScore": 9.22,
+      "avgCriticScore": 9.51,
+      "maxCriticScore": 9.7
+    }
+  }
+}

@@ -47,9 +47,9 @@ const SLOT_TABS: ReadonlyArray<{
 ];
 
 const PREVIEW_WEAPONS: ReadonlyArray<{ id: WeaponId; label: string }> = [
-  { id: 'mortar', label: 'Catapulta' },
+  { id: 'mortar', label: 'Catapult' },
   { id: 'longbow', label: 'Longbow' },
-  { id: 'war_sling', label: 'Funda' },
+  { id: 'war_sling', label: 'Sling' },
   { id: 'throwing_knives', label: 'Knives' },
   { id: 'flintlock_musket', label: 'Musket' },
   { id: 'freeze_ray', label: 'Staff' },

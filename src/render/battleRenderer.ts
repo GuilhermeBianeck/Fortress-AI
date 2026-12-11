@@ -58,6 +58,17 @@ export interface AimDragPreview {
   pointerWorldY: number;
 }
 
+export interface CapturePostGrade {
+  enabled: boolean;
+  warmRimAlpha?: number;
+  rimXRatio?: number;
+  rimYRatio?: number;
+  vignetteAlpha?: number;
+  bloomAlpha?: number;
+  sunRayAlpha?: number;
+  cssFilter?: string;
+}
+
 export interface RendererMetrics {
   framesRendered: number;
   avgFrameMs: number;
@@ -150,6 +161,7 @@ export class BattleRenderer {
   private extendedAimSight = false;
   private timeSec = 0;
   private cloudScrollPx = 0;
+  private captureGrade: CapturePostGrade | null = null;
 
   // Performance metrics for QA / smoke assertions
   private framesRendered = 0;
@@ -173,6 +185,10 @@ export class BattleRenderer {
 
   setPlayerTeam(team: 'alpha' | 'bravo'): void {
     this.localPlayerTeam = team;
+  }
+
+  setCaptureGrade(grade: CapturePostGrade | null): void {
+    this.captureGrade = grade;
   }
 
   attachEngine(engine: GameEngine): void {
@@ -834,6 +850,11 @@ export class BattleRenderer {
     // 10. Dramatic Two-Act Final Execution Kill-Cam Cinematic Staging Overlay!
     if (this.finisher?.active) {
       this.drawFinisherOverlay(ctx, viewportWidth, viewportHeight);
+    }
+
+    // 11. Optional DEV/E2E store-capture lighting & atmospheric depth post-pass
+    if (this.captureGrade?.enabled) {
+      this.drawCapturePostGrade(ctx, viewportWidth, viewportHeight, this.captureGrade);
     }
 
     ctx.restore();
@@ -1726,6 +1747,82 @@ export class BattleRenderer {
       ctx.fillText(subtitle, 0, 16);
 
       ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Storefront-capture post-processing pass translating art-direction lighting deltas
+   * (warm sunlit rim glow, diagonal atmospheric god-rays, and soft peripheral vignette)
+   * directly inside the live Canvas 2D renderer without fabricating gameplay elements.
+   */
+  private drawCapturePostGrade(
+    ctx: CanvasRenderingContext2D,
+    vw: number,
+    vh: number,
+    grade: CapturePostGrade,
+  ): void {
+    ctx.save();
+
+    const sunAlpha = grade.sunRayAlpha ?? 0.14;
+    if (sunAlpha > 0.001) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rayGrad = ctx.createLinearGradient(vw * 0.12, 0, vw * 0.68, vh * 0.78);
+      rayGrad.addColorStop(0, `rgba(255, 236, 174, ${(sunAlpha * 1.15).toFixed(3)})`);
+      rayGrad.addColorStop(0.45, `rgba(255, 198, 102, ${(sunAlpha * 0.55).toFixed(3)})`);
+      rayGrad.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = rayGrad;
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.restore();
+    }
+
+    const rimAlpha = grade.warmRimAlpha ?? 0.18;
+    if (rimAlpha > 0.001) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rx = vw * (grade.rimXRatio ?? 0.52);
+      const ry = vh * (grade.rimYRatio ?? 0.36);
+      const rad = Math.max(vw, vh) * 0.55;
+      const rimGrad = ctx.createRadialGradient(rx, ry, rad * 0.06, rx, ry, rad);
+      rimGrad.addColorStop(0, `rgba(255, 228, 146, ${rimAlpha.toFixed(3)})`);
+      rimGrad.addColorStop(0.5, `rgba(255, 142, 54, ${(rimAlpha * 0.38).toFixed(3)})`);
+      rimGrad.addColorStop(1, 'rgba(10, 26, 56, 0)');
+      ctx.fillStyle = rimGrad;
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.restore();
+    }
+
+    const bloomAlpha = grade.bloomAlpha ?? 0.1;
+    if (bloomAlpha > 0.001 && this.engine && this.engine.state.projectiles.length > 0) {
+      const lead = this.engine.state.projectiles[0]!;
+      const sp = this.camera.worldToScreen(lead.x, lead.y, vw, vh);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const bGrad = ctx.createRadialGradient(sp.x, sp.y, 6, sp.x, sp.y, 140);
+      bGrad.addColorStop(0, `rgba(255, 238, 168, ${(bloomAlpha * 1.6).toFixed(3)})`);
+      bGrad.addColorStop(0.45, `rgba(255, 134, 48, ${(bloomAlpha * 0.7).toFixed(3)})`);
+      bGrad.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(sp.x - 140, sp.y - 140, 280, 280);
+      ctx.restore();
+    }
+
+    const vigAlpha = grade.vignetteAlpha ?? 0.24;
+    if (vigAlpha > 0.001) {
+      const vigGrad = ctx.createRadialGradient(
+        vw * 0.5,
+        vh * 0.46,
+        Math.min(vw, vh) * 0.32,
+        vw * 0.5,
+        vh * 0.5,
+        Math.max(vw, vh) * 0.76,
+      );
+      vigGrad.addColorStop(0, 'rgba(6, 15, 34, 0)');
+      vigGrad.addColorStop(1, `rgba(6, 15, 34, ${vigAlpha.toFixed(3)})`);
+      ctx.fillStyle = vigGrad;
+      ctx.fillRect(0, 0, vw, vh);
     }
 
     ctx.restore();

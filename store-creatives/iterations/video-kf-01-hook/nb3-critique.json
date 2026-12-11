@@ -1,0 +1,91 @@
+{
+  "assetId": "video-kf-01-hook",
+  "category": "video-keyframe",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/video-kf-01-hook/v1-baseline.png",
+    "nb3Inspiration": "iterations/video-kf-01-hook/nb3-inspiration.png",
+    "v2Final": "iterations/video-kf-01-hook/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.5674,
+      "contrastStd": 0.2018,
+      "meanSaturation": 0.3089,
+      "warmRimEnergy": 0.0615
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.4985,
+      "contrastStd": 0.2261,
+      "meanSaturation": 0.3428,
+      "warmRimEnergy": 0.1276
+    },
+    "v2Final": {
+      "width": 1920,
+      "height": 1080,
+      "meanLuminance": 0.6029,
+      "contrastStd": 0.2165,
+      "meanSaturation": 0.3016,
+      "warmRimEnergy": 0.0815
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0689,
+      "contrastDiff": 0.0243,
+      "saturationDiff": 0.0339,
+      "warmRimDiff": 0.0661
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.0355,
+      "contrastDiff": 0.0147,
+      "saturationDiff": -0.0073,
+      "warmRimDiff": 0.02
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Reframed live BattleRenderer camera to keep both hero/boss silhouettes and active trajectory/blast cleanly inside the 16:9 focal rule-of-thirds without edge crowding.",
+    "hexContrast": "Translated NB3 contrast delta into live engine CapturePostGrade (contrast 1.07, saturate 1.13, brightness 1.03) enhancing emerald grass, forged gold HUD bevels, and Midnight Navy framing.",
+    "shadowDepth": "Added live Canvas 2D peripheral atmospheric vignette (alpha 0.28) deepening cavern/castle shadow contrast.",
+    "lightingDirection": "Added live diagonal sunlit god-rays (sunRayAlpha 0.16) and focal warm golden rim light (warmRimAlpha 0.22-0.28) directly inside BattleRenderer.renderFrame().",
+    "particleBurstDensity": "Adjusted live capture impact frame offset (+14 to +17 ticks post-detonation, flanked slightly ahead of target) so vibrant fiery/icy/lightning particle petals frame unobstructed character & boss silhouettes instead of white-blinding them.",
+    "textLegibility": "Zero marketing text or border frames (100% pure Steam raw in-game action / clean trailer gameplay frame); crisp native in-game HUD and nameplates preserved."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.2,
+      "compositionAndLighting": 9.2,
+      "brandFidelity": 9.5,
+      "gameplayAuthenticity": 10.0,
+      "storeCompliance": 9.8
+    },
+    "overallScore": 9.53,
+    "passed": true,
+    "verdict": "Strong 1080p live-engine opening hook matching steam-01's upgrade over v1: both kings unobstructed, radiant golden shockwave rings framing Ivory Frost King, vivid sunlit Skyreach Isles depth, and 100% unclipped native HUD with zero fabricated AI gameplay."
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "assetId": "icon-adaptive-bg",
+  "category": "illustrative-brand-master",
+  "gameplayBound": false,
+  "productionSource": "nb3-brand-master-grounded-in-repo-assets",
+  "authenticityVerified": true,
+  "authenticityNotes": "Illustrative storefront brand master synthesized via Nano Banana 3 grounded in repo character rigs, logo.webp crest, exact HEX palette, and Cinzel/Inter typography.",
+  "files": {
+    "v1Baseline": "iterations/icon-adaptive-bg/v1-baseline.png",
+    "nb3Inspiration": "iterations/icon-adaptive-bg/nb3-inspiration.png",
+    "v2Final": "iterations/icon-adaptive-bg/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 432,
+      "height": 432,
+      "meanLuminance": 0.1609,
+      "contrastStd": 0.0434,
+      "meanSaturation": 0.7638,
+      "warmRimEnergy": 0.0
+    },
+    "nb3Inspiration": {
+      "width": 1024,
+      "height": 1024,
+      "meanLuminance": 0.2893,
+      "contrastStd": 0.1873,
+      "meanSaturation": 0.5195,
+      "warmRimEnergy": 0.035
+    },
+    "v2Final": {
+      "width": 432,
+      "height": 432,
+      "meanLuminance": 0.2893,
+      "contrastStd": 0.1872,
+      "meanSaturation": 0.5193,
+      "warmRimEnergy": 0.035
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": 0.1284,
+      "contrastDiff": 0.1439,
+      "saturationDiff": -0.2443,
+      "warmRimDiff": 0.035
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": 0.1284,
+      "contrastDiff": 0.1438,
+      "saturationDiff": -0.2445,
+      "warmRimDiff": 0.035
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Full-bleed 432x432 radial royal navy sunburst keeping center calm and low-frequency for foreground silhouette pop.",
+    "hexContrast": "Midnight Royal Navy (#081328 -> #1A335E) framing warm golden core halo (#F0B840 at controlled luminance).",
+    "shadowDepth": "Subtle dark castle battlement silhouettes anchored around outer perimeter outside the 66dp circle.",
+    "lightingDirection": "Central radial glow illuminating subtle golden sparks and frost-cyan atmospheric motes.",
+    "particleBurstDensity": "Sparse ambient floating golden embers along outer ring to preserve foreground separation.",
+    "textLegibility": "Zero text; purely atmospheric parallax-friendly adaptive background."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:33:00Z",
+    "scores": {
+      "thumbnailReadability": 9.2,
+      "compositionAndLighting": 9.4,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.4,
+      "storeCompliance": 9.8
+    },
+    "overallScore": 9.47,
+    "passed": true,
+    "verdict": "Replaces v1's flat navy gradient with sunlit forged-gold sunburst rays, floating embers, and corner fortress silhouettes matching NB3. Centers warm glow cleanly behind adaptive-fg while keeping outer 108dp parallax bleed rich and opaque RGB."
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "assetId": "shot-04-boss",
+  "category": "captioned-gameplay-screenshot",
+  "gameplayBound": true,
+  "productionSource": "live-engine-capture",
+  "authenticityVerified": true,
+  "authenticityNotes": "100% live HTML5 Canvas 2D BattleRenderer + React HUD engine capture; NB3 inspiration translated solely into real engine camera framing, explosion frame timing, live post-processing grade, and programmatic Cinzel/Inter typography compositor.",
+  "files": {
+    "v1Baseline": "iterations/shot-04-boss/v1-baseline.png",
+    "nb3Inspiration": "iterations/shot-04-boss/nb3-inspiration.png",
+    "v2Final": "iterations/shot-04-boss/v2-final.png"
+  },
+  "pixelTelemetry": {
+    "v1Baseline": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.4141,
+      "contrastStd": 0.2299,
+      "meanSaturation": 0.4118,
+      "warmRimEnergy": 0.1191
+    },
+    "nb3Inspiration": {
+      "width": 1344,
+      "height": 756,
+      "meanLuminance": 0.3957,
+      "contrastStd": 0.2272,
+      "meanSaturation": 0.4415,
+      "warmRimEnergy": 0.1373
+    },
+    "v2Final": {
+      "width": 2560,
+      "height": 1440,
+      "meanLuminance": 0.3969,
+      "contrastStd": 0.24,
+      "meanSaturation": 0.5172,
+      "warmRimEnergy": 0.1577
+    },
+    "deltaV1ToNb3": {
+      "luminanceDiff": -0.0184,
+      "contrastDiff": -0.0027,
+      "saturationDiff": 0.0297,
+      "warmRimDiff": 0.0182
+    },
+    "deltaV1ToV2": {
+      "luminanceDiff": -0.0172,
+      "contrastDiff": 0.0101,
+      "saturationDiff": 0.1054,
+      "warmRimDiff": 0.0386
+    }
+  },
+  "artDirectionDeltas": {
+    "cameraCrop": "Matched live browser capture viewport height exactly to (outputHeight - topCaptionBandHeight) at 2x DPR so the ENTIRE bottom tactical HUD (AP, combos, items, POWER bar, FIRE button) renders 100% unclipped.",
+    "hexContrast": "Translated NB3 contrast delta into live BattleRenderer CapturePostGrade plus forged-gold (#FFFDE8 -> #FFE799 -> #F0B840 -> #C47E14) headline gradient over Midnight Royal Navy (#11264D -> #081328).",
+    "shadowDepth": "Added deep sculpted top-bar drop shadow, forged-gold horizontal divider beam, and subtle peripheral battlefield vignette.",
+    "lightingDirection": "Enabled live diagonal sunlit god-rays and warm golden impact rim bloom inside Canvas 2D BattleRenderer.",
+    "particleBurstDensity": "Stepped live engine impacts 14-17 frames past peak white flash and offset secondary sparks to flank boss/king silhouettes cleanly; triggered live Wardrobe test-fire blast for shot-06-heroes.",
+    "textLegibility": "Upgraded Cinzel 900 metallic gold headlines + Inter 800 high-contrast subtitles + Frost Cyan (#72E6FF) category pills strictly inset from iPhone 6.9\" Dynamic Island (>=190px), iPad 13\" (>=114px), and Google Play (>=96px) safe zones."
+  },
+  "storeComplianceChecks": {
+    "ageRating4PlusCompliant": true,
+    "paletteAlignedHex": [
+      "#081328",
+      "#1A335E",
+      "#FFF2B0",
+      "#FFE799",
+      "#F0B840",
+      "#FF7A2F",
+      "#72E6FF",
+      "#22EB76"
+    ],
+    "namedFonts": [
+      "Cinzel",
+      "Inter"
+    ],
+    "safeZonesRespected": true
+  },
+  "criticGate": {
+    "reviewer": "Independent Art-Director Critic Subagent",
+    "reviewedAt": "2026-12-11T13:49:00Z",
+    "scores": {
+      "thumbnailReadability": 9.3,
+      "compositionAndLighting": 9.4,
+      "brandFidelity": 9.6,
+      "gameplayAuthenticity": 9.9,
+      "storeCompliance": 9.6
+    },
+    "overallScore": 9.55,
+    "passed": true,
+    "verdict": "BONUS POLISH PASS: Widened framing now includes Ember King (aiming 45 deg), Freya Suncrest, and the unobstructed Ironclad Dreadnought 100% unclipped with ghosted red phase text completely cleared behind 'IRONCLAD DREADNOUGHT • PHASE 2'."
+  }
+}
