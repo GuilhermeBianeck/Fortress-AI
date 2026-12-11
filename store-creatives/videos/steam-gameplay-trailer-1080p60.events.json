@@ -1,412 +1,257 @@
 {
   "video": "steam-gameplay-trailer-1080p60.mp4",
   "fps": 60,
-  "totalFrames": 3000,
-  "durationSec": 50,
+  "bpm": 125,
+  "totalFrames": 2880,
+  "durationSec": 48,
   "events": [
     {
-      "frame": 10,
-      "timeSec": 0.167,
-      "type": "AIM_CHARGE",
+      "frame": 0,
+      "timeSec": 0,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "power": 52
+        "segment": "cold_open",
+        "cutIndex": 0
       }
     },
     {
-      "frame": 24,
-      "timeSec": 0.4,
-      "type": "AIM_CHARGE",
-      "detail": {
-        "power": 66
-      }
-    },
-    {
-      "frame": 38,
-      "timeSec": 0.633,
+      "frame": 1,
+      "timeSec": 0.0167,
       "type": "PROJECTILE_FIRED",
       "detail": {
         "weaponId": "mortar",
-        "isUltimate": false,
-        "x": 308.54739577491966,
-        "y": 431.91846175053445
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 28,
+      "timeSec": 0.4667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 60,
+      "timeSec": 1,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "mortar",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 96,
+      "timeSec": 1.6,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
       }
     },
     {
       "frame": 115,
-      "timeSec": 1.917,
+      "timeSec": 1.9167,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "wind_skill",
+        "cutIndex": 1
+      }
+    },
+    {
+      "frame": 161,
+      "timeSec": 2.6833,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "longbow",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 211,
+      "timeSec": 3.5167,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "fire",
-        "radius": 96,
+        "radius": 62,
         "isUltimate": true
       }
     },
     {
-      "frame": 175,
-      "timeSec": 2.917,
-      "type": "PROJECTILE_FIRED",
+      "frame": 288,
+      "timeSec": 4.8,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "weaponId": "mortar",
-        "isUltimate": false
+        "segment": "crater",
+        "cutIndex": 2
       }
     },
     {
-      "frame": 212,
-      "timeSec": 3.533,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 70,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1472.1782248187087,
-        "y": 498.226865042958
-      }
-    },
-    {
-      "frame": 245,
-      "timeSec": 4.083,
+      "frame": 317,
+      "timeSec": 5.2833,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "fire",
-        "radius": 92,
-        "isUltimate": false
-      }
-    },
-    {
-      "frame": 315,
-      "timeSec": 5.25,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "mortar",
-        "isUltimate": false
-      }
-    },
-    {
-      "frame": 395,
-      "timeSec": 6.583,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 92,
+        "radius": 56,
         "isUltimate": true
       }
     },
     {
-      "frame": 510,
-      "timeSec": 8.5,
-      "type": "SCENE_WHOOSH",
+      "frame": 348,
+      "timeSec": 5.8,
+      "type": "PROJECTILE_FIRED",
       "detail": {
-        "segment": "aim"
+        "weaponId": "cluster_bomb",
+        "isUltimate": false
       }
     },
     {
-      "frame": 520,
-      "timeSec": 8.667,
-      "type": "AIM_CHARGE",
+      "frame": 384,
+      "timeSec": 6.4,
+      "type": "PROJECTILE_IMPACT",
       "detail": {
-        "power": 62.82197674018866
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
       }
     },
     {
-      "frame": 548,
-      "timeSec": 9.133,
-      "type": "AIM_CHARGE",
+      "frame": 432,
+      "timeSec": 7.2,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "power": 79.94474839599161
+        "segment": "elements",
+        "cutIndex": 3
+      }
+    },
+    {
+      "frame": 461,
+      "timeSec": 7.6833,
+      "type": "ELEMENT_TRIGGERED",
+      "detail": {
+        "element": "lightning",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 492,
+      "timeSec": 8.2,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "tesla_coil",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 528,
+      "timeSec": 8.8,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "lightning",
+        "radius": 64,
+        "isUltimate": false
       }
     },
     {
       "frame": 576,
       "timeSec": 9.6,
-      "type": "AIM_CHARGE",
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "power": 65.97326182491177
-      }
-    },
-    {
-      "frame": 604,
-      "timeSec": 10.067,
-      "type": "AIM_CHARGE",
-      "detail": {
-        "power": 36.4536584735795
+        "segment": "trebuchet",
+        "cutIndex": 4
       }
     },
     {
       "frame": 605,
-      "timeSec": 10.083,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "longbow",
-        "isUltimate": false,
-        "x": 278.04213690433085,
-        "y": 379.68814498714016
-      }
-    },
-    {
-      "frame": 682,
-      "timeSec": 11.367,
+      "timeSec": 10.0833,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "fire",
-        "radius": 88
+        "radius": 56,
+        "isUltimate": true
       }
     },
     {
-      "frame": 775,
-      "timeSec": 12.917,
+      "frame": 636,
+      "timeSec": 10.6,
       "type": "PROJECTILE_FIRED",
       "detail": {
-        "weaponId": "longbow",
+        "weaponId": "gravity_mortar",
         "isUltimate": false
       }
     },
     {
-      "frame": 855,
-      "timeSec": 14.25,
+      "frame": 672,
+      "timeSec": 11.2,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "fire",
-        "radius": 88
-      }
-    },
-    {
-      "frame": 960,
-      "timeSec": 16,
-      "type": "SCENE_WHOOSH",
-      "detail": {
-        "segment": "destruct"
-      }
-    },
-    {
-      "frame": 974,
-      "timeSec": 16.233,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "cluster_bomb",
-        "isUltimate": false,
-        "x": 308.38290060036115,
-        "y": 521.1216140284166
-      }
-    },
-    {
-      "frame": 1042,
-      "timeSec": 17.367,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 58,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1127.0867872631384,
-        "y": 540.309215052693
-      }
-    },
-    {
-      "frame": 1042,
-      "timeSec": 17.367,
-      "type": "ELEMENT_TRIGGERED",
-      "detail": {
-        "reaction": "OIL_FIRE",
-        "x": 1188,
-        "y": 555.5545454545454
-      }
-    },
-    {
-      "frame": 1046,
-      "timeSec": 17.433,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 58,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1073.3421663889721,
-        "y": 547.0343751045042
-      }
-    },
-    {
-      "frame": 1055,
-      "timeSec": 17.583,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 92
-      }
-    },
-    {
-      "frame": 1062,
-      "timeSec": 17.7,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 58,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1215.671746669666,
-        "y": 589.9646431733707
-      }
-    },
-    {
-      "frame": 1069,
-      "timeSec": 17.817,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 58,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1230.266647179225,
-        "y": 615.534012897896
-      }
-    },
-    {
-      "frame": 1098,
-      "timeSec": 18.3,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 98,
-        "isUltimate": true
-      }
-    },
-    {
-      "frame": 1180,
-      "timeSec": 19.667,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "cluster_bomb",
+        "radius": 64,
         "isUltimate": false
       }
     },
     {
-      "frame": 1270,
-      "timeSec": 21.167,
-      "type": "PROJECTILE_IMPACT",
+      "frame": 720,
+      "timeSec": 12,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "element": "fire",
-        "radius": 98,
-        "isUltimate": true
+        "segment": "winter",
+        "cutIndex": 5
       }
     },
     {
-      "frame": 1355,
-      "timeSec": 22.583,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 98,
-        "isUltimate": true
-      }
-    },
-    {
-      "frame": 1440,
-      "timeSec": 24,
-      "type": "SCENE_WHOOSH",
-      "detail": {
-        "segment": "elements"
-      }
-    },
-    {
-      "frame": 1452,
-      "timeSec": 24.2,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "tesla_coil",
-        "isUltimate": false,
-        "x": 265.6588462042553,
-        "y": 387.55811366586727
-      }
-    },
-    {
-      "frame": 1524,
-      "timeSec": 25.4,
-      "type": "ELEMENT_TRIGGERED",
-      "detail": {
-        "reaction": "WATER_LIGHTNING"
-      }
-    },
-    {
-      "frame": 1576,
-      "timeSec": 26.267,
+      "frame": 749,
+      "timeSec": 12.4833,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "ice",
-        "radius": 92
+        "radius": 56,
+        "isUltimate": true
       }
     },
     {
-      "frame": 1655,
-      "timeSec": 27.583,
+      "frame": 780,
+      "timeSec": 13,
       "type": "PROJECTILE_FIRED",
       "detail": {
-        "weaponId": "tesla_coil",
+        "weaponId": "scatter_cannon",
         "isUltimate": false
       }
     },
     {
-      "frame": 1735,
-      "timeSec": 28.917,
-      "type": "ELEMENT_TRIGGERED",
-      "detail": {
-        "reaction": "WATER_LIGHTNING"
-      }
-    },
-    {
-      "frame": 1805,
-      "timeSec": 30.083,
+      "frame": 816,
+      "timeSec": 13.6,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "ice",
-        "radius": 92
+        "radius": 64,
+        "isUltimate": false
       }
     },
     {
-      "frame": 1890,
-      "timeSec": 31.5,
-      "type": "SCENE_WHOOSH",
+      "frame": 864,
+      "timeSec": 14.4,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "segment": "boss"
+        "segment": "boss_awaken",
+        "cutIndex": 6
       }
     },
     {
-      "frame": 1904,
-      "timeSec": 31.733,
+      "frame": 888,
+      "timeSec": 14.8,
       "type": "BOSS_PHASE_CHANGED",
       "detail": {
-        "phase": 2,
-        "hp": 653
+        "phase": 2
       }
     },
     {
-      "frame": 1960,
-      "timeSec": 32.667,
-      "type": "PROJECTILE_FIRED",
-      "detail": {
-        "weaponId": "bunker_buster",
-        "isUltimate": true,
-        "x": 289.98904160350656,
-        "y": 417.67316971158846
-      }
-    },
-    {
-      "frame": 2032,
-      "timeSec": 33.867,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 108,
-        "isUltimate": true
-      }
-    },
-    {
-      "frame": 2092,
-      "timeSec": 34.867,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "lightning",
-        "radius": 114,
-        "isUltimate": true
-      }
-    },
-    {
-      "frame": 2165,
-      "timeSec": 36.083,
+      "frame": 932,
+      "timeSec": 15.5333,
       "type": "PROJECTILE_FIRED",
       "detail": {
         "weaponId": "bunker_buster",
@@ -414,124 +259,179 @@
       }
     },
     {
-      "frame": 2245,
-      "timeSec": 37.417,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 108,
-        "isUltimate": true
-      }
-    },
-    {
-      "frame": 2315,
-      "timeSec": 38.583,
+      "frame": 968,
+      "timeSec": 16.1333,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "lightning",
-        "radius": 114,
+        "radius": 74,
         "isUltimate": true
       }
     },
     {
-      "frame": 2400,
-      "timeSec": 40,
-      "type": "SCENE_WHOOSH",
+      "frame": 1037,
+      "timeSec": 17.2833,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "segment": "winter"
+        "segment": "boss_barrage",
+        "cutIndex": 7
       }
     },
     {
-      "frame": 2412,
-      "timeSec": 40.2,
+      "frame": 1066,
+      "timeSec": 17.7667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 1097,
+      "timeSec": 18.2833,
       "type": "PROJECTILE_FIRED",
       "detail": {
-        "weaponId": "scatter_cannon",
-        "isUltimate": false,
-        "x": 286.62507512798726,
-        "y": 401.8821370313904
+        "weaponId": "bunker_buster",
+        "isUltimate": false
       }
     },
     {
-      "frame": 2412,
-      "timeSec": 40.2,
+      "frame": 1133,
+      "timeSec": 18.8833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1181,
+      "timeSec": 19.6833,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "clash2v2",
+        "cutIndex": 8
+      }
+    },
+    {
+      "frame": 1210,
+      "timeSec": 20.1667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 1241,
+      "timeSec": 20.6833,
       "type": "PROJECTILE_FIRED",
       "detail": {
-        "weaponId": "scatter_cannon",
-        "isUltimate": false,
-        "x": 287.3601201968094,
-        "y": 403.0689262034597
+        "weaponId": "air_strike",
+        "isUltimate": false
       }
     },
     {
-      "frame": 2412,
-      "timeSec": 40.2,
+      "frame": 1277,
+      "timeSec": 21.2833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1325,
+      "timeSec": 22.0833,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "caldera",
+        "cutIndex": 9
+      }
+    },
+    {
+      "frame": 1354,
+      "timeSec": 22.5667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 1385,
+      "timeSec": 23.0833,
       "type": "PROJECTILE_FIRED",
       "detail": {
-        "weaponId": "scatter_cannon",
-        "isUltimate": false,
-        "x": 288.0105885050659,
-        "y": 404.3040985687976
+        "weaponId": "bunker_buster",
+        "isUltimate": false
       }
     },
     {
-      "frame": 2490,
-      "timeSec": 41.5,
+      "frame": 1421,
+      "timeSec": 23.6833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1469,
+      "timeSec": 24.4833,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "wind_skill",
+        "cutIndex": 10
+      }
+    },
+    {
+      "frame": 1515,
+      "timeSec": 25.25,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "longbow",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1565,
+      "timeSec": 26.0833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 62,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 1642,
+      "timeSec": 27.3667,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "elements",
+        "cutIndex": 11
+      }
+    },
+    {
+      "frame": 1671,
+      "timeSec": 27.85,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "ice",
-        "radius": 98,
+        "radius": 56,
         "isUltimate": true
       }
     },
     {
-      "frame": 2504,
-      "timeSec": 41.733,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 54,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1325.7088410536403,
-        "y": 438.69590198593994
-      }
-    },
-    {
-      "frame": 2511,
-      "timeSec": 41.85,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 54,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1328.2597717513008,
-        "y": 387.4332228338859
-      }
-    },
-    {
-      "frame": 2534,
-      "timeSec": 42.233,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "radius": 54,
-        "element": "fire",
-        "isUltimate": false,
-        "x": 1482.490049882918,
-        "y": 456.1492343098308
-      }
-    },
-    {
-      "frame": 2548,
-      "timeSec": 42.467,
-      "type": "PROJECTILE_IMPACT",
-      "detail": {
-        "element": "fire",
-        "radius": 92
-      }
-    },
-    {
-      "frame": 2590,
-      "timeSec": 43.167,
+      "frame": 1702,
+      "timeSec": 28.3667,
       "type": "PROJECTILE_FIRED",
       "detail": {
         "weaponId": "scatter_cannon",
@@ -539,38 +439,287 @@
       }
     },
     {
-      "frame": 2665,
-      "timeSec": 44.417,
+      "frame": 1738,
+      "timeSec": 28.9667,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "ice",
-        "radius": 98,
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1786,
+      "timeSec": 29.7667,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "crater",
+        "cutIndex": 12
+      }
+    },
+    {
+      "frame": 1815,
+      "timeSec": 30.25,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
         "isUltimate": true
       }
     },
     {
-      "frame": 2715,
-      "timeSec": 45.25,
+      "frame": 1846,
+      "timeSec": 30.7667,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "bunker_buster",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 1882,
+      "timeSec": 31.3667,
       "type": "PROJECTILE_IMPACT",
       "detail": {
         "element": "fire",
-        "radius": 92
+        "radius": 64,
+        "isUltimate": false
       }
     },
     {
-      "frame": 2760,
-      "timeSec": 46,
-      "type": "SCENE_WHOOSH",
+      "frame": 1930,
+      "timeSec": 32.1667,
+      "type": "CUT_DOWNBEAT",
       "detail": {
-        "segment": "end_slate"
+        "segment": "trebuchet",
+        "cutIndex": 13
       }
     },
     {
-      "frame": 2760,
-      "timeSec": 46,
-      "type": "END_FANFARE",
+      "frame": 1959,
+      "timeSec": 32.65,
+      "type": "PROJECTILE_IMPACT",
       "detail": {
-        "segment": "end_slate"
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 1990,
+      "timeSec": 33.1667,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "mortar",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2026,
+      "timeSec": 33.7667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2060,
+      "timeSec": 34.3333,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "elements",
+        "cutIndex": 14
+      }
+    },
+    {
+      "frame": 2089,
+      "timeSec": 34.8167,
+      "type": "ELEMENT_TRIGGERED",
+      "detail": {
+        "element": "lightning",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 2120,
+      "timeSec": 35.3333,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "tesla_coil",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2156,
+      "timeSec": 35.9333,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "lightning",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2190,
+      "timeSec": 36.5,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "clash2v2",
+        "cutIndex": 15
+      }
+    },
+    {
+      "frame": 2219,
+      "timeSec": 36.9833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 2250,
+      "timeSec": 37.5,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "air_strike",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2286,
+      "timeSec": 38.1,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2320,
+      "timeSec": 38.6667,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "crater",
+        "cutIndex": 16
+      }
+    },
+    {
+      "frame": 2349,
+      "timeSec": 39.15,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 2380,
+      "timeSec": 39.6667,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "cluster_bomb",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2416,
+      "timeSec": 40.2667,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2450,
+      "timeSec": 40.8333,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "boss_barrage",
+        "cutIndex": 17
+      }
+    },
+    {
+      "frame": 2479,
+      "timeSec": 41.3167,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 2510,
+      "timeSec": 41.8333,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "bunker_buster",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2546,
+      "timeSec": 42.4333,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2580,
+      "timeSec": 43,
+      "type": "CUT_DOWNBEAT",
+      "detail": {
+        "segment": "finisher",
+        "cutIndex": 18
+      }
+    },
+    {
+      "frame": 2609,
+      "timeSec": 43.4833,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 56,
+        "isUltimate": true
+      }
+    },
+    {
+      "frame": 2640,
+      "timeSec": 44,
+      "type": "PROJECTILE_FIRED",
+      "detail": {
+        "weaponId": "mortar",
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2676,
+      "timeSec": 44.6,
+      "type": "PROJECTILE_IMPACT",
+      "detail": {
+        "element": "fire",
+        "radius": 64,
+        "isUltimate": false
+      }
+    },
+    {
+      "frame": 2700,
+      "timeSec": 45,
+      "type": "END_SLAM",
+      "detail": {
+        "segment": "vector_svg_endcard"
       }
     }
   ]

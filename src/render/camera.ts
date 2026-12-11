@@ -20,6 +20,8 @@ export class CameraController {
   private impactHoldSec = 0;
   private finisherHoldSec = 0;
   private freePanActive = false;
+  private cinematicLock = false;
+  private cinematicFovZoom = 1.0;
 
   shakeOffsetX = 0;
   shakeOffsetY = 0;
@@ -37,6 +39,32 @@ export class CameraController {
     this.hitStopSec = 0;
     this.impactHoldSec = 0;
     this.finisherHoldSec = 0;
+    this.freePanActive = false;
+    this.cinematicLock = false;
+  }
+
+  /**
+   * DEV/E2E cinematic camera framing lock: supports heroic close/medium framing (up to 3.2x world FOV zoom)
+   * normalized across any viewport resolution while preserving authentic damped trauma shake.
+   */
+  setCinematicCamera(wx: number, wy: number, worldFovZoom = 1.65, trauma?: number): void {
+    this.cinematicLock = true;
+    this.freePanActive = true;
+    this.hitStopSec = 0;
+    this.impactHoldSec = 0;
+    this.cinematicFovZoom = Math.max(0.75, Math.min(3.2, worldFovZoom));
+    this.targetX = wx;
+    this.targetY = wy;
+    this.x = wx;
+    this.y = wy;
+    this.targetZoom = this.cinematicFovZoom;
+    if (trauma !== undefined) {
+      this.trauma = Math.max(0, Math.min(1, trauma));
+    }
+  }
+
+  clearCinematicCamera(): void {
+    this.cinematicLock = false;
     this.freePanActive = false;
   }
 
@@ -194,6 +222,22 @@ export class CameraController {
 
     // Compute minimum zoom so viewport fits comfortably inside 1600x900 world
     const coverZoom = Math.max(viewportWidth / WORLD_WIDTH, viewportHeight / WORLD_HEIGHT);
+    if (this.cinematicLock) {
+      this.zoom = Math.max(coverZoom * 0.85, this.cinematicFovZoom * coverZoom);
+      const halfW = viewportWidth / (2 * this.zoom);
+      const halfH = viewportHeight / (2 * this.zoom);
+      const cX =
+        halfW >= WORLD_WIDTH * 0.5
+          ? WORLD_WIDTH * 0.5
+          : Math.max(halfW, Math.min(WORLD_WIDTH - halfW, this.targetX));
+      const cY =
+        halfH >= WORLD_HEIGHT * 0.5
+          ? WORLD_HEIGHT * 0.5
+          : Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, this.targetY));
+      this.x = cX;
+      this.y = cY;
+      return { frozen: false };
+    }
     const effectiveMinZoom = Math.max(0.8, coverZoom);
     const desiredZoom = Math.max(effectiveMinZoom, this.targetZoom * coverZoom);
 

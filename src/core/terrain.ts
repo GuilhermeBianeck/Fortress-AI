@@ -557,7 +557,8 @@ function fillIsland(
     const edgeFactor = Math.max(0, 1 - nx * nx);
     const wave = Math.sin(x * 0.025 + phase) * 10 + Math.cos(x * 0.06 - phase) * 4;
     const surfaceY = Math.round(topY + wave * Math.sqrt(edgeFactor) + (1 - edgeFactor) * 14);
-    const depth = Math.max(24, Math.round(centerThickness * Math.pow(edgeFactor, 0.52)));
+    const depth = Math.round(centerThickness * Math.pow(edgeFactor, 0.58));
+    if (depth < 2) continue;
     const bottomY = Math.min(t.height - 20, surfaceY + depth);
 
     for (let y = Math.max(20, surfaceY); y <= bottomY; y++) {
@@ -568,7 +569,50 @@ function fillIsland(
       } else if (includeBedrockCore && Math.abs(nx) < 0.22 && d > depth - 16) {
         mat = TERRAIN_MAT.BEDROCK;
       }
-      t.data[y * w + x] = mat;
+      const idx = y * w + x;
+      const existing = t.data[idx]!;
+      // Never overwrite deep sculpted STONE/BEDROCK of an earlier island with foreground SOIL (prevents 90-degree soil-in-stone cutoffs!)
+      if (mat === TERRAIN_MAT.SOIL && (existing === TERRAIN_MAT.STONE || existing === TERRAIN_MAT.BEDROCK)) {
+        continue;
+      }
+      if (existing === TERRAIN_MAT.BEDROCK) {
+        continue;
+      }
+      t.data[idx] = mat;
+    }
+  }
+}
+
+/** Organically tapered sinusoidal rock cliff buttress (replaces 90-degree rectangular fillRectMat walls). */
+function fillSculptedButtress(
+  t: TerrainBitmask,
+  cx: number,
+  topY: number,
+  bottomY: number,
+  topHalfW: number,
+  bottomHalfW: number,
+  phase: number,
+  mat: TerrainMaterialCode,
+  bedrockFloorY = 9999,
+): void {
+  const minY = Math.max(0, Math.floor(topY));
+  const maxY = Math.min(t.height - 1, Math.floor(bottomY));
+  const spanY = Math.max(1, maxY - minY);
+  const w = t.width;
+  for (let y = minY; y <= maxY; y++) {
+    const ty = (y - minY) / spanY;
+    const baseHalfW = topHalfW + (bottomHalfW - topHalfW) * Math.pow(ty, 0.75);
+    const leftJag = Math.sin(y * 0.045 + phase) * 14 + Math.cos(y * 0.11 - phase) * 6;
+    const rightJag = Math.sin(y * 0.042 + phase + 1.9) * 14 + Math.cos(y * 0.105 + phase) * 6;
+    const x0 = Math.max(0, Math.round(cx - baseHalfW + leftJag));
+    const x1 = Math.min(w - 1, Math.round(cx + baseHalfW + rightJag));
+    const row = y * w;
+    const rowMat = y >= bedrockFloorY ? TERRAIN_MAT.BEDROCK : mat;
+    for (let x = x0; x <= x1; x++) {
+      const cur = t.data[row + x]!;
+      if (cur === TERRAIN_MAT.AIR) {
+        t.data[row + x] = rowMat;
+      }
     }
   }
 }
@@ -600,15 +644,13 @@ function buildFloatingIslands(t: TerrainBitmask, rng: Mulberry32): void {
 function buildTwinTowers(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
 
-  // Left citadel tower + upper parapet (~175px thick keep resting on wide stone & bedrock bastion)
+  // Left citadel tower + upper parapet (~175px thick keep resting on sculpted stone & bedrock bastion)
   fillIsland(t, 320, 415, 225, 175, 46, phase, false);
-  fillRectMat(t, 145, 505, 365, 860, TERRAIN_MAT.STONE);
-  fillRectMat(t, 155, 835, 355, 899, TERRAIN_MAT.BEDROCK);
+  fillSculptedButtress(t, 265, 505, 899, 132, 168, phase, TERRAIN_MAT.STONE, 845);
 
   // Right citadel tower + upper parapet
   fillIsland(t, 1280, 415, 225, 175, 46, phase + 2.0, false);
-  fillRectMat(t, 1235, 505, 1455, 860, TERRAIN_MAT.STONE);
-  fillRectMat(t, 1245, 835, 1445, 899, TERRAIN_MAT.BEDROCK);
+  fillSculptedButtress(t, 1335, 505, 899, 132, 168, phase + 2.0, TERRAIN_MAT.STONE, 845);
 
   // Frozen central viaduct spanning the flooded valley
   fillIsland(t, 800, 545, 255, 96, 36, phase + 0.7, false);
@@ -693,11 +735,6 @@ function buildNarrowBridge(t: TerrainBitmask, rng: Mulberry32): void {
 function buildMultiTierFortress(t: TerrainBitmask, rng: Mulberry32): void {
   const phase = rng.nextFloat(0, Math.PI * 2);
 
-  // Indestructible BEDROCK structural pillars supporting the fortress tiers
-  fillRectMat(t, 195, 480, 245, 899, TERRAIN_MAT.BEDROCK);
-  fillRectMat(t, 1355, 480, 1405, 899, TERRAIN_MAT.BEDROCK);
-  fillRectMat(t, 775, 650, 825, 899, TERRAIN_MAT.BEDROCK);
-
   // Upper battlements (left & right, ~118px thick — clean clearance above mid-tier decks)
   fillIsland(t, 295, 455, 168, 118, 36, phase, false);
   fillIsland(t, 1305, 455, 168, 118, 36, phase + 1.2, false);
@@ -708,6 +745,11 @@ function buildMultiTierFortress(t: TerrainBitmask, rng: Mulberry32): void {
 
   // Lower central courtyard (~135px thick, anchored on center bedrock pillar)
   fillIsland(t, 800, 645, 230, 135, 44, phase + 0.9, true);
+
+  // Sculpted natural basalt/bedrock fortress support columns beneath tiers (zero flat black MS-Paint boxes)
+  fillSculptedButtress(t, 230, 520, 899, 34, 52, phase + 0.3, TERRAIN_MAT.STONE, 835);
+  fillSculptedButtress(t, 1370, 520, 899, 34, 52, phase + 1.6, TERRAIN_MAT.STONE, 835);
+  fillSculptedButtress(t, 800, 720, 899, 44, 62, phase + 0.9, TERRAIN_MAT.STONE, 835);
 
   // Elemental zones: ice on upper flanks, oil in central courtyard
   t.paintSurface(340, 460, 44, TERRAIN_MAT.ICE_SURFACE);
@@ -754,14 +796,12 @@ function buildFrostpeakGlacier(t: TerrainBitmask, rng: Mulberry32): void {
   const p1 = rng.nextFloat(0, Math.PI * 2);
   const p2 = rng.nextFloat(0, Math.PI * 2);
 
-  // Left & Right thick glacial fortresses with sturdy outer ice-stone cliff footings
+  // Left & Right thick glacial fortresses with sculpted outer ice-stone cliff footings
   fillIsland(t, 315, 435, 245, 225, 56, p1, false);
-  fillRectMat(t, 85, 540, 245, 865, TERRAIN_MAT.STONE);
-  fillRectMat(t, 95, 840, 235, 899, TERRAIN_MAT.BEDROCK);
+  fillSculptedButtress(t, 185, 540, 899, 102, 134, p1, TERRAIN_MAT.STONE, 845);
 
   fillIsland(t, 1285, 435, 245, 225, 56, p1 + 1.8, false);
-  fillRectMat(t, 1355, 540, 1515, 865, TERRAIN_MAT.STONE);
-  fillRectMat(t, 1365, 840, 1505, 899, TERRAIN_MAT.BEDROCK);
+  fillSculptedButtress(t, 1415, 540, 899, 102, 134, p1 + 1.8, TERRAIN_MAT.STONE, 845);
 
   // Towering central snow-capped glacier peak rewarding high 65°+ arcs
   fillIsland(t, 800, 345, 210, 275, 64, p2, true);

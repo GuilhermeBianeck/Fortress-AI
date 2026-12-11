@@ -615,10 +615,10 @@ export const RigPreviewCanvas: React.FC<RigPreviewCanvasProps> = ({
         const alpha = Math.min(1, bannerTimerSecRef.current * 2.5);
         ctx.save();
         ctx.globalAlpha = alpha;
-        const bw = 144;
-        const bh = 22;
+        const bw = 138;
+        const bh = 21;
         const bx = SCENE_W - bw - 10;
-        const by = 10;
+        const by = 36;
         ctx.fillStyle = style.bg;
         ctx.strokeStyle = style.border;
         ctx.lineWidth = 1.8;
@@ -660,14 +660,14 @@ export const RigPreviewCanvas: React.FC<RigPreviewCanvasProps> = ({
           className="block h-auto w-full"
         />
 
-        {/* Top-left Royal Brass telemetry pills */}
-        <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5">
+        {/* Top Royal Brass telemetry pills (spaced cleanly across full width so zero overlap with kill banner) */}
+        <div className="pointer-events-none absolute left-2 right-2 top-2 flex items-center justify-between gap-1.5">
           <span className="inline-flex items-center gap-1 rounded border border-[#e5ba60] bg-[#102d50]/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ffe8a3]">
-            <Crosshair className="h-3 w-3" />
-            {activeWeapon.name}
+            <Crosshair className="h-3 w-3 shrink-0" />
+            <span className="truncate">{activeWeapon.name}</span>
           </span>
-          <span className="inline-flex items-center gap-1 rounded border border-[#c69a4b] bg-[#102d50]/85 px-1.5 py-0.5 text-[10px] font-bold text-[#95f2c0]">
-            <Wind className="h-3 w-3" />
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#c69a4b] bg-[#102d50]/85 px-1.5 py-0.5 text-[10px] font-bold text-[#95f2c0]">
+            <Wind className="h-3 w-3 shrink-0" />
             LIVE 60 FPS
           </span>
         </div>

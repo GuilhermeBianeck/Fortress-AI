@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 310" width="980" height="310">
+  <defs>
+    <!-- Forged 24k Royal Gold Bevel Gradient -->
+    <linearGradient id="goldBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C8"/>
+      <stop offset="28%" stop-color="#F6C854"/>
+      <stop offset="68%" stop-color="#D48B18"/>
+      <stop offset="100%" stop-color="#7A4606"/>
+    </linearGradient>
+    <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9D6"/>
+      <stop offset="50%" stop-color="#F0B840"/>
+      <stop offset="100%" stop-color="#9A5B0A"/>
+    </linearGradient>
+    <!-- Deep Obsidian-Navy Heraldic Shield Core (High Figure-Ground Contrast >= 10:1) -->
+    <linearGradient id="shieldCore" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#14294D"/>
+      <stop offset="48%" stop-color="#0A1730"/>
+      <stop offset="100%" stop-color="#050C1A"/>
+    </linearGradient>
+    <!-- Sapphire Royal Ribbon Tabs -->
+    <linearGradient id="sapphireWing" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2D8CFF"/>
+      <stop offset="55%" stop-color="#1252B8"/>
+      <stop offset="100%" stop-color="#082866"/>
+    </linearGradient>
+    <!-- High-Contrast Lettering Gradients -->
+    <linearGradient id="wordFortress" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF0"/>
+      <stop offset="38%" stop-color="#FFE694"/>
+      <stop offset="82%" stop-color="#F0B02E"/>
+      <stop offset="100%" stop-color="#C87E10"/>
+    </linearGradient>
+    <linearGradient id="wordBattle" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0D8"/>
+      <stop offset="34%" stop-color="#FF9B54"/>
+      <stop offset="78%" stop-color="#F2542D"/>
+      <stop offset="100%" stop-color="#B82914"/>
+    </linearGradient>
+    <linearGradient id="rubyGem" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF8A75"/>
+      <stop offset="50%" stop-color="#E0241A"/>
+      <stop offset="100%" stop-color="#7D0A0A"/>
+    </linearGradient>
+    <filter id="plaqueShadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#02060F" flood-opacity="0.88"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#plaqueShadow)">
+    <!-- Compact Heraldic Sapphire Side Pennants -->
+    <polygon points="22,148 108,132 108,228 22,240 48,192" fill="url(#sapphireWing)" stroke="#040A16" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="30,155 102,141 102,220 32,230 55,191" fill="none" stroke="#66B5FF" stroke-width="2" stroke-opacity="0.55"/>
+
+    <polygon points="958,148 872,132 872,228 958,240 932,192" fill="url(#sapphireWing)" stroke="#040A16" stroke-width="7" stroke-linejoin="round"/>
+    <polygon points="950,155 878,141 878,220 948,230 925,191" fill="none" stroke="#66B5FF" stroke-width="2" stroke-opacity="0.55"/>
+
+    <!-- Outer Obsidian Silhouette Contour for 100% Separation Over Any Background -->
+    <polygon points="92,114 388,96 420,56 490,14 560,56 592,96 888,114 914,142 904,242 874,268 538,258 490,292 442,258 106,268 76,242 66,142"
+             fill="#040914" stroke="#040914" stroke-width="10" stroke-linejoin="round"/>
+
+    <!-- Chamfered Forged Gold Shield Frame -->
+    <polygon points="96,118 392,100 424,60 490,18 556,60 588,100 884,118 908,144 898,238 870,262 534,252 490,286 446,252 110,262 82,238 72,144"
+             fill="url(#goldBevel)" stroke="url(#goldRim)" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- Inner Recessed Dark Obsidian-Navy Plaque -->
+    <polygon points="110,131 402,114 434,72 490,34 546,72 578,114 870,131 890,152 882,228 858,247 528,238 490,268 452,238 122,247 98,228 90,152"
+             fill="url(#shieldCore)" stroke="#304E80" stroke-width="2.5" stroke-linejoin="round"/>
+
+    <!-- Top Sovereign 3-Point Golden Crown Emblem -->
+    <g transform="translate(490, 76)">
+      <path d="M-54,28 L-62,-16 L-26,8 L0,-36 L26,8 L62,-16 L54,28 Z"
+            fill="url(#goldBevel)" stroke="#050C1A" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M-50,24 L-56,-9 L-25,12 L0,-28 L25,12 L56,-9 L50,24 Z"
+            fill="url(#wordFortress)"/>
+      <!-- Crown Base Band -->
+      <rect x="-52" y="22" width="104" height="13" rx="4" fill="#D48B18" stroke="#050C1A" stroke-width="4"/>
+      <!-- Center Ruby Jewel -->
+      <polygon points="0,-10 9,3 0,16 -9,3" fill="url(#rubyGem)" stroke="#FFF2B0" stroke-width="2"/>
+      <circle cx="-34" cy="11" r="4.5" fill="url(#rubyGem)" stroke="#FFF2B0" stroke-width="1.5"/>
+      <circle cx="34" cy="11" r="4.5" fill="url(#rubyGem)" stroke="#FFF2B0" stroke-width="1.5"/>
+    </g>
+
+    <!-- Crisp Vector Wordmark Typography (Extruded Dark Drop + Razor Bevel Fill, Generous Inner Bezel Margin) -->
+    <g font-family="'Cinzel', 'Trajan Pro', Georgia, serif" font-weight="900" font-size="66" letter-spacing="2.5">
+      <!-- Extruded shadow layer -->
+      <text x="490" y="208" text-anchor="middle" fill="#030711" stroke="#030711" stroke-width="11" stroke-linejoin="round">
+        <tspan>FORTRESS </tspan><tspan>BATTLE</tspan>
+      </text>
+      <!-- Mid bevel dark bronze/crimson stroke -->
+      <text x="490" y="203" text-anchor="middle" fill="#030711" stroke="#3D2004" stroke-width="6" stroke-linejoin="round">
+        <tspan fill="url(#wordFortress)">FORTRESS </tspan><tspan fill="url(#wordBattle)" stroke="#4A1208">BATTLE</tspan>
+      </text>
+      <!-- Crisp high-contrast fill -->
+      <text x="490" y="203" text-anchor="middle">
+        <tspan fill="url(#wordFortress)">FORTRESS </tspan><tspan fill="url(#wordBattle)">BATTLE</tspan>
+      </text>
+    </g>
+  </g>
+</svg>

@@ -78,6 +78,8 @@ declare global {
       setManualStepMode: (enabled: boolean) => void;
       stepFrame: (dtSec?: number) => { frameIndex: number; phase: string; projectiles: number };
       setCamera: (x: number, y: number, zoom?: number, freePan?: boolean) => void;
+      setCinematicCamera: (x: number, y: number, fovZoom?: number, trauma?: number) => void;
+      clearCinematicCamera: () => void;
       releaseCamera: () => void;
       setAimPreview: (preview: AimDragPreview | null) => void;
       setChargeState: (charging: boolean, power: number) => void;
@@ -85,13 +87,22 @@ declare global {
         unitId: string,
         patch: {
           hp?: number;
+          maxHp?: number;
           rage?: number;
           aimAngleDeg?: number;
           facing?: 1 | -1;
           x?: number;
           y?: number;
+          ultimateArmed?: boolean;
         },
       ) => void;
+      setBattleTelemetry: (patch: {
+        turnNumber?: number;
+        turnTimerSec?: number;
+        phase?: 'aiming' | 'resolving' | 'turn_transition' | 'match_over';
+        activeUnitId?: string;
+        wind?: number;
+      }) => void;
       setWind: (wind: number) => void;
       spawnCaptureExplosion: (
         x: number,
@@ -101,10 +112,24 @@ declare global {
         cosmeticId?: string,
         isUltimate?: boolean,
       ) => void;
+      stageImpactClimax: (opts: {
+        x: number;
+        y: number;
+        radius?: number;
+        element?: 'physical' | 'fire' | 'ice' | 'lightning' | 'oil' | 'gravity';
+        cosmeticId?: string;
+        isUltimate?: boolean;
+        carveTerrain?: boolean;
+        pierceStone?: boolean;
+        advanceVfxSec?: number;
+        hitUnitId?: string;
+        floatingTexts?: Array<{ x: number; y: number; text: string; color?: string; scale?: number }>;
+      }) => void;
       setCaptureGrade: (grade: CapturePostGrade | null) => void;
       getEventLog: () => Array<{ frame: number; timeSec: number; type: string; detail: Record<string, unknown> }>;
       clearEventLog: () => void;
       setHideHud: (hidden: boolean) => void;
+      setSuppressAimGuide: (suppress: boolean) => void;
     };
   }
 }
@@ -717,7 +742,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             renderer.camera.reset(x, y, zoom);
           }
         },
+        setCinematicCamera: (x, y, fovZoom = 1.75, trauma) => {
+          renderer.camera.setCinematicCamera(x, y, fovZoom, trauma);
+        },
+        clearCinematicCamera: () => {
+          renderer.camera.clearCinematicCamera();
+        },
         releaseCamera: () => {
+          renderer.camera.clearCinematicCamera();
           renderer.camera.releaseFreePan();
         },
         setAimPreview: (preview) => {
@@ -735,12 +767,22 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         setUnitState: (unitId, patch) => {
           const u = engine.getUnit(unitId);
           if (!u) return;
+          if (patch.maxHp !== undefined) u.maxHp = patch.maxHp;
           if (patch.hp !== undefined) u.hp = patch.hp;
           if (patch.rage !== undefined) u.rage = patch.rage;
           if (patch.aimAngleDeg !== undefined) u.aimAngleDeg = patch.aimAngleDeg;
           if (patch.facing !== undefined) u.facing = patch.facing;
           if (patch.x !== undefined) u.x = patch.x;
           if (patch.y !== undefined) u.y = patch.y;
+          if (patch.ultimateArmed !== undefined) u.ultimateArmed = patch.ultimateArmed;
+          setHudState(structuredClone(engine.state));
+        },
+        setBattleTelemetry: (patch) => {
+          if (patch.turnNumber !== undefined) engine.state.turnNumber = patch.turnNumber;
+          if (patch.turnTimerSec !== undefined) engine.state.turnTimerSec = patch.turnTimerSec;
+          if (patch.phase !== undefined) engine.state.phase = patch.phase;
+          if (patch.activeUnitId !== undefined) engine.state.activeUnitId = patch.activeUnitId;
+          if (patch.wind !== undefined) engine.state.wind = patch.wind;
           setHudState(structuredClone(engine.state));
         },
         setWind: (wind) => {
@@ -750,6 +792,51 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         spawnCaptureExplosion: (x, y, radius, element = 'fire', cosmeticId = 'exp_supernova_gold', isUltimate = false) => {
           renderer.vfx.spawnExplosion(x, y, radius, element, cosmeticId, isUltimate);
           renderer.camera.focusImpact(x, y, radius, isUltimate);
+        },
+        stageImpactClimax: (opts) => {
+          const radius = opts.radius ?? 68;
+          const element = opts.element ?? 'fire';
+          const cosmeticId = opts.cosmeticId ?? 'exp_supernova_gold';
+          const isUlt = Boolean(opts.isUltimate);
+          if (opts.carveTerrain !== false) {
+            const carved = engine.terrain.carveCircle(opts.x, opts.y, radius, Boolean(opts.pierceStone));
+            if (carved.pixelsCarved > 0) {
+              renderer.terrainRenderer.applyCarveUpdate(
+                engine.terrain,
+                opts.x,
+                opts.y,
+                radius,
+                carved.dirtyRect,
+                true,
+              );
+            }
+          }
+          renderer.vfx.spawnExplosion(opts.x, opts.y, radius, element, cosmeticId, isUlt);
+          if (opts.hitUnitId) {
+            const victim = engine.getUnit(opts.hitUnitId);
+            if (victim && !victim.isBoss) {
+              renderer.rigs.triggerHit(victim.id, 320);
+            }
+          }
+          // Step VFX & hit-rig past the 95-140ms additive white flash into the 165ms painted-petal & recoil peak!
+          const advSec = opts.advanceVfxSec ?? 0.165;
+          const steps = Math.max(1, Math.round(advSec / (1 / 60)));
+          for (let s = 0; s < steps; s++) {
+            renderer.vfx.update(1 / 60, engine.state.wind, (tx, ty) => engine.terrain.isSolid(tx, ty));
+            if (opts.hitUnitId) {
+              const victim = engine.getUnit(opts.hitUnitId);
+              if (victim && !victim.isBoss) {
+                renderer.rigs.updateUnit(victim, 1 / 60, engine.state.wind, 0, false);
+              }
+            }
+          }
+          if (opts.floatingTexts) {
+            for (const ft of opts.floatingTexts) {
+              renderer.vfx.spawnFloatingText(ft.x, ft.y, ft.text, ft.color ?? '#ffe799', ft.scale ?? 1.25);
+            }
+            renderer.vfx.update(1 / 60, engine.state.wind, (tx, ty) => engine.terrain.isSolid(tx, ty));
+          }
+          setHudState(structuredClone(engine.state));
         },
         setCaptureGrade: (grade) => {
           renderer.setCaptureGrade(grade);
@@ -764,6 +851,9 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
         setHideHud: (hidden) => {
           setHideHud(hidden);
+        },
+        setSuppressAimGuide: (suppress) => {
+          renderer.setSuppressAimGuide(suppress);
         },
       };
     }

@@ -1,0 +1,817 @@
+{
+  "auditTimestamp": "2026-12-11T14:30:00Z",
+  "auditorRole": "AAA Creative Director, Principal Graphics Engineer & Trailer Mastering Lead",
+  "archivedSlopDirectory": "store-creatives/iterations/v0-rejected-slop",
+  "storefrontSimulationSheet": "store-creatives/iterations/v0-rejected-slop/storefront-simulations/v0-storefront-thumbnail-audit.png",
+  "defectTaxonomy": {
+    "D1_AI_PLASTIC_STYLE_DRIFT": "Generative AI Plastic & Style Drift (airbrushed Clash-clone faces, cyan/gold AI glow, off-model steampunk/angel/wizard characters vs actual repo rigs)",
+    "D2_RASTER_AI_LOGO_TEXT": "Baked-In AI Text or Upscaled Raster Diffusion Wordmark (raster logo.webp stretched up to 1460px instead of crisp vector SVG lockup)",
+    "D3_SAAS_PILL_OVERLAYS": "Cheap SaaS / Web-Banner Overlays (glowing border-radius:999px pill badges, multi-font boxed headers, neon text-shadows, 'VARIANT B' / 'EPIC' labels)",
+    "D4_DEBUG_CAMERA_IDLE_UI": "Idle Debug-Camera Gameplay & Placeholder/Tiny UI (0.85x-1.08x zoom where units <3% height, whiteout flash orbs, flat unshaded stone slabs, 'TURN 1 / WAIT...' HUD)",
+    "D5_LAZY_CROP_CAPSULES": "Lazy Center-Cropped Banners & Over-Scaled Small Capsule Logo (16:9 art vertically chopped 50% into 4320x1080; 84.8% width raster logo obliterating 462x174 art)",
+    "D6_LINEAR_PAN_VIDEO_MOTION": "Slideshow / Sinusoidal-Drift / Linear-Pan Video Motion (unmotivated Math.sin camera drift, 5.5-8.5s single-shot stretches, SaaS toast cards & diagonal yellow wipes)",
+    "D7_TOY_OSCILLATOR_AUDIO": "Toy Oscillator 'Beep-Boop' Audio (setInterval sine/triangle/sawtooth chiptune in playable.js; bare np.sin fanfare/chords & un-quantized MP3 offsets in trailer audio)",
+    "D8_THUMBNAIL_MUD": "Thumbnail Mud at 50ms Squint Test (2px tall characters at 150px search width; dark crimson 'BATTLE' text disappearing at 231x87 Steam row; muddy 32x32/64x64 icon)"
+  },
+  "summaryCounts": {
+    "totalAssetsAudited": 35,
+    "rejectedForRebuild": 35,
+    "passedAsIs": 0,
+    "scriptsQueuedForRebuild": 6
+  },
+  "auditedAssets": [
+    {
+      "assetId": "icon-master",
+      "category": "icons",
+      "archivedPath": "iterations/v0-rejected-slop/icons/apple/app-icon-1024.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.5,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1024,
+        "height": 1024,
+        "whiteoutClippedPct": 0.17,
+        "luminanceStd": 0.2154,
+        "thumb150EdgeEnergy": 0.0997
+      },
+      "forensicNotes": "100% raw unlayered NB3 diffusion image adopted verbatim as production icon; generic airbrushed mobile-ad face mismatches repo Living King sprite; dark brown cannon/beard merges into background at 32x32 and 64x64."
+    },
+    {
+      "assetId": "icon-adaptive-fg",
+      "category": "icons",
+      "archivedPath": "iterations/v0-rejected-slop/icons/google-play/adaptive-foreground-432.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.5,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 432,
+        "height": 432,
+        "whiteoutClippedPct": 0.07,
+        "luminanceStd": 0.1663,
+        "thumb150EdgeEnergy": 0.0264
+      },
+      "forensicNotes": "Generic floating crown-on-cannon toy illustration disconnected from actual repo Ember King / mortar silhouette; reads small inside 66dp circle."
+    },
+    {
+      "assetId": "icon-adaptive-bg",
+      "category": "icons",
+      "archivedPath": "iterations/v0-rejected-slop/icons/google-play/adaptive-background-432.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT"
+      ],
+      "v0Score": 3.5,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 432,
+        "height": 432,
+        "whiteoutClippedPct": 0.0,
+        "luminanceStd": 0.1872,
+        "thumb150EdgeEnergy": 0.0246
+      },
+      "forensicNotes": "Generic radial starburst diffusion backdrop with melted miniature castle silhouettes along bottom edge that get arbitrarily clipped by circular/teardrop Android masks."
+    },
+    {
+      "assetId": "banner-google-feature",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/google-play/feature-graphic-1024x500.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1024,
+        "height": 500,
+        "whiteoutClippedPct": 0.01,
+        "luminanceStd": 0.1937,
+        "thumb150EdgeEnergy": 0.1126
+      },
+      "forensicNotes": "Full-frame single-layer AI diffusion background with generic armored knight (not repo Ember King), upscaled raster logo.webp, and rounded CSS pill badge ('ROYAL ARTILLERY WAR')."
+    },
+    {
+      "assetId": "banner-apple-header",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/apple/product-page-header-4320x1080.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D5_LAZY_CROP_CAPSULES"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 4320,
+        "height": 1080,
+        "whiteoutClippedPct": 0.01,
+        "luminanceStd": 0.1781,
+        "thumb150EdgeEnergy": 0.091
+      },
+      "forensicNotes": "16:9 AI fantasy scene (off-model winged angel & ice golem) vertically chopped by -44% top/192% height to force 4:1 aspect ratio, raster logo stretched to 1460px, and giant CSS pill badge."
+    },
+    {
+      "assetId": "capsule-steam-header",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/steam/header-capsule-920x430.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 920,
+        "height": 430,
+        "whiteoutClippedPct": 0.03,
+        "luminanceStd": 0.1731,
+        "thumb150EdgeEnergy": 0.1192
+      },
+      "forensicNotes": "Single-layer flattened AI background darkened with radial mud behind raster logo.webp; zero layered foreground hero cutout separation."
+    },
+    {
+      "assetId": "capsule-steam-main",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/steam/main-capsule-1232x706.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1232,
+        "height": 706,
+        "whiteoutClippedPct": 0.01,
+        "luminanceStd": 0.1806,
+        "thumb150EdgeEnergy": 0.1117
+      },
+      "forensicNotes": "Off-model AI tank-tread steampunk robot & generic axe warrior instead of actual Ironclad Dreadnought & Valkyrie geometry; raster logo.webp pasted at bottom."
+    },
+    {
+      "assetId": "capsule-steam-vertical",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/steam/vertical-library-capsule-600x900.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 600,
+        "height": 900,
+        "whiteoutClippedPct": 0.0,
+        "luminanceStd": 0.1603,
+        "thumb150EdgeEnergy": 0.0863
+      },
+      "forensicNotes": "Includes rounded CSS pill badge ('ROYAL ARTILLERY WAR') on a Steam Library vertical capsule + raster logo + off-model AI robot."
+    },
+    {
+      "assetId": "capsule-steam-small",
+      "category": "banners_and_capsules",
+      "archivedPath": "iterations/v0-rejected-slop/banners/steam/small-capsule-462x174.png",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D5_LAZY_CROP_CAPSULES",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.2,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 462,
+        "height": 174,
+        "whiteoutClippedPct": 0.0,
+        "luminanceStd": 0.1545,
+        "thumb150EdgeEnergy": 0.096
+      },
+      "forensicNotes": "Raster logo occupies 392/462 = 84.8% of canvas width (violating 35%-45% target), burying background completely; dark red 'BATTLE' loses figure-ground readability at 231x87 Steam list scale."
+    },
+    {
+      "assetId": "event-apple-card",
+      "category": "live_events",
+      "archivedPath": "iterations/v0-rejected-slop/events/apple/in-app-event-card-1920x1080.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.02,
+        "luminanceStd": 0.1951,
+        "thumb150EdgeEnergy": 0.13
+      },
+      "forensicNotes": "Neon cyan CSS pill badge ('SEASON 3 \u2022 LIMITED-TIME EVENT'), multi-font stacked text clutter, raster logo, and single-pass AI dwarf-Santa illustration."
+    },
+    {
+      "assetId": "event-apple-detail",
+      "category": "live_events",
+      "archivedPath": "iterations/v0-rejected-slop/events/apple/in-app-event-detail-1080x1920.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1080,
+        "height": 1920,
+        "whiteoutClippedPct": 0.03,
+        "luminanceStd": 0.208,
+        "thumb150EdgeEnergy": 0.0978
+      },
+      "forensicNotes": "Neon cyan rounded CSS pill badge below upscaled raster logo over single-pass AI illustration."
+    },
+    {
+      "assetId": "event-gplay-landscape",
+      "category": "live_events",
+      "archivedPath": "iterations/v0-rejected-slop/events/google-play/promo-content-1920x1080.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.26,
+        "luminanceStd": 0.2502,
+        "thumb150EdgeEnergy": 0.1187
+      },
+      "forensicNotes": "Off-model generic bearded wizard & winged angel AI scene, neon green CSS pill badge ('MAJOR UPDATE \u2022 NEW BOSS RAID'), raster logo, non-opaque RGBA mode."
+    },
+    {
+      "assetId": "event-gplay-square",
+      "category": "live_events",
+      "archivedPath": "iterations/v0-rejected-slop/events/google-play/promo-content-1080x1080.png",
+      "failedDefects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1080,
+        "height": 1080,
+        "whiteoutClippedPct": 0.18,
+        "luminanceStd": 0.2296,
+        "thumb150EdgeEnergy": 0.1098
+      },
+      "forensicNotes": "Over-saturated cyan crystal AI glow behind generic crown/cannons, neon green CSS pill badge, raster logo."
+    },
+    {
+      "assetId": "shot-01-hook",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/01.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 1.71,
+        "luminanceStd": 0.2929,
+        "thumb150EdgeEnergy": 0.112
+      },
+      "forensicNotes": "1.04x debug camera makes Kings <3% frame height (2px at 150px card width); solid white flash orb obscures impact; boxed navy SaaS header with 'LIVE ENGINE ACTION' pill badge & 'WAIT...' disabled HUD button."
+    },
+    {
+      "assetId": "shot-01-hook-b",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/01-variant-b.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 2.67,
+        "luminanceStd": 0.2847,
+        "thumb150EdgeEnergy": 0.1087
+      },
+      "forensicNotes": "Public store screenshot literally prints 'VARIANT B \u2022 IMPACT HOOK' inside a glowing CSS pill badge! Huge blown-out white flash sphere erases focal target; 'TURN 1 / 20s / WAIT...' HUD."
+    },
+    {
+      "assetId": "shot-02-aim",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/02.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.41,
+        "luminanceStd": 0.2578,
+        "thumb150EdgeEnergy": 0.1114
+      },
+      "forensicNotes": "0.94x zoomed-out debug camera; stone pillars render as flat unshaded beige/white slabs; aiming dots and characters vanish at 150px mobile search card width; boxed SaaS pill header."
+    },
+    {
+      "assetId": "shot-02-aim-b",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/02-variant-b.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 2.1,
+        "luminanceStd": 0.2926,
+        "thumb150EdgeEnergy": 0.1166
+      },
+      "forensicNotes": "Prints 'VARIANT B \u2022 ELEMENTS' pill badge; flat white unshaded stone blocks; double whiteout blast orbs obliterate enemy silhouette."
+    },
+    {
+      "assetId": "shot-03-destruct",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/03.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 1.65,
+        "luminanceStd": 0.2181,
+        "thumb150EdgeEnergy": 0.0961
+      },
+      "forensicNotes": "1.06x zoomed-out camera; whiteout flash ball covers crater rim instead of showing carved scorched crater + flying rock debris + staggered enemy; boxed SaaS pill header."
+    },
+    {
+      "assetId": "shot-03-destruct-b",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/03-variant-b.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.2,
+        "luminanceStd": 0.2383,
+        "thumb150EdgeEnergy": 0.113
+      },
+      "forensicNotes": "Prints 'VARIANT B \u2022 BOSS RAID' pill badge; 0.88x ultra-wide debug zoom shrinks Ironclad Dreadnought boss & heroes into tiny specks; flat beige unshaded stone pillars."
+    },
+    {
+      "assetId": "shot-04-boss",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/04.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.31,
+        "luminanceStd": 0.24,
+        "thumb150EdgeEnergy": 0.116
+      },
+      "forensicNotes": "0.90x wide debug camera with idle standing pose ('HOLD FIRE' static state, zero incoming/outgoing barrage impact), flat unshaded stone slabs, boxed SaaS pill header."
+    },
+    {
+      "assetId": "shot-05-arsenal",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/05.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.56,
+        "luminanceStd": 0.2109,
+        "thumb150EdgeEnergy": 0.1252
+      },
+      "forensicNotes": "1280px desktop-density 12-card spreadsheet UI captured at 1x layout scale \u2014 completely illegible 1px micro-text mud at 150px search width; SaaS pill header."
+    },
+    {
+      "assetId": "shot-06-heroes",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/06.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.72,
+        "luminanceStd": 0.2253,
+        "thumb150EdgeEnergy": 0.1162
+      },
+      "forensicNotes": "Desktop-density wardrobe grid where hero preview occupies <10% of screen area; unreadable micro-buttons at 150px thumbnail width; SaaS pill header."
+    },
+    {
+      "assetId": "shot-07-campaign",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/07.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.6,
+        "luminanceStd": 0.2626,
+        "thumb150EdgeEnergy": 0.1369
+      },
+      "forensicNotes": "Shows '0/20' stars and '0/60' progress (lifeless zero-progress account state!) in dense desktop modal text box; SaaS pill header."
+    },
+    {
+      "assetId": "shot-08-climax",
+      "category": "captioned_screenshots_all_platforms",
+      "platformsAffected": [
+        "apple/iphone-69",
+        "apple/ipad-13",
+        "google-play"
+      ],
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/google-play/08.png",
+      "imageModeGooglePlay": "RGB",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 2.9,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 2560,
+        "height": 1440,
+        "whiteoutClippedPct": 0.82,
+        "luminanceStd": 0.279,
+        "thumb150EdgeEnergy": 0.1111
+      },
+      "forensicNotes": "0.85x ultra-zoomed-out debug camera where all 4 heroes are <24px ants; giant flat white unshaded stone blocks dominate bottom 35% of frame; boxed SaaS pill header."
+    },
+    {
+      "assetId": "steam-01",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/01.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.81,
+        "luminanceStd": 0.2165,
+        "thumb150EdgeEnergy": 0.0903
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "steam-02",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/02.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.73,
+        "luminanceStd": 0.1804,
+        "thumb150EdgeEnergy": 0.0776
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "steam-03",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/03.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.09,
+        "luminanceStd": 0.1962,
+        "thumb150EdgeEnergy": 0.094
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "steam-04",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/04.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 1.33,
+        "luminanceStd": 0.229,
+        "thumb150EdgeEnergy": 0.0974
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "steam-05",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/05.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.57,
+        "luminanceStd": 0.226,
+        "thumb150EdgeEnergy": 0.0844
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "steam-06",
+      "category": "steam_raw_screenshots",
+      "archivedPath": "iterations/v0-rejected-slop/screenshots/steam/06.png",
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ],
+      "v0Score": 3.8,
+      "verdict": "REJECT_AND_REBUILD",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "whiteoutClippedPct": 0.56,
+        "luminanceStd": 0.1999,
+        "thumb150EdgeEnergy": 0.1047
+      },
+      "forensicNotes": "1920x1080 1x viewport with 0.85x-1.08x debug zoom leaves units microscopic (<3% height), flat pale unshaded stone.webp slabs on pillars, whiteout additive flash circles, and 'TURN 1 / 20s / WAIT...' default HUD state."
+    },
+    {
+      "assetId": "apple-app-preview-iphone-69.mp4",
+      "category": "trailers_60fps",
+      "durationSec": 25.0,
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D6_LINEAR_PAN_VIDEO_MOTION",
+        "D7_TOY_OSCILLATOR_AUDIO",
+        "D8_THUMBNAIL_MUD",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "forensicNotes": "Opens with slow 0.63s zoomed-out 1.04x aim (first impact delayed until 1.92s); sluggish 5.5s-8.5s cuts not locked to musical downbeats; unmotivated sinusoidal smoothDrift() & constant-speed linear pan in winter_2v2; glowing CSS pill callouts & full-screen toast cards (including banned buzzword 'EPIC CO-OP RAIDS'); bare np.sin fanfare/chords & un-quantized MP3 slice offsets."
+    },
+    {
+      "assetId": "apple-app-preview-ipad-13.mp4",
+      "category": "trailers_60fps",
+      "durationSec": 25.0,
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D6_LINEAR_PAN_VIDEO_MOTION",
+        "D7_TOY_OSCILLATOR_AUDIO",
+        "D8_THUMBNAIL_MUD",
+        "D3_SAAS_PILL_OVERLAYS"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "forensicNotes": "Opens with slow 0.63s zoomed-out 1.04x aim (first impact delayed until 1.92s); sluggish 5.5s-8.5s cuts not locked to musical downbeats; unmotivated sinusoidal smoothDrift() & constant-speed linear pan in winter_2v2; glowing CSS pill callouts & full-screen toast cards (including banned buzzword 'EPIC CO-OP RAIDS'); bare np.sin fanfare/chords & un-quantized MP3 slice offsets."
+    },
+    {
+      "assetId": "google-play-promo-1080p60.mp4",
+      "category": "trailers_60fps",
+      "durationSec": 45.0,
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D6_LINEAR_PAN_VIDEO_MOTION",
+        "D7_TOY_OSCILLATOR_AUDIO",
+        "D8_THUMBNAIL_MUD",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D2_RASTER_AI_LOGO_TEXT"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "forensicNotes": "Opens with slow 0.63s zoomed-out 1.04x aim (first impact delayed until 1.92s); sluggish 5.5s-8.5s cuts not locked to musical downbeats; unmotivated sinusoidal smoothDrift() & constant-speed linear pan in winter_2v2; glowing CSS pill callouts & full-screen toast cards (including banned buzzword 'EPIC CO-OP RAIDS'); bare np.sin fanfare/chords & un-quantized MP3 slice offsets."
+    },
+    {
+      "assetId": "steam-gameplay-trailer-1080p60.mp4",
+      "category": "trailers_60fps",
+      "durationSec": 50.0,
+      "failedDefects": [
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D6_LINEAR_PAN_VIDEO_MOTION",
+        "D7_TOY_OSCILLATOR_AUDIO",
+        "D8_THUMBNAIL_MUD",
+        "D2_RASTER_AI_LOGO_TEXT"
+      ],
+      "v0Score": 3.4,
+      "verdict": "REJECT_AND_REBUILD",
+      "forensicNotes": "Opens with slow 0.63s zoomed-out 1.04x aim (first impact delayed until 1.92s); sluggish 5.5s-8.5s cuts not locked to musical downbeats; unmotivated sinusoidal smoothDrift() & constant-speed linear pan in winter_2v2; glowing CSS pill callouts & full-screen toast cards (including banned buzzword 'EPIC CO-OP RAIDS'); bare np.sin fanfare/chords & un-quantized MP3 slice offsets."
+    },
+    {
+      "assetId": "playable-preview",
+      "category": "playable_slice",
+      "archivedPath": "iterations/v0-rejected-slop/playable-preview/",
+      "failedDefects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D7_TOY_OSCILLATOR_AUDIO"
+      ],
+      "v0Score": 4.0,
+      "verdict": "REJECT_AND_REBUILD",
+      "forensicNotes": "PlayableAudio uses naive window.setInterval(tick, 220) unmodulated sine/triangle/sawtooth chiptune oscillators + raw white noise bursts; flat 2D canvas gradient terrain lacks directional lighting/strata depth; HUD uses raster logo.webp and pill chrome."
+    }
+  ],
+  "defectiveScripts": [
+    {
+      "script": "store-creatives/pipeline/capture-engine.mjs",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D8_THUMBNAIL_MUD"
+      ]
+    },
+    {
+      "script": "store-creatives/pipeline/assemble-nb3-and-brands.py",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D1_AI_PLASTIC_STYLE_DRIFT",
+        "D8_THUMBNAIL_MUD"
+      ]
+    },
+    {
+      "script": "store-creatives/pipeline/composite-brands.mjs",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D2_RASTER_AI_LOGO_TEXT",
+        "D3_SAAS_PILL_OVERLAYS",
+        "D5_LAZY_CROP_CAPSULES"
+      ]
+    },
+    {
+      "script": "store-creatives/pipeline/render-videos.mjs",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D3_SAAS_PILL_OVERLAYS",
+        "D4_DEBUG_CAMERA_IDLE_UI",
+        "D6_LINEAR_PAN_VIDEO_MOTION"
+      ]
+    },
+    {
+      "script": "store-creatives/pipeline/score-and-master-audio.py",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D7_TOY_OSCILLATOR_AUDIO"
+      ]
+    },
+    {
+      "script": "store-creatives/playable-preview/playable.js",
+      "status": "QUEUED_FOR_REBUILD",
+      "defects": [
+        "D3_SAAS_PILL_OVERLAYS",
+        "D7_TOY_OSCILLATOR_AUDIO"
+      ]
+    }
+  ]
+}

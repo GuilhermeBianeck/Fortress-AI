@@ -231,7 +231,7 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
                     )}
                   </div>
 
-                  <div className="my-2 flex h-11 items-center justify-center rounded-lg border border-[#e0ae46]/35 bg-[#061226]/80 p-1">
+                  <div className="my-1.5 flex h-10 items-center justify-center rounded-lg border border-[#e0ae46]/35 bg-[#061226]/80 p-1">
                     {imgUrl && (
                       <img
                         src={imgUrl}
@@ -328,7 +328,13 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
               </div>
             </div>
 
-            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+            <div
+              className="max-h-72 space-y-2 overflow-y-auto pb-3 pr-1"
+              style={{
+                maskImage: 'linear-gradient(180deg, #000 0%, #000 calc(100% - 14px), transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 calc(100% - 14px), transparent 100%)',
+              }}
+            >
               <button
                 type="button"
                 onClick={() => onChange({ ...config, mapId: 'random' })}

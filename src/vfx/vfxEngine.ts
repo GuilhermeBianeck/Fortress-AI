@@ -1248,6 +1248,11 @@ export class VfxEngine {
 
   /** Renders ambient weather, shockwaves, pooled particles (normal + additive), and floating texts. */
   public render(ctx: CanvasRenderingContext2D): void {
+    this.renderEffects(ctx);
+    this.renderFloatingTexts(ctx);
+  }
+
+  public renderEffects(ctx: CanvasRenderingContext2D): void {
     // 1. Ambient weather
     for (let i = 0; i < this.ambient.length; i++) {
       const a = this.ambient[i];
@@ -1312,7 +1317,9 @@ export class VfxEngine {
       this.drawParticle(ctx, p);
     }
     ctx.restore();
+  }
 
+  public renderFloatingTexts(ctx: CanvasRenderingContext2D): void {
     // 5. Floating combat text callouts
     for (let i = 0; i < this.floatingTexts.length; i++) {
       const ft = this.floatingTexts[i];

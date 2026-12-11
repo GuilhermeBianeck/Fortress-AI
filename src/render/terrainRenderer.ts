@@ -141,12 +141,21 @@ function lerpChannel(a: number, b: number, t: number): number {
   return Math.round(a + (b - a) * t);
 }
 
+/** Seamless mirror-folded UV coordinate (0..size-1..0) so non-tileable painted textures never wrap with 90-degree seams. */
+function mirrorFold(coord: number, size: number): number {
+  if (size <= 1) return 0;
+  const period = (size - 1) * 2;
+  const m = ((coord % period) + period) % period;
+  return m < size ? m : period - m;
+}
+
 export class TerrainRenderer {
   readonly canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private mapId: MapId = 'floating_islands';
   private assets: LoadedAssets | null = null;
   private scorchMask: Uint8Array;
+  private initialTopY: Int16Array;
   private lastTerrainVersion = -1;
 
   // Exposed telemetry metric for QA/Playwright dirty-rect verification
@@ -160,12 +169,30 @@ export class TerrainRenderer {
     if (!ctx) throw new Error('Failed to create offscreen terrain 2D context');
     this.ctx = ctx;
     this.scorchMask = new Uint8Array(width * height);
+    this.initialTopY = new Int16Array(width).fill(-1);
+  }
+
+  private recordInitialTopSurface(terrain: TerrainBitmask): void {
+    const tw = terrain.width;
+    const th = terrain.height;
+    const tData = terrain.data;
+    for (let wx = 0; wx < tw; wx++) {
+      let top = -1;
+      for (let sy = 0; sy < th; sy++) {
+        if (isSolidMaterial(tData[sy * tw + wx]!)) {
+          top = sy;
+          break;
+        }
+      }
+      this.initialTopY[wx] = top;
+    }
   }
 
   bindMap(mapId: MapId, assets: LoadedAssets, terrain: TerrainBitmask): void {
     this.mapId = mapId;
     this.assets = assets;
     this.scorchMask.fill(0);
+    this.recordInitialTopSurface(terrain);
     this.dirtyRectUpdateCount = 0;
     this.bakeRegion(terrain, { x: 0, y: 0, width: terrain.width, height: terrain.height });
     this.lastTerrainVersion = terrain.getVersion();
@@ -205,11 +232,12 @@ export class TerrainRenderer {
       }
     }
 
+    // Bake full vertical column strip [x0..x1] across [0..terrain.height] so zero horizontal dirty-rect strata seams can ever appear below craters!
     this.bakeRegion(terrain, {
       x: x0,
-      y: y0,
+      y: 0,
       width: Math.max(1, x1 - x0 + 1),
-      height: Math.max(1, y1 - y0 + 1),
+      height: terrain.height,
     });
     this.lastTerrainVersion = terrain.getVersion();
     this.dirtyRectUpdateCount++;
@@ -219,6 +247,7 @@ export class TerrainRenderer {
   syncIfReplaced(terrain: TerrainBitmask): void {
     if (terrain.getVersion() !== this.lastTerrainVersion) {
       this.scorchMask.fill(0);
+      this.recordInitialTopSurface(terrain);
       this.bakeRegion(terrain, { x: 0, y: 0, width: terrain.width, height: terrain.height });
       this.lastTerrainVersion = terrain.getVersion();
       this.dirtyRectUpdateCount++;
@@ -252,22 +281,21 @@ export class TerrainRenderer {
     const texSoil = paintedEarth ?? this.assets?.textureData.get(`map_${this.mapId}_soil`) ?? null;
     const texStone = paintedStone ?? this.assets?.textureData.get(`map_${this.mapId}_stone`) ?? null;
     const texBedrock = this.assets?.textureData.get(`map_${this.mapId}_bedrock`) ?? paintedStone ?? null;
-    const texOil = this.assets?.textureData.get('tex_oil') ?? null;
     const texIce = this.assets?.textureData.get('tex_ice') ?? null;
 
-    // O(1) per-pixel column tracking for distance below nearest exposed sky pixel
+    // Monotonic column top-surface tracking (eliminates rectangular strata brightness patches under carved craters!)
     const maxCrustDepth = 16;
-    const colSkyDist = new Int16Array(rw);
+    const colTopY = new Int16Array(rw);
     for (let lx = 0; lx < rw; lx++) {
       const wx = rx + lx;
-      let d = 999;
-      for (let k = 1; k <= maxCrustDepth && ry - k >= 0; k++) {
-        if (!isSolidMaterial(tData[(ry - k) * tw + wx]!)) {
-          d = k - 1;
+      let firstSolidY = -1;
+      for (let sy = 0; sy < th; sy++) {
+        if (isSolidMaterial(tData[sy * tw + wx]!)) {
+          firstSolidY = sy;
           break;
         }
       }
-      colSkyDist[lx] = d;
+      colTopY[lx] = firstSolidY;
     }
 
     for (let ly = 0; ly < rh; ly++) {
@@ -287,37 +315,48 @@ export class TerrainRenderer {
           mat === TERRAIN_MAT.WATER_HAZARD ||
           mat === TERRAIN_MAT.LAVA_HAZARD
         ) {
-          colSkyDist[lx] = 0;
           out[oIdx + 3] = 0;
           continue;
         }
 
-        const depthFromSurface = colSkyDist[lx]! + 1;
-        colSkyDist[lx] = depthFromSurface < 999 ? depthFromSurface : 999;
+        const firstTopY = colTopY[lx]!;
+        const origTopY = this.initialTopY[wx] !== undefined && this.initialTopY[wx]! >= 0 ? this.initialTopY[wx]! : firstTopY;
+        const naturalDepth = firstTopY >= 0 && wy >= firstTopY ? wy - firstTopY + 1 : 1;
+        // Geological elevation depth stays invariant to carved craters above (0.00% vertical brightness seam below crater mouths!)
+        const strataDepth = origTopY >= 0 && wy >= origTopY ? wy - origTopY + 1 : naturalDepth;
+        const isScorched = this.scorchMask[tIdx] === 1;
+        // True natural top crust only occurs along the original un-carved top surface (never inside freshly carved craters!)
+        let isNaturalTopBand = !isScorched && origTopY >= 0 && Math.abs(firstTopY - origTopY) <= 2 && naturalDepth <= maxCrustDepth;
+        if (isNaturalTopBand && naturalDepth > 1) {
+          for (let checkY = firstTopY; checkY < wy; checkY++) {
+            if (!isSolidMaterial(tData[checkY * tw + wx]!)) {
+              isNaturalTopBand = false;
+              break;
+            }
+          }
+        }
+        const depthFromSurface = naturalDepth;
 
         let r = soilDeepRgb[0];
         let g = soilDeepRgb[1];
         let b = soilDeepRgb[2];
 
+        const isOil = mat === TERRAIN_MAT.OIL_SURFACE;
+        const baseMat = isOil ? TERRAIN_MAT.SOIL : mat;
         let tex: ImageData | null = null;
-        if (mat === TERRAIN_MAT.SOIL) {
+        if (baseMat === TERRAIN_MAT.SOIL) {
           tex = texSoil;
-        } else if (mat === TERRAIN_MAT.STONE) {
+        } else if (baseMat === TERRAIN_MAT.STONE) {
           tex = texStone;
           r = stoneLightRgb[0];
           g = stoneLightRgb[1];
           b = stoneLightRgb[2];
-        } else if (mat === TERRAIN_MAT.BEDROCK) {
+        } else if (baseMat === TERRAIN_MAT.BEDROCK) {
           tex = texBedrock;
           r = bedrockRgb[0];
           g = bedrockRgb[1];
           b = bedrockRgb[2];
-        } else if (mat === TERRAIN_MAT.OIL_SURFACE) {
-          tex = texOil;
-          r = 28;
-          g = 32;
-          b = 44;
-        } else if (mat === TERRAIN_MAT.ICE_SURFACE) {
+        } else if (baseMat === TERRAIN_MAT.ICE_SURFACE) {
           tex = texIce;
           r = 165;
           g = 232;
@@ -325,42 +364,55 @@ export class TerrainRenderer {
         }
 
         if (tex) {
-          // Support non-power-of-two painted textures cleanly (e.g. 922x341 earth.webp!)
-          const tx = ((wx % tex.width) + tex.width) % tex.width;
-          const ty = ((wy % tex.height) + tex.height) % tex.height;
+          // Mirror-fold non-tileable painted textures (922x341 earth.webp, 512x512 stone.webp) so zero 90-degree wrap lines occur!
+          const tx = mirrorFold(wx, tex.width);
+          const ty = mirrorFold(wy, tex.height);
           const sIdx = (ty * tex.width + tx) * 4;
           r = tex.data[sIdx]!;
           g = tex.data[sIdx + 1]!;
           b = tex.data[sIdx + 2]!;
 
-          if (mat === TERRAIN_MAT.SOIL && paintedEarth) {
+          if (baseMat === TERRAIN_MAT.SOIL && paintedEarth) {
             r = lerpChannel(r, grade.earthTint[0], grade.earthMix);
             g = lerpChannel(g, grade.earthTint[1], grade.earthMix);
             b = lerpChannel(b, grade.earthTint[2], grade.earthMix);
-          } else if (mat === TERRAIN_MAT.STONE && paintedStone) {
-            r = lerpChannel(r, grade.stoneTint[0], grade.stoneMix);
-            g = lerpChannel(g, grade.stoneTint[1], grade.stoneMix);
-            b = lerpChannel(b, grade.stoneTint[2], grade.stoneMix);
-          } else if (mat === TERRAIN_MAT.BEDROCK) {
+          } else if (baseMat === TERRAIN_MAT.STONE && paintedStone) {
+            // Ground bright limestone texture into sculpted medieval slate/basalt so units & VFX pop cleanly
+            const darkR = Math.round(r * 0.72);
+            const darkG = Math.round(g * 0.72);
+            const darkB = Math.round(b * 0.75);
+            const mix = Math.min(0.68, Math.max(0.38, grade.stoneMix + 0.24));
+            const targetR = Math.round((grade.stoneTint[0] + stoneLightRgb[0]) * 0.44);
+            const targetG = Math.round((grade.stoneTint[1] + stoneLightRgb[1]) * 0.44);
+            const targetB = Math.round((grade.stoneTint[2] + stoneLightRgb[2]) * 0.46);
+            r = lerpChannel(darkR, targetR, mix);
+            g = lerpChannel(darkG, targetG, mix);
+            b = lerpChannel(darkB, targetB, mix);
+          } else if (baseMat === TERRAIN_MAT.BEDROCK) {
             r = Math.round(r * 0.52);
             g = Math.round(g * 0.52);
             b = Math.round(b * 0.58);
           }
         }
 
-        // Lush hand-painted grass / snow / ember crust along exposed top SOIL surface
+        // Lush hand-painted grass / snow / ember crust along exposed natural top ledges (never inside scorched craters!)
         let isTopRim = false;
-        if (mat === TERRAIN_MAT.SOIL && wy >= 1 && depthFromSurface <= maxCrustDepth) {
+        const crustCap = baseMat === TERRAIN_MAT.STONE ? 11 : maxCrustDepth;
+        if ((baseMat === TERRAIN_MAT.SOIL || baseMat === TERRAIN_MAT.STONE) && wy >= 1 && isNaturalTopBand && depthFromSurface <= crustCap) {
           if (depthFromSurface <= 2) isTopRim = true;
           if (paintedGrass) {
-            // Map depthFromSurface (1..16) onto the opaque turf band of grass.webp (rows 24..120)
-            const gx = ((wx % paintedGrass.width) + paintedGrass.width) % paintedGrass.width;
+            // Sample strictly within the 100% opaque lush green band of grass.webp (rows 28..50) so zero transparent/dark top rows appear!
+            const gx = mirrorFold(wx, paintedGrass.width);
             const gy = Math.min(
-              paintedGrass.height - 1,
-              Math.floor(24 + ((depthFromSurface - 1) / maxCrustDepth) * (paintedGrass.height - 34)),
+              50,
+              Math.max(28, Math.floor(28 + ((depthFromSurface - 1) / crustCap) * 22)),
             );
             const gIdx = (gy * paintedGrass.width + gx) * 4;
-            const ga = (paintedGrass.data[gIdx + 3]! / 255) * (1 - (depthFromSurface - 1) / (maxCrustDepth + 2));
+            const stoneAtten = baseMat === TERRAIN_MAT.STONE ? 0.78 : 1.0;
+            const ga =
+              (paintedGrass.data[gIdx + 3]! / 255) *
+              (1 - (depthFromSurface - 1) / (crustCap + 2)) *
+              stoneAtten;
             if (ga > 0.08) {
               const gr = lerpChannel(paintedGrass.data[gIdx]!, grade.grassTint[0], grade.grassMix);
               const gg = lerpChannel(paintedGrass.data[gIdx + 1]!, grade.grassTint[1], grade.grassMix);
@@ -369,41 +421,85 @@ export class TerrainRenderer {
               g = lerpChannel(g, gg, Math.min(1, ga * 1.15));
               b = lerpChannel(b, gb, Math.min(1, ga * 1.15));
             }
-          } else if (depthFromSurface <= 2) {
+          } else if (baseMat === TERRAIN_MAT.SOIL && depthFromSurface <= 2) {
             r = Math.min(255, Math.round(soilTopRgb[0] * 1.12));
             g = Math.min(255, Math.round(soilTopRgb[1] * 1.12));
             b = Math.min(255, Math.round(soilTopRgb[2] * 1.12));
-          } else if (depthFromSurface <= 6) {
+          } else if (baseMat === TERRAIN_MAT.SOIL && depthFromSurface <= 6) {
             r = Math.round((r + soilTopRgb[0] * 2) / 3);
             g = Math.round((g + soilTopRgb[1] * 2) / 3);
             b = Math.round((b + soilTopRgb[2] * 2) / 3);
           }
         }
 
-        // Crisp dark ink outline on exposed rock/underhang edges for storybook battlefield clarity
+        // Subtle iridescent alchemical oil glaze (blended smoothly over turf instead of a harsh 4px black bar)
+        if (isOil) {
+          const shimmer = 0.5 + 0.5 * Math.sin(wx * 0.09 + wy * 0.14);
+          const oilR = Math.round(74 + shimmer * 48);
+          const oilG = Math.round(52 + shimmer * 32);
+          const oilB = Math.round(92 + (1 - shimmer) * 38);
+          r = lerpChannel(r, oilR, 0.36);
+          g = lerpChannel(g, oilG, 0.36);
+          b = lerpChannel(b, oilB, 0.36);
+        }
+
+        // 3D Vertical Strata Depth & Floating-Island Cliff Underside Ambient Occlusion
+        if (baseMat === TERRAIN_MAT.SOIL || baseMat === TERRAIN_MAT.STONE) {
+          if (strataDepth > crustCap) {
+            const strataShade = 1.0 - Math.min(0.24, (strataDepth - crustCap) / 360);
+            r = Math.round(r * strataShade);
+            g = Math.round(g * strataShade);
+            b = Math.round(b * (strataShade + 0.02));
+          }
+          // Check up to 16px below for overhang air/hazard to ground floating islands in 3D shadow
+          let bottomDist = 17;
+          for (let bd = 1; bd <= 16 && wy + bd < th; bd++) {
+            if (!isSolidMaterial(tData[(wy + bd) * tw + wx]!)) {
+              bottomDist = bd;
+              break;
+            }
+          }
+          if (bottomDist <= 16) {
+            const ao = 0.56 + 0.44 * (bottomDist / 16);
+            r = Math.round(r * ao);
+            g = Math.round(g * ao);
+            b = Math.round(b * Math.min(1, ao + 0.04));
+          }
+          // Subtle warm upper-left directional sunlit rim bounce below top ink line
+          if (isNaturalTopBand && depthFromSurface >= 2 && depthFromSurface <= 4) {
+            r = Math.min(255, r + 14);
+            g = Math.min(255, g + 10);
+            b = Math.min(255, b + 2);
+          }
+        }
+
+        // Crisp dark ink outline + sub-pixel corner anti-aliasing on exposed rock/underhang edges
         const exposedTop = wy > 0 && !isSolidMaterial(tData[(wy - 1) * tw + wx]!);
         const exposedBottom = wy < th - 1 && !isSolidMaterial(tData[(wy + 1) * tw + wx]!);
         const exposedLeft = wx > 0 && !isSolidMaterial(tData[wRow + wx - 1]!);
         const exposedRight = wx < tw - 1 && !isSolidMaterial(tData[wRow + wx + 1]!);
-        const exposedEdge = exposedTop || exposedBottom || exposedLeft || exposedRight;
+        const exposedCount =
+          (exposedTop ? 1 : 0) +
+          (exposedBottom ? 1 : 0) +
+          (exposedLeft ? 1 : 0) +
+          (exposedRight ? 1 : 0);
 
-        if (exposedEdge) {
+        if (exposedCount > 0) {
           if (isTopRim) {
-            // Subtle sunlit edge highlight + crisp ink line on very first pixel
             if (exposedTop) {
-              r = Math.round(r * 0.62);
-              g = Math.round(g * 0.66);
-              b = Math.round(b * 0.56);
+              r = Math.round(r * 0.68);
+              g = Math.round(g * 0.72);
+              b = Math.round(b * 0.62);
             }
           } else {
-            r = Math.round(r * 0.65);
-            g = Math.round(g * 0.63);
-            b = Math.round(b * 0.6);
+            r = Math.round(r * 0.68);
+            g = Math.round(g * 0.66);
+            b = Math.round(b * 0.63);
           }
         }
 
         // Stage-3 Explosion Charred Scorch Rim along carved craters
-        if (this.scorchMask[tIdx] === 1 && mat !== TERRAIN_MAT.BEDROCK) {
+        if (isScorched && mat !== TERRAIN_MAT.BEDROCK) {
           r = Math.round(r * 0.34 + 26);
           g = Math.round(g * 0.27 + 14);
           b = Math.round(b * 0.23 + 8);
@@ -412,7 +508,8 @@ export class TerrainRenderer {
         out[oIdx] = r;
         out[oIdx + 1] = g;
         out[oIdx + 2] = b;
-        out[oIdx + 3] = 255;
+        // Sub-pixel edge feathering on 2-sided staircase corners eliminates nearest-neighbor stair-stepping at 1.8x zoom
+        out[oIdx + 3] = exposedCount >= 3 ? 115 : exposedCount === 2 ? 182 : 255;
       }
     }
 

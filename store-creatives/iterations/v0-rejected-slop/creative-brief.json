@@ -1,0 +1,300 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-11T13:10:00Z",
+  "project": {
+    "title": "Fortress Battle",
+    "subtitle": "Royal Artillery War",
+    "packageName": "fortress-ai",
+    "version": "2.0.0",
+    "bundleId": "com.fortressbattle.app",
+    "developer": "Make A Block",
+    "website": "https://fortressbattle.com/",
+    "genre": "Turn-Based 2D Royal Artillery Strategy & Siege Warfare",
+    "targetStorefronts": [
+      "Apple App Store (iPhone 6.9\" & iPad 13\")",
+      "Google Play Store (Phones, Tablets & Feature Graphics)",
+      "Steam (PC Windows/macOS/Linux Store & Library)"
+    ]
+  },
+  "repositoryAudit": {
+    "runnableEntrypoint": {
+      "html": "index.html",
+      "clientEntry": "src/main.tsx",
+      "rootComponent": "src/app/App.tsx",
+      "battleScene": "src/app/BattleScene.tsx",
+      "serverEntry": "server/index.ts",
+      "buildCommand": "npm run build",
+      "devCommand": "npm run dev",
+      "e2eBuildFlag": "VITE_ENABLE_E2E_HOOKS=true"
+    },
+    "renderingPipeline": {
+      "engine": "Custom deterministic 60Hz 2D Ballistic Physics & Destructible Pixel-Terrain Engine (src/core/engine.ts, src/core/physics.ts, src/core/terrain.ts)",
+      "renderer": "HTML5 Canvas 2D BattleRenderer (src/render/battleRenderer.ts) with offscreen dirty-rect TerrainRenderer (src/render/terrainRenderer.ts), dynamic CameraController (src/render/camera.ts), 12-Principles CharacterRigManager (src/animation/), and pooled 5-stage VfxEngine (src/vfx/vfxEngine.ts)",
+      "virtualWorld": {
+        "width": 1600,
+        "height": 900,
+        "aspectRatio": "16:9",
+        "fixedTimestepHz": 60
+      },
+      "uiLayer": "React 19 + Tailwind CSS 4 + Supercell-Royal AAA Design System (src/ui/royalTheme.css, src/index.css, src/ui/MainMenu.tsx, src/ui/BattleHUD.tsx)",
+      "artDirection": "Vibrant hand-painted stylized medieval royal cartoon-fantasy (Supercell-inspired) with midnight royal navy framing, 3D forged chamfered metallic gold bevels, jewel-toned emerald/sapphire/crimson CTAs, painted realm vistas, and animated living kings"
+    },
+    "exactColorPalette": {
+      "midnightNavyTop": "#1A335E",
+      "midnightNavyMid": "#0F2142",
+      "midnightNavyDeep": "#081328",
+      "canvasDarkBase": "#071326",
+      "forgedGoldHighlight": "#FFF2B0",
+      "forgedGoldMid": "#F0B840",
+      "forgedGoldDeep": "#C47E14",
+      "forgedGoldShadow": "#6B3F08",
+      "royalTitleGold": "#FFE799",
+      "classicGold": "#FFD700",
+      "emeraldCtaTop": "#22EB76",
+      "emeraldCtaMid": "#07B852",
+      "emeraldCtaDeep": "#027834",
+      "sapphireCtaTop": "#329EFF",
+      "sapphireCtaMid": "#1566D8",
+      "sapphireCtaDeep": "#0A3C96",
+      "crimsonCtaTop": "#FA5B42",
+      "crimsonCtaMid": "#CA2219",
+      "crimsonCtaDeep": "#870E0C",
+      "emberFlame": "#FF7A2F",
+      "frostCyan": "#72E6FF",
+      "inkBright": "#F7FAFF",
+      "inkSoft": "#BED4EE",
+      "inkMuted": "#8EA9C9"
+    },
+    "namedUiFonts": {
+      "displayAndHeadings": "Cinzel",
+      "displayWeights": [700, 900],
+      "bodyAndHud": "Inter",
+      "bodyWeights": [400, 500, 600, 700, 800],
+      "medievalAccent": "MedievalSharp",
+      "fallbackStack": "Georgia, serif / system-ui, -apple-system, sans-serif"
+    },
+    "charactersAndContent": {
+      "iconicHeroes": [
+        "Ember Sovereign King (Crimson Royal Cape & Crown)",
+        "Ivory Citadel Frost King (Sapphire & Silver Armor)",
+        "Astrid Ironvow (Valkyrie Shieldmaiden)",
+        "Freya Suncrest (Radiant Valkyrie Captain)",
+        "Merlin Starweaver (Court Archmage)",
+        "Saint Nicholas Sovereign (Season 3 Mythic Winter King)"
+      ],
+      "heroSkinsTotal": 15,
+      "weaponSkinsTotal": 10,
+      "siegeWeaponsTotal": 17,
+      "featuredWeapons": [
+        "Siege Catapult (mortar)",
+        "English War Longbow (longbow)",
+        "Royal Flintlock Musket (flintlock_musket)",
+        "Greek Fire Cluster Pot (cluster_bomb)",
+        "Glacial Grimoire Staff (freeze_ray)",
+        "Tempest Wizard Scepter (tesla_coil)",
+        "Astral Meteor Scroll (air_strike)",
+        "Grand Trebuchet (gravity_mortar)"
+      ],
+      "destructibleRealmsTotal": 14,
+      "featuredRealms": [
+        "Skyreach Isles (floating_islands)",
+        "Twin Citadels (twin_towers)",
+        "Molten Cavern (destructible_cavern)",
+        "Ironclad Bastion (multi_tier_fortress)",
+        "Frostpeak Glacier (frostpeak_glacier)",
+        "Obsidian Caldera (obsidian_crater)",
+        "North Pole Citadel (north_pole_citadel)"
+      ],
+      "bossesAndMonsters": {
+        "raidBoss": "Ironclad Dreadnought — Colossus of the Sky Forge (destructible armor plates + Phase 2 meteor barrage)",
+        "storyMonsters": 12,
+        "storyStages": 20,
+        "storyActs": 4
+      },
+      "companions": [
+        "War Falcon",
+        "Arcane Owl",
+        "Baby Dragon",
+        "Siege Hound",
+        "Royal Golden Reindeer"
+      ],
+      "liveSeason": "Season 3: Christmas Sovereign (20-tier Battle Pass, North Pole Citadel, Festive Courtyard)"
+    },
+    "existingAudioAssets": {
+      "musicStems": [
+        {
+          "path": "public/audio/royal-menu-intro.mp3",
+          "durationSec": 3.6,
+          "sampleRateHz": 48000,
+          "channels": 2,
+          "role": "Fanfare opening hook & end-slate cadence"
+        },
+        {
+          "path": "public/audio/royal-menu-loop.mp3",
+          "durationSec": 62.0,
+          "sampleRateHz": 48000,
+          "channels": 2,
+          "role": "Upbeat royal courtyard melodic bed"
+        },
+        {
+          "path": "public/audio/fortress-theme-1.mp3",
+          "durationSec": 177.07,
+          "sampleRateHz": 48000,
+          "channels": 2,
+          "role": "Heroic battle symphony driving gameplay rhythm"
+        },
+        {
+          "path": "public/audio/fortress-theme-2.mp3",
+          "durationSec": 178.22,
+          "sampleRateHz": 48000,
+          "channels": 2,
+          "role": "High-intensity boss siege & climax orchestration"
+        }
+      ],
+      "proceduralSystems": [
+        "src/audio/soundBank.ts (17 distinct weapon launch SFX, material-aware terrain impacts, OIL_FIRE / WATER_LIGHTNING / ICE_FREEZE elemental reactions, charge ticks, boss phase roar, royal fanfares, UI chimes)",
+        "src/audio/bgmSequencer.ts (6 biome musical scales & intense percussion engine + dynamic wind bed)"
+      ]
+    }
+  },
+  "creativeStrategy": {
+    "coreGameplayHook": "Drag, curve the wind, blast apart pixel-destructible kingdoms, and outshoot rival kings and giant ironclad bosses in fair zero-P2W royal artillery duels.",
+    "valuePillars": [
+      "Instant tactile drag-to-aim ballistic mastery with real wind physics",
+      "100% pixel-destructible terrain enabling crater digs, bridge collapses, and pitfall KOs",
+      "17 medieval siege weapons & elemental chain reactions (Fire, Ice, Lightning, Oil, Gravity)",
+      "Giant multi-phase Boss Raids (Ironclad Dreadnought) & 20-stage Story Campaign",
+      "Zero Pay-to-Win competitive fairness: pure cosmetic Wardrobe, Companions & Season 3 Pass"
+    ],
+    "eightFrameConversionArc": [
+      {
+        "frameIndex": 1,
+        "assetId": "shot-01-hook",
+        "arcStage": "Hook",
+        "headline": "BLAST RIVAL KINGDOMS",
+        "subheadline": "EXPLOSIVE 2D ROYAL ARTILLERY DUELS",
+        "scene": "Skyreach Isles 1v1 climax — blazing siege cannon shot carving a sunlit floating island mid-explosion with ember burst and floating damage numbers",
+        "variantBId": "shot-01-hook-b",
+        "variantBHypothesis": "Lead with 'AIM. FIRE. SHATTER REALMS.' framing a tight close-up direct hit + golden POW ultimate shockwave to test kinetic impact urgency vs broad vista hook (+12-18% tap-through on high-intent strategy gamers)."
+      },
+      {
+        "frameIndex": 2,
+        "assetId": "shot-02-aim",
+        "arcStage": "Core Mechanic",
+        "headline": "DRAG, CURVE & MASTER WIND",
+        "subheadline": "TACTILE BALLISTIC ARC PRECISION",
+        "scene": "Active Ember Sovereign King dragging a glowing dotted ballistic trajectory arc across Twin Citadels against crosswind with power bar charged",
+        "variantBId": "shot-02-aim-b",
+        "variantBHypothesis": "Lead with 'IGNITE ELEMENTAL COMBOS' showcasing Tempest Wizard Scepter lightning + fiery oil reaction in frame 2 to test fantasy spectacle appeal over precision mechanics."
+      },
+      {
+        "frameIndex": 3,
+        "assetId": "shot-03-destruct",
+        "arcStage": "Core Mechanic / Destruction",
+        "headline": "CARVE EVERY BATTLEFIELD",
+        "subheadline": "PIXEL-DESTRUCTIBLE TERRAIN & PITFALL KOS",
+        "scene": "Molten Cavern volcanic crust blasted wide open by Greek Fire Cluster Pot with glowing craters and magma hazard below",
+        "variantBId": "shot-03-destruct-b",
+        "variantBHypothesis": "Lead with 'CRUSH COLOSSAL RAID BOSSES' pulling the Ironclad Dreadnought Boss Raid into slot 3 (above the fold on App Store / Play search cards) to test PvE boss-hunter conversion lift."
+      },
+      {
+        "frameIndex": 4,
+        "assetId": "shot-04-boss",
+        "arcStage": "Tactical Depth — Boss Raid",
+        "headline": "SLAY THE IRONCLAD COLOSSUS",
+        "subheadline": "BREAK ARMOR PLATES & SURVIVE PHASE 2",
+        "scene": "Ironclad Bastion Boss Raid Phase 2 with glowing meteor barrage telegraph, cracked boss plates, and Freya Suncrest Valkyrie ally firing",
+        "variantBId": null,
+        "variantBHypothesis": null
+      },
+      {
+        "frameIndex": 5,
+        "assetId": "shot-05-arsenal",
+        "arcStage": "Tactical Depth — Arsenal",
+        "headline": "17 MEDIEVAL SIEGE WEAPONS",
+        "subheadline": "CATAPULTS, TREBUCHETS, ARBALESTS & MAGIC",
+        "scene": "Live Armory screen showcasing ranked I–IV siege arsenal with clear stats, elemental tags, and earnable gold unlocks",
+        "variantBId": null,
+        "variantBHypothesis": null
+      },
+      {
+        "frameIndex": 6,
+        "assetId": "shot-06-heroes",
+        "arcStage": "Progression & Customization",
+        "headline": "COMMAND 15 ROYAL HEROES",
+        "subheadline": "CUSTOM SKINS, TRAILS & LOYAL COMPANIONS",
+        "scene": "Live Royal Wardrobe showcasing articulated Living King rig + Arcane Owl companion + gilded weapon skin (Zero-P2W cosmetic identity)",
+        "variantBId": null,
+        "variantBHypothesis": null
+      },
+      {
+        "frameIndex": 7,
+        "assetId": "shot-07-campaign",
+        "arcStage": "Progression — World Campaign",
+        "headline": "CONQUER 20 STORY QUESTS",
+        "subheadline": "4 ACTS, 14 REALMS & 12 MONSTER FOES",
+        "scene": "Live Story Campaign world map 'Road to the Sovereign Citadel' displaying illustrated realms, boss encounters, and mastery rewards",
+        "variantBId": null,
+        "variantBHypothesis": null
+      },
+      {
+        "frameIndex": 8,
+        "assetId": "shot-08-climax",
+        "arcStage": "Social & Climax",
+        "headline": "2v2 CLASHES & LIVE PVP",
+        "subheadline": "ZERO PAY-TO-WIN • SEASON 3 NOW LIVE",
+        "scene": "2v2 Royal Battle Royale on Frostpeak Glacier / Sovereign Citadel with 4 articulated heroes, companions, and dramatic aerial volley",
+        "variantBId": null,
+        "variantBHypothesis": null
+      }
+    ]
+  },
+  "platformOrientationAndCompliance": {
+    "primaryOrientation": "landscape",
+    "orientationRationale": "Fortress Battle simulates a 1600x900 (16:9) horizontal side-view ballistic world with opposing kingdoms across wide valleys, wind-curved trajectories, and a horizontal tactical control dock. Landscape delivers full visibility of firing arcs, rival forts, and HUD controls without cramping.",
+    "safeZones": {
+      "iphone69Landscape": {
+        "width": 2868,
+        "height": 1320,
+        "leftRightDynamicIslandMarginPx": 170,
+        "topCaptionBandSafeInsetPx": 64,
+        "bottomHomeIndicatorMarginPx": 68,
+        "cornerRadiusSafeInsetPx": 110
+      },
+      "ipad13Landscape": {
+        "width": 2752,
+        "height": 2064,
+        "edgeSafeMarginPx": 96,
+        "cornerRadiusSafeInsetPx": 72
+      },
+      "googlePlay16x9": {
+        "width": 2560,
+        "height": 1440,
+        "edgeSafeMarginPx": 84
+      },
+      "googlePlayFeatureGraphic": {
+        "width": 1024,
+        "height": 500,
+        "edgeSafePercent": 15,
+        "safeRectPx": { "x": 154, "y": 75, "width": 716, "height": 350 }
+      },
+      "googlePlayAdaptiveIcon": {
+        "canvasPx": 432,
+        "totalDp": 108,
+        "safeZoneDp": 66,
+        "safeZoneDiameterPx": 264,
+        "safeMarginEachSidePx": 84
+      }
+    },
+    "ageRatingAndStorefrontCompliance": {
+      "targetRating": "4+ (Apple) / Everyone (ESRB/Google Play) / All Ages (Steam)",
+      "rules": [
+        "Cartoon/stylized medieval siege explosions only — strictly zero realistic gore, blood, dismemberment, or graphic injuries.",
+        "Zero profanity, gambling imagery, alcohol/tobacco references, or misleading gameplay claims.",
+        "Apple App Store icons (1024x1024) and all iOS screenshots (iPhone 6.9\" & iPad 13\") MUST be strictly opaque sRGB PNGs (RGB mode, zero alpha channel).",
+        "Steam screenshots (6x 1920x1080) MUST be 100% pure raw in-game captures with zero marketing overlays, borders, logos, or promotional quotes.",
+        "All gameplay screenshots and App Preview video scenes MUST be captured directly from the live running game engine (zero fabricated AI gameplay)."
+      ]
+    }
+  }
+}

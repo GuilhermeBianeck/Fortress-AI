@@ -1,0 +1,21 @@
+{
+  "auditorConversationId": "065c7381-4c7b-4f3c-866a-ebfd2a98392c",
+  "auditorRole": "Adversarial AAA Art-Director Critic",
+  "zeroAiSlopConfirmed": true,
+  "zeroPillBadgesOrBuzzwordsConfirmed": true,
+  "thumbnail50msReadabilityConfirmed": true,
+  "wcagHeadlineContrastConfirmed": true,
+  "engineConsistencyConfirmed": true,
+  "categoryScores": {
+    "icons": 9.6,
+    "heroBanners": 9.4,
+    "steamCapsules": 9.5,
+    "liveEvents": 9.3,
+    "captionedScreenshots": 9.3,
+    "steamRawScreenshots": 9.4,
+    "vectorTypography": 9.6,
+    "thumbnail1xReadability": 9.5
+  },
+  "rejectionReasons": [],
+  "passed": true
+}

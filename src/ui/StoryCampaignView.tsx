@@ -512,9 +512,15 @@ export const StoryCampaignView: React.FC<StoryCampaignViewProps> = ({
           data-testid="story-briefing-panel"
           className="flex w-full shrink-0 flex-col border-t-2 border-[#e5b348]/45 bg-[#08172f]/96 lg:w-[416px] lg:border-l-2 lg:border-t-0 xl:w-[446px]"
         >
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5 sm:p-4">
+          <div
+            className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 pb-5 sm:p-3.5 sm:pb-6"
+            style={{
+              maskImage: 'linear-gradient(180deg, #000 0%, #000 calc(100% - 18px), transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 calc(100% - 18px), transparent 100%)',
+            }}
+          >
             {/* 1. Painted Realm Header Card */}
-            <div className="relative h-28 overflow-hidden rounded-2xl border-2 border-[#e7b546]/70 bg-[#061224] shadow-[0_8px_22px_rgba(0,0,0,0.45)]">
+            <div className="relative h-24 overflow-hidden rounded-2xl border-2 border-[#e7b546]/70 bg-[#061224] shadow-[0_8px_22px_rgba(0,0,0,0.45)]">
               <img
                 src={resolveMapRealmArt(selectedStage.mapId)}
                 alt={selectedMapCfg.name}

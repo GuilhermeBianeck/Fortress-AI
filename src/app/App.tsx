@@ -722,13 +722,14 @@ export const App: React.FC = () => {
         );
       },
       unlockShowcaseProfile: () => {
+        handleCallsignChange('Sir Aldric');
         profileStore.settleMatchRewards(
           {
             won: true,
-            damageDealt: 3200,
-            pitfallKills: 2,
-            elementalReactions: 3,
-            highAngleHits: 4,
+            damageDealt: 4850,
+            pitfallKills: 3,
+            elementalReactions: 4,
+            highAngleHits: 5,
             bossDefeated: true,
           },
           { matchId: 'showcase_seed_1', applyQuestProgress: true },
@@ -736,10 +737,10 @@ export const App: React.FC = () => {
         try {
           profileStore.ledger.credit({
             currency: 'gold',
-            amount: 16000,
+            amount: 42000,
             reason: 'quest_reward',
             itemId: 'e2e_showcase_gold',
-            idempotencyKey: 'e2e_showcase_gold_v1',
+            idempotencyKey: 'e2e_showcase_gold_v2',
           });
           for (const itemId of [
             'hero_yeoman_archer',
@@ -748,19 +749,68 @@ export const App: React.FC = () => {
             'hero_shieldmaiden',
             'hero_court_magician',
             'hero_highland_maiden',
+            'hero_valkyrie_captain',
+            'wskin_gilded_royal',
+            'wskin_glacial_prism',
+            'wskin_dragonbone',
+            'trail_solar_flare',
+            'trail_frost_petals',
+            'exp_supernova_gold',
+            'pet_war_falcon',
+            'pet_arcane_owl',
+            'pet_baby_dragon',
+            'weapon_cluster_bomb',
+            'weapon_tesla_coil',
+            'weapon_freeze_ray',
+            'weapon_gravity_mortar',
+            'weapon_air_strike',
           ]) {
-            profileStore.purchaseItem(itemId);
+            try {
+              profileStore.purchaseItem(itemId);
+            } catch {
+              // ignore individual items that are pass/gem gated or already owned
+            }
           }
-          profileStore.equipCosmetic('skin_frost_knight');
+          profileStore.equipCosmetic('hero_valkyrie_captain');
+          profileStore.equipCosmetic('wskin_gilded_royal');
+          profileStore.equipCosmetic('trail_solar_flare');
+          profileStore.equipCosmetic('exp_supernova_gold');
+          profileStore.equipCosmetic('pet_war_falcon');
         } catch {
-          // ignore if already owned
+          // ignore if already credited
+        }
+        // Populate authentic mid-campaign veteran progression (14/20 quests conquered, 42/60 stars!)
+        try {
+          for (let st = 1; st <= 14; st++) {
+            storyStore.completeStage(
+              st,
+              {
+                won: true,
+                turns: 4,
+                damageDealt: 1620,
+                shotsFired: 4,
+                shotsHit: 4,
+                pitfallKills: 1,
+                elementalReactions: 2,
+                highAngleHits: 2,
+                usedItemCount: 0,
+                usedModifierCount: 0,
+                remainingHpPct: 94,
+                bossDefeated: true,
+              },
+              profileStore,
+            );
+          }
+          setStoryFocusStage(15);
+        } catch {
+          // ignore story seeding errors
         }
       },
     };
     return () => {
       delete win.__FORTRESS_APP__;
     };
-  }, [platformClient, profileStore]);
+  }, [handleCallsignChange, platformClient, profileStore, storyStore]);
 
   return (
     <div className="h-full w-full overflow-hidden">

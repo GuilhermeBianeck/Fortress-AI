@@ -3,72 +3,72 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Fortress Battle — Playable Instant Preview</title>
+    <title>Fortress Battle — Interactive Artillery Slice</title>
     <link rel="stylesheet" href="./playable.css" />
   </head>
   <body>
     <div id="playable-root" class="playable-root">
       <canvas id="game-canvas" class="game-canvas"></canvas>
 
-      <!-- Top HUD -->
+      <!-- Editorial Royal Top HUD (Vector SVG Wordmark, Chamfered Heraldic Plaque, Zero SaaS Pills) -->
       <header class="hud-top">
         <div class="hud-brand">
-          <img src="./assets/logo.webp" alt="Fortress Battle" class="hud-logo" />
+          <img src="./assets/fortress-wordmark.svg" alt="Fortress Battle" class="hud-logo" />
         </div>
-        <div class="hud-center-pill">
-          <span class="hud-wind" id="wind-label">WIND → 3.2</span>
+        <div class="hud-telemetry-plaque">
+          <span class="hud-wind" id="wind-label">WIND → 3.4</span>
           <span class="hud-divider"></span>
           <span class="hud-timer" id="timer-label">30s</span>
           <span class="hud-divider"></span>
-          <span class="hud-score" id="score-label">HP 1000 vs 900</span>
+          <span class="hud-score" id="score-label">SIR ALDRIC 1000 • BOREAS 900</span>
         </div>
         <div class="hud-controls">
-          <button id="audio-toggle" class="royal-btn-sm" type="button" aria-label="Toggle Audio">🔊 SFX & BGM</button>
-          <button id="quick-fire-btn" class="royal-btn-fire" type="button">🔥 BLAST</button>
+          <button id="audio-toggle" class="royal-btn-sm" type="button" aria-label="Toggle Audio">SOUND ON</button>
+          <button id="quick-fire-btn" class="royal-btn-fire" type="button">FIRE VOLLEY</button>
         </div>
       </header>
 
-      <!-- Animated Drag Gesture Prompt -->
+      <!-- Tactile Drag-to-Aim Prompt -->
       <div id="gesture-prompt" class="gesture-prompt" aria-live="polite">
-        <div class="gesture-ring"></div>
-        <div class="gesture-hand">👆</div>
-        <div class="gesture-label">DRAG &amp; RELEASE TO BLAST!</div>
+        <div class="gesture-reticle"></div>
+        <div class="gesture-hand">┼</div>
+        <div class="gesture-label">DRAG TO CURVE SHOT</div>
       </div>
 
-      <!-- Bottom Power & Tip Bar -->
+      <!-- Bottom Tactical Charge Dock -->
       <footer class="hud-bottom">
         <div class="power-wrap">
-          <span class="power-tag">POWER</span>
+          <span class="power-tag">CHARGE</span>
           <div class="power-track">
             <div id="power-fill" class="power-fill"></div>
           </div>
-          <span id="power-pct" class="power-pct">68%</span>
+          <span id="power-pct" class="power-pct">72%</span>
         </div>
         <div class="cta-strip">
-          <button id="install-mini-cta" class="royal-btn-emerald" type="button">PLAY FULL GAME FREE</button>
+          <button id="install-mini-cta" class="royal-btn-gold" type="button">GET FULL GAME</button>
         </div>
       </footer>
 
-      <!-- End-Card Install CTA Overlay -->
+      <!-- End-Card Install Overlay (Vector SVG Wordmark + Single-Font Editorial Hierarchy) -->
       <div id="end-card" class="end-card hidden" role="dialog" aria-modal="true">
         <div class="end-card-panel">
-          <img src="./assets/logo.webp" alt="Fortress Battle" class="end-logo" />
-          <div id="end-badge" class="end-badge">ROYAL ARTILLERY VICTORY</div>
-          <h1 id="end-title" class="end-title">KINGDOM CONQUERED!</h1>
+          <img src="./assets/fortress-wordmark.svg" alt="Fortress Battle" class="end-logo" />
+          <div id="end-badge" class="end-kicker">SIEGE COMPLETE</div>
+          <h1 id="end-title" class="end-title">CITADEL BREACHED</h1>
           <p id="end-subtitle" class="end-subtitle">
-            Master 17 medieval siege weapons, 14 pixel-destructible realms, Boss Raids &amp; Zero Pay-to-Win PvP.
+            Command 17 siege weapons, carve 14 destructible realms, and topple ironclad raid bosses.
           </p>
           <div class="end-stats">
-            <div class="stat-pill"><span class="stat-k">SHOTS</span><strong id="stat-shots">0</strong></div>
-            <div class="stat-pill"><span class="stat-k">DAMAGE</span><strong id="stat-dmg">0</strong></div>
-            <div class="stat-pill"><span class="stat-k">CRATERS</span><strong id="stat-craters">0</strong></div>
+            <div class="stat-plaque"><span class="stat-k">VOLLEYS</span><strong id="stat-shots">0</strong></div>
+            <div class="stat-plaque"><span class="stat-k">DAMAGE</span><strong id="stat-dmg">0</strong></div>
+            <div class="stat-plaque"><span class="stat-k">CRATERS</span><strong id="stat-craters">0</strong></div>
           </div>
           <div class="store-buttons">
             <a href="https://fortressbattle.com/?store=ios" target="_blank" rel="noopener" class="store-cta cta-primary">App Store</a>
             <a href="https://fortressbattle.com/?store=google-play" target="_blank" rel="noopener" class="store-cta cta-emerald">Google Play</a>
             <a href="https://fortressbattle.com/?store=steam" target="_blank" rel="noopener" class="store-cta cta-sapphire">Steam PC</a>
           </div>
-          <button id="replay-btn" class="replay-btn" type="button">↻ PLAY ANOTHER 30s DUEL</button>
+          <button id="replay-btn" class="replay-btn" type="button">PLAY AGAIN</button>
         </div>
       </div>
     </div>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" width="640" height="310">
+  <defs>
+    <linearGradient id="cGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7C8"/>
+      <stop offset="32%" stop-color="#F6C854"/>
+      <stop offset="72%" stop-color="#D48B18"/>
+      <stop offset="100%" stop-color="#7A4606"/>
+    </linearGradient>
+    <linearGradient id="cCore" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#13284C"/>
+      <stop offset="55%" stop-color="#09152B"/>
+      <stop offset="100%" stop-color="#040A16"/>
+    </linearGradient>
+    <linearGradient id="cFortress" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="42%" stop-color="#FFE99E"/>
+      <stop offset="100%" stop-color="#EAA824"/>
+    </linearGradient>
+    <linearGradient id="cBattle" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3DF"/>
+      <stop offset="38%" stop-color="#FFA65C"/>
+      <stop offset="100%" stop-color="#F2582E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Compact Stacked Lockup Engineered Specifically for 462x174 Small Capsule (38%-43% Width) & 231x87px 1x Steam List Row -->
+  <polygon points="24,78 232,66 266,34 320,8 374,34 408,66 616,78 632,102 624,264 598,288 358,282 320,302 282,282 42,288 16,264 8,102"
+           fill="#030812" stroke="#030812" stroke-width="8" stroke-linejoin="round"/>
+  <polygon points="28,82 236,70 268,38 320,12 372,38 404,70 612,82 626,104 618,260 594,282 356,276 320,296 284,276 46,282 22,260 14,104"
+           fill="url(#cGold)"/>
+  <polygon points="40,94 244,82 276,50 320,26 364,50 396,82 600,94 612,112 605,250 584,268 352,263 320,281 288,263 56,268 35,250 28,112"
+           fill="url(#cCore)" stroke="#2E4D80" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Bold Minimal Crown Crest -->
+  <g transform="translate(320, 62)">
+    <path d="M-44,20 L-50,-14 L-20,5 L0,-28 L20,5 L50,-14 L44,20 Z" fill="url(#cFortress)" stroke="#040A16" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="0,-8 7,3 0,14 -7,3" fill="#E6281C"/>
+  </g>
+
+  <!-- Two-Line Ultra-Legible Stacked Wordmark (Survives Down to 92px Width at 231x87 Steam List Scale!) -->
+  <g font-family="'Cinzel', 'Trajan Pro', Georgia, serif" font-weight="900" text-anchor="middle">
+    <text x="320" y="170" font-size="82" letter-spacing="3" fill="#030711" stroke="#030711" stroke-width="12" stroke-linejoin="round">FORTRESS</text>
+    <text x="320" y="166" font-size="82" letter-spacing="3" fill="url(#cFortress)">FORTRESS</text>
+
+    <text x="320" y="248" font-size="76" letter-spacing="7" fill="#030711" stroke="#030711" stroke-width="11" stroke-linejoin="round">BATTLE</text>
+    <text x="320" y="244" font-size="76" letter-spacing="7" fill="url(#cBattle)">BATTLE</text>
+  </g>
+</svg>

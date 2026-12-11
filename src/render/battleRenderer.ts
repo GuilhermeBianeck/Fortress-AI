@@ -162,6 +162,7 @@ export class BattleRenderer {
   private timeSec = 0;
   private cloudScrollPx = 0;
   private captureGrade: CapturePostGrade | null = null;
+  private suppressAimGuide = false;
 
   // Performance metrics for QA / smoke assertions
   private framesRendered = 0;
@@ -189,6 +190,10 @@ export class BattleRenderer {
 
   setCaptureGrade(grade: CapturePostGrade | null): void {
     this.captureGrade = grade;
+  }
+
+  setSuppressAimGuide(suppress: boolean): void {
+    this.suppressAimGuide = suppress;
   }
 
   attachEngine(engine: GameEngine): void {
@@ -688,7 +693,9 @@ export class BattleRenderer {
     ctx.save();
     this.camera.applyTransform(ctx, viewportWidth, viewportHeight);
 
-    // 1. Destructible painted terrain offscreen canvas
+    // 1. Destructible painted terrain offscreen canvas (high-quality bicubic/bilinear filtering at 1.8x zoom)
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(this.terrainRenderer.canvas, 0, 0);
 
     // 2. Animated Water / Lava hazard sea & Sudden Death rising wave
@@ -696,7 +703,7 @@ export class BattleRenderer {
 
     // 3. Active unit slope-rotated angle envelope + exact ballistic trajectory preview
     const activeUnit = engine.getActiveUnit();
-    if (activeUnit && activeUnit.alive && !activeUnit.isBoss && engine.state.phase === 'aiming') {
+    if (!this.suppressAimGuide && activeUnit && activeUnit.alive && !activeUnit.isBoss && engine.state.phase === 'aiming') {
       this.drawAngleEnvelope(
         ctx,
         engine,
@@ -713,16 +720,45 @@ export class BattleRenderer {
       const koRec = this.koAnims.get(u.id);
       const koProgress = koRec ? Math.min(1, koRec.elapsed / Math.max(0.01, koRec.duration)) : 0;
 
+      // Grounded contact shadow + crisp rim-light separation during high-DPI store captures
+      if (this.captureGrade?.enabled && u.alive) {
+        const rigRef = !u.isBoss && !u.isMinion ? this.rigs.get(u.id) : undefined;
+        const ux = rigRef?.state.initialized ? rigRef.state.visualX : u.x;
+        const uy = rigRef?.state.initialized ? rigRef.state.visualY : u.y;
+        const rad = u.isBoss ? 112 : u.monsterId ? 56 * (u.monsterScale ?? 1) : 44;
+        ctx.save();
+        // Grounded ambient occlusion contact shadow
+        const aoGrad = ctx.createRadialGradient(ux, uy + 2, 2, ux, uy + 2, rad * 0.92);
+        aoGrad.addColorStop(0, 'rgba(5, 11, 24, 0.62)');
+        aoGrad.addColorStop(0.55, 'rgba(5, 11, 24, 0.28)');
+        aoGrad.addColorStop(1, 'rgba(5, 11, 24, 0)');
+        ctx.fillStyle = aoGrad;
+        ctx.beginPath();
+        ctx.ellipse(ux, uy + 2, rad * 0.92, Math.max(9, rad * 0.24), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle warm key/rim separation halo behind silhouette (never clips to white)
+        const cy = uy - (u.isBoss ? 78 : 34);
+        const rimG = ctx.createRadialGradient(ux - 6, cy - 6, rad * 0.15, ux, cy, rad * 1.18);
+        const isAlpha = u.team === 'alpha';
+        rimG.addColorStop(0, isAlpha ? 'rgba(255, 214, 112, 0.26)' : 'rgba(114, 218, 255, 0.24)');
+        rimG.addColorStop(0.6, isAlpha ? 'rgba(240, 148, 42, 0.10)' : 'rgba(42, 128, 232, 0.10)');
+        rimG.addColorStop(1, 'rgba(8, 19, 40, 0)');
+        ctx.fillStyle = rimG;
+        ctx.beginPath();
+        ctx.arc(ux, cy, rad * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       if (u.isBoss) {
         drawBossRig(ctx, u, imgMap, this.timeSec, {
           hitFlashSec: this.bossHitFlashSec,
           drawTelegraph: true,
           koProgress,
         });
-        if (u.alive) this.drawBossOverheadBar(ctx, u);
       } else if (u.isMinion) {
         drawBossMinion(ctx, u, imgMap, this.timeSec, 0, koProgress);
-        if (u.alive) this.drawUnitNameplate(ctx, u, u.id === engine.state.activeUnitId);
       } else if (u.monsterId) {
         const rig = this.rigs.getOrCreate(u);
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
@@ -739,11 +775,6 @@ export class BattleRenderer {
           koProgress,
           koRec?.dirX ?? -u.facing,
         );
-        if (u.alive) {
-          const scale = u.monsterScale ?? 1;
-          const extraLift = Math.round((scale - 1) * 44) + 12;
-          this.drawUnitNameplate(ctx, u, isActive, rx, ry - extraLift);
-        }
       } else {
         const rig = this.rigs.getOrCreate(u);
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
@@ -757,15 +788,6 @@ export class BattleRenderer {
           isActive ? effectiveChargeRatio : 0,
           isActive,
         );
-        if (u.alive) {
-          this.drawUnitNameplate(
-            ctx,
-            u,
-            isActive,
-            rig.state.initialized ? rig.state.visualX : u.x,
-            rig.state.initialized ? rig.state.visualY : u.y,
-          );
-        }
       }
     }
 
@@ -807,8 +829,39 @@ export class BattleRenderer {
       ctx.restore();
     }
 
-    // 6. Pooled 5-stage VFX (particles, shockwaves, bouncing debris, floating texts)
-    this.vfx.render(ctx);
+    // 6. Pooled 5-stage world VFX (particles, shockwaves/reticles, bouncing debris, painted bursts)
+    this.vfx.renderEffects(ctx);
+
+    // 6.5. Royal Nameplates & Boss HP Bars rendered ABOVE world blast-radius reticles & particles for crystal legibility!
+    for (const u of engine.state.units) {
+      if (!u.alive) continue;
+      if (u.isBoss) {
+        this.drawBossOverheadBar(ctx, u);
+      } else if (u.isMinion) {
+        this.drawUnitNameplate(ctx, u, u.id === engine.state.activeUnitId);
+      } else if (u.monsterId) {
+        const rig = this.rigs.getOrCreate(u);
+        const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
+        const rx = rig.state.initialized ? rig.state.visualX : u.x;
+        const ry = rig.state.initialized ? rig.state.visualY : u.y;
+        const scale = u.monsterScale ?? 1;
+        const extraLift = Math.round((scale - 1) * 44) + 12;
+        this.drawUnitNameplate(ctx, u, isActive, rx, ry - extraLift);
+      } else {
+        const rig = this.rigs.getOrCreate(u);
+        const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
+        this.drawUnitNameplate(
+          ctx,
+          u,
+          isActive,
+          rig.state.initialized ? rig.state.visualX : u.x,
+          rig.state.initialized ? rig.state.visualY : u.y,
+        );
+      }
+    }
+
+    // 6.8. Floating combat text callouts above nameplates
+    this.vfx.renderFloatingTexts(ctx);
 
     // 7. Quick-Emote sticker bubbles with Principle #10 Exaggeration pop-in overshoot!
     for (const em of this.activeEmotes) {
@@ -1111,12 +1164,54 @@ export class BattleRenderer {
         true,
       );
       // Draw the exact opening arc (extended to 38 steps when Ranger's Wind Sight / Sovereign Aura PvE perk is active!)
-      const maxDots = Math.min(sim.points.length, this.extendedAimSight ? 38 : 22);
+      const isCapture = Boolean(this.captureGrade?.enabled);
+      let maxDots = Math.min(sim.points.length, isCapture ? 46 : this.extendedAimSight ? 38 : 22);
+      if (isCapture) {
+        // Clamp trajectory arc before top HUD / editorial headline band so zero dots or target rings clip top UI!
+        const minSafeScreenY = Math.max(76, viewportHeight * 0.22);
+        for (let i = 1; i < maxDots; i++) {
+          const sy = (sim.points[i]!.y - this.camera.y) * this.camera.zoom + viewportHeight * 0.5;
+          if (sy < minSafeScreenY) {
+            maxDots = i;
+            break;
+          }
+        }
+      }
+      if (isCapture && maxDots > 2) {
+        // High-readability dark-stroked golden trajectory curve so aiming reads at 150px thumbnail scale
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 1; i < maxDots; i++) {
+          const pt = sim.points[i]!;
+          if (i === 1) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = 'rgba(8, 19, 40, 0.78)';
+        ctx.lineWidth = 7.5;
+        ctx.setLineDash([10, 8]);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 112, 0.92)';
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const tipPt = sim.points[maxDots - 1]!;
+        ctx.strokeStyle = '#081328';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(tipPt.x, tipPt.y, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff7a2f';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(tipPt.x, tipPt.y, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       for (let i = 1; i < maxDots; i++) {
         const pt = sim.points[i]!;
         const t = i / maxDots;
-        const alpha = (1 - t * 0.78) * 0.95;
-        const dotR = Math.max(2.2, 4.6 * (1 - t * 0.45));
+        const alpha = (1 - t * 0.72) * 0.96;
+        const dotR = Math.max(isCapture ? 3.2 : 2.2, (isCapture ? 6.0 : 4.6) * (1 - t * 0.4));
         ctx.fillStyle = 'rgba(16, 30, 54, 0.72)';
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, dotR + 1.3, 0, Math.PI * 2);
@@ -1765,62 +1860,67 @@ export class BattleRenderer {
   ): void {
     ctx.save();
 
-    const sunAlpha = grade.sunRayAlpha ?? 0.14;
+    // Restrained upper-left warm key light (soft-light preserves rich shadow blacks without milky haze!)
+    const sunAlpha = grade.sunRayAlpha ?? 0.1;
     if (sunAlpha > 0.001) {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const rayGrad = ctx.createLinearGradient(vw * 0.12, 0, vw * 0.68, vh * 0.78);
-      rayGrad.addColorStop(0, `rgba(255, 236, 174, ${(sunAlpha * 1.15).toFixed(3)})`);
-      rayGrad.addColorStop(0.45, `rgba(255, 198, 102, ${(sunAlpha * 0.55).toFixed(3)})`);
-      rayGrad.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.globalCompositeOperation = 'soft-light';
+      const rayGrad = ctx.createLinearGradient(vw * 0.08, 0, vw * 0.72, vh * 0.82);
+      rayGrad.addColorStop(0, `rgba(255, 228, 158, ${Math.min(0.42, sunAlpha * 1.6).toFixed(3)})`);
+      rayGrad.addColorStop(0.5, `rgba(240, 184, 64, ${(sunAlpha * 0.65).toFixed(3)})`);
+      rayGrad.addColorStop(1, 'rgba(10, 24, 52, 0.18)');
       ctx.fillStyle = rayGrad;
       ctx.fillRect(0, 0, vw, vh);
       ctx.restore();
     }
 
-    const rimAlpha = grade.warmRimAlpha ?? 0.18;
+    // Subtle focal rim warmth (tightly localized, never clipping highlights)
+    const rimAlpha = grade.warmRimAlpha ?? 0.12;
     if (rimAlpha > 0.001) {
       ctx.save();
-      ctx.globalCompositeOperation = 'screen';
+      ctx.globalCompositeOperation = 'soft-light';
       const rx = vw * (grade.rimXRatio ?? 0.52);
-      const ry = vh * (grade.rimYRatio ?? 0.36);
-      const rad = Math.max(vw, vh) * 0.55;
-      const rimGrad = ctx.createRadialGradient(rx, ry, rad * 0.06, rx, ry, rad);
-      rimGrad.addColorStop(0, `rgba(255, 228, 146, ${rimAlpha.toFixed(3)})`);
-      rimGrad.addColorStop(0.5, `rgba(255, 142, 54, ${(rimAlpha * 0.38).toFixed(3)})`);
-      rimGrad.addColorStop(1, 'rgba(10, 26, 56, 0)');
+      const ry = vh * (grade.rimYRatio ?? 0.42);
+      const rad = Math.max(vw, vh) * 0.45;
+      const rimGrad = ctx.createRadialGradient(rx, ry, rad * 0.04, rx, ry, rad);
+      rimGrad.addColorStop(0, `rgba(255, 224, 140, ${Math.min(0.45, rimAlpha * 1.4).toFixed(3)})`);
+      rimGrad.addColorStop(0.55, `rgba(255, 138, 48, ${(rimAlpha * 0.4).toFixed(3)})`);
+      rimGrad.addColorStop(1, 'rgba(8, 19, 40, 0)');
       ctx.fillStyle = rimGrad;
       ctx.fillRect(0, 0, vw, vh);
       ctx.restore();
     }
 
-    const bloomAlpha = grade.bloomAlpha ?? 0.1;
+    // Restrained projectile ember halo (strictly amber/gold, zero whiteout)
+    const bloomAlpha = grade.bloomAlpha ?? 0.08;
     if (bloomAlpha > 0.001 && this.engine && this.engine.state.projectiles.length > 0) {
       const lead = this.engine.state.projectiles[0]!;
       const sp = this.camera.worldToScreen(lead.x, lead.y, vw, vh);
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const bGrad = ctx.createRadialGradient(sp.x, sp.y, 6, sp.x, sp.y, 140);
-      bGrad.addColorStop(0, `rgba(255, 238, 168, ${(bloomAlpha * 1.6).toFixed(3)})`);
-      bGrad.addColorStop(0.45, `rgba(255, 134, 48, ${(bloomAlpha * 0.7).toFixed(3)})`);
+      ctx.globalCompositeOperation = 'screen';
+      const bGrad = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, 84);
+      bGrad.addColorStop(0, `rgba(255, 212, 118, ${Math.min(0.38, bloomAlpha * 1.4).toFixed(3)})`);
+      bGrad.addColorStop(0.5, `rgba(255, 122, 47, ${(bloomAlpha * 0.65).toFixed(3)})`);
       bGrad.addColorStop(1, 'rgba(255, 110, 20, 0)');
       ctx.fillStyle = bGrad;
-      ctx.fillRect(sp.x - 140, sp.y - 140, 280, 280);
+      ctx.fillRect(sp.x - 84, sp.y - 84, 168, 168);
       ctx.restore();
     }
 
-    const vigAlpha = grade.vignetteAlpha ?? 0.24;
+    // Crisp dark royal vignette framing peripheral edges for focal value hierarchy
+    const vigAlpha = grade.vignetteAlpha ?? 0.34;
     if (vigAlpha > 0.001) {
       const vigGrad = ctx.createRadialGradient(
         vw * 0.5,
-        vh * 0.46,
-        Math.min(vw, vh) * 0.32,
+        vh * 0.48,
+        Math.min(vw, vh) * 0.36,
         vw * 0.5,
         vh * 0.5,
-        Math.max(vw, vh) * 0.76,
+        Math.max(vw, vh) * 0.74,
       );
       vigGrad.addColorStop(0, 'rgba(6, 15, 34, 0)');
-      vigGrad.addColorStop(1, `rgba(6, 15, 34, ${vigAlpha.toFixed(3)})`);
+      vigGrad.addColorStop(0.7, `rgba(6, 15, 34, ${(vigAlpha * 0.32).toFixed(3)})`);
+      vigGrad.addColorStop(1, `rgba(5, 12, 26, ${vigAlpha.toFixed(3)})`);
       ctx.fillStyle = vigGrad;
       ctx.fillRect(0, 0, vw, vh);
     }

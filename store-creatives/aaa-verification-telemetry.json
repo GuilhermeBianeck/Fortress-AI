@@ -1,0 +1,155 @@
+{
+  "gates": {
+    "gate1_zeroSlop": {
+      "icon64LuminanceStd": 0.1723,
+      "icon64CenterVsBorderDelta": 0.2723,
+      "steam231WordmarkContrastRatio": 9.29,
+      "minScreenshotHeadlineWcagRatio": 17.24,
+      "maxGameplayWhiteoutPct": 1.243,
+      "adversarialCritic": {}
+    },
+    "gate2_specs": {
+      "verifiedFiles": 57,
+      "adaptiveFgMaxRadiusPx": 112.9
+    },
+    "gate3_videoMotion": {
+      "videos/apple-app-preview-iphone-69.mp4": {
+        "resolution": "1920x886",
+        "fps": 60.0,
+        "durationSec": 24.0,
+        "pixFmt": "yuv420p",
+        "blackSegments": 0,
+        "freezeSegmentsGt020s": 0,
+        "min1sOpticalMad": 1.647,
+        "detectedSceneCuts": 38
+      },
+      "videos/apple-app-preview-ipad-13.mp4": {
+        "resolution": "1600x1200",
+        "fps": 60.0,
+        "durationSec": 24.0,
+        "pixFmt": "yuv420p",
+        "blackSegments": 0,
+        "freezeSegmentsGt020s": 0,
+        "min1sOpticalMad": 2.112,
+        "detectedSceneCuts": 35
+      },
+      "videos/google-play-promo-1080p60.mp4": {
+        "resolution": "1920x1080",
+        "fps": 60.0,
+        "durationSec": 45.0,
+        "pixFmt": "yuv420p",
+        "blackSegments": 0,
+        "freezeSegmentsGt020s": 0,
+        "min1sOpticalMad": 0.981,
+        "detectedSceneCuts": 76
+      },
+      "videos/steam-gameplay-trailer-1080p60.mp4": {
+        "resolution": "1920x1080",
+        "fps": 60.0,
+        "durationSec": 48.0,
+        "pixFmt": "yuv420p",
+        "blackSegments": 0,
+        "freezeSegmentsGt020s": 0,
+        "min1sOpticalMad": 0.983,
+        "detectedSceneCuts": 57
+      }
+    },
+    "gate4_audioMaster": {
+      "videos/apple-app-preview-iphone-69.mp4": {
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "bitrateKbps": 325.8,
+        "integratedLufs": -13.9,
+        "truePeakDbtp": -3.0,
+        "silentGapsGt030s": 0,
+        "fourBandFullnessPct": 100.0,
+        "spectralEntropy": 0.764,
+        "stereoSideRms": 0.0377,
+        "eventsMatchedWithin2Frames": "33/33 (100.0%)"
+      },
+      "videos/apple-app-preview-ipad-13.mp4": {
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "bitrateKbps": 325.8,
+        "integratedLufs": -13.9,
+        "truePeakDbtp": -3.0,
+        "silentGapsGt030s": 0,
+        "fourBandFullnessPct": 100.0,
+        "spectralEntropy": 0.764,
+        "stereoSideRms": 0.0377,
+        "eventsMatchedWithin2Frames": "33/33 (100.0%)"
+      },
+      "videos/google-play-promo-1080p60.mp4": {
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "bitrateKbps": 327.0,
+        "integratedLufs": -13.9,
+        "truePeakDbtp": -1.4,
+        "silentGapsGt030s": 0,
+        "fourBandFullnessPct": 100.0,
+        "spectralEntropy": 0.767,
+        "stereoSideRms": 0.0453,
+        "eventsMatchedWithin2Frames": "54/54 (100.0%)"
+      },
+      "videos/steam-gameplay-trailer-1080p60.mp4": {
+        "sampleRateHz": 48000,
+        "channels": 2,
+        "bitrateKbps": 327.6,
+        "integratedLufs": -14.0,
+        "truePeakDbtp": -3.1,
+        "silentGapsGt030s": 0,
+        "fourBandFullnessPct": 100.0,
+        "spectralEntropy": 0.767,
+        "stereoSideRms": 0.044,
+        "eventsMatchedWithin2Frames": "57/57 (100.0%)"
+      }
+    },
+    "gate5_playable": {
+      "loadMs": 64,
+      "errors": [],
+      "uiAudit": {
+        "logoOk": true,
+        "pills": 0
+      },
+      "mid": {
+        "rafFrames": 333,
+        "shotsFired": 2,
+        "cratersCarved": 2,
+        "totalDamage": 378,
+        "timeLeft": 27.1613000000001,
+        "ended": false,
+        "endCardVisible": false,
+        "audioActive": true,
+        "audioContextState": "running",
+        "convolverActive": true,
+        "voiceLayersPerNote": 3,
+        "foleyLayersPerImpact": 4,
+        "bgmNotesPlayed": 20,
+        "sfxTriggered": 5
+      },
+      "end": {
+        "rafFrames": 365,
+        "shotsFired": 2,
+        "cratersCarved": 2,
+        "totalDamage": 378,
+        "timeLeft": 27.1445000000001,
+        "ended": true,
+        "endCardVisible": true,
+        "audioActive": true,
+        "audioContextState": "running",
+        "convolverActive": true,
+        "voiceLayersPerNote": 3,
+        "foleyLayersPerImpact": 4,
+        "bgmNotesPlayed": 22,
+        "sfxTriggered": 6
+      }
+    },
+    "gate6_manifest": {
+      "manifestBytes": 12331,
+      "verifiedLinks": 46
+    }
+  },
+  "passed": true,
+  "failureCount": 0,
+  "failures": []
+}
