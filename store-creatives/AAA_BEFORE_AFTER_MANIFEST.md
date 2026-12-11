@@ -46,8 +46,8 @@
 | **iPhone 6.9" PPO Variant B** | `screenshots/apple/iphone-69/01-variant-b.png` .. `screenshots/apple/iphone-69/03-variant-b.png` | `2868x1320` · `RGB` · `3869.6 KB` | `SHATTER ENEMY FORTS` · `CHAIN LIGHTNING AND FROST` · `BREACH BOSS ARMOR` |
 | **iPad 13" Slots 1–8** | `screenshots/apple/ipad-13/01.png` .. `screenshots/apple/ipad-13/08.png` | `2752x2064` · `RGB` · `5233.9 KB` | Native `2752x2064` 24-bit `RGB` |
 | **iPad 13" PPO Variant B** | `screenshots/apple/ipad-13/01-variant-b.png` .. `screenshots/apple/ipad-13/03-variant-b.png` | `2752x2064` · `RGB` · `5306.7 KB` | Native `2752x2064` 24-bit `RGB` |
-| **App Preview iPhone 6.9"** | `videos/apple-app-preview-iphone-69.mp4` | `1920x886` @ `60fps` · `24.0s` · `26.57 MB` | 100% live gameplay, `11` rhythmic cuts, `-13.9 LUFS` |
-| **App Preview iPad 13"** | `videos/apple-app-preview-ipad-13.mp4` | `1600x1200` @ `60fps` · `24.0s` · `28.22 MB` | 100% live gameplay, `11` rhythmic cuts, `-13.9 LUFS` |
+| **App Preview iPhone 6.9"** | `videos/apple-app-preview-iphone-69.mp4` | `1920x886` @ `60fps` · `25.0s` · `24.05 MB` | 100% live gameplay, `5` rhythmic cuts, `-14.1 LUFS` |
+| **App Preview iPad 13"** | `videos/apple-app-preview-ipad-13.mp4` | `1600x1200` @ `60fps` · `25.0s` · `25.64 MB` | 100% live gameplay, `5` rhythmic cuts, `-14.1 LUFS` |
 
 ### B. Google Play Console (`com.fortressbattle.app`)
 | Slot | Deliverable Path | Verified Spec | Editorial Copy / Notes |
@@ -60,7 +60,7 @@
 | **Promo Content (1:1)** | `events/google-play/promo-content-1080x1080.png` | `1080x1080` · `RGB` · `1176.4 KB` | `CLAIM SIEGE VICTORY` (24-bit `RGB`) |
 | **16:9 Screenshots 1–8** | `screenshots/google-play/01.png` .. `screenshots/google-play/08.png` | `2560x1440` · `RGB` · `3742.7 KB` | Strict 24-bit `RGB` opaque sRGB |
 | **Store Experiment Variant B** | `screenshots/google-play/01-variant-b.png` .. `screenshots/google-play/03-variant-b.png` | `2560x1440` · `RGB` · `3741.3 KB` | Strict 24-bit `RGB` opaque sRGB |
-| **Promo Video (1080p60)** | `videos/google-play-promo-1080p60.mp4` | `1920x1080` @ `60fps` · `45.0s` · `57.41 MB` | `18` downbeat cuts + 3.0s Vector SVG End-Card Slam |
+| **Promo Video (1080p60)** | `videos/google-play-promo-1080p60.mp4` | `1920x1080` @ `60fps` · `45.0s` · `54.24 MB` | `8` downbeat cuts + 3.0s Vector SVG End-Card Slam |
 | **Interactive Playable Slice** | `playable-preview/index.html` & `playable-preview/playable.js` | `< 450 KB` bundle · `< 100ms` local boot | 60fps 3D-strata destructible terrain + `ConvolverNode` hall audio |
 
 ### C. Valve Steamworks (Store & Library Assets)
@@ -72,7 +72,7 @@
 | **Small Capsule** | `banners/steam/small-capsule-462x174.png` | `462x174` · `RGB` · `101.7 KB` | Stacked SVG Wordmark = `41.1%` width (`35–45%` rule); crisp @ `231x87px` |
 | **Client & Community Icons** | `icons/steam/client-icon-256.png`, `icons/steam/community-icon-184.png`, `icons/steam/icon-64.png`, `icons/steam/icon-32.png` | `256` / `184` / `64` / `32` `RGB` | Micro-contrast sharpened at `<= 64px` |
 | **Raw Gameplay Screenshots** | `screenshots/steam/01.png` .. `screenshots/steam/06.png` | `1920x1080` · `RGB` · `2421.1 KB` | 100% pure uncropped live gameplay, zero marketing text |
-| **Gameplay Trailer (1080p60)** | `videos/steam-gameplay-trailer-1080p60.mp4` | `1920x1080` @ `60fps` · `48.0s` · `58.55 MB` | `19` pure PC gameplay cuts + 3.0s Vector SVG Title Slam |
+| **Gameplay Trailer (1080p60)** | `videos/steam-gameplay-trailer-1080p60.mp4` | `1920x1080` @ `60fps` · `48.0s` · `54.82 MB` | `9` pure PC gameplay cuts + 3.0s Vector SVG Title Slam |
 
 ---
 
@@ -80,7 +80,7 @@
 
 | Master File | Resolution / FPS / Codec | Duration | Audio Stream | Integrated Loudness | True Peak | Rhythmic Cuts / Synced Foley Events |
 |---|---|---|---|---|---|---|
-| `videos/apple-app-preview-iphone-69.mp4` | `1920x886` · `60/1` · H.264 `High` `yuv420p` | `24.0s` | `48000 Hz 2ch AAC 325 kbps` | **`-13.9 LUFS`** | **`-3.0 dBTP`** | `11` cuts · `33` frame-exact foley hits |
-| `videos/apple-app-preview-ipad-13.mp4` | `1600x1200` · `60/1` · H.264 `High` `yuv420p` | `24.0s` | `48000 Hz 2ch AAC 325 kbps` | **`-13.9 LUFS`** | **`-3.0 dBTP`** | `11` cuts · `33` frame-exact foley hits |
-| `videos/google-play-promo-1080p60.mp4` | `1920x1080` · `60/1` · H.264 `High` `yuv420p` | `45.0s` | `48000 Hz 2ch AAC 327 kbps` | **`-13.9 LUFS`** | **`-1.4 dBTP`** | `18` cuts · `54` frame-exact foley hits |
-| `videos/steam-gameplay-trailer-1080p60.mp4` | `1920x1080` · `60/1` · H.264 `High` `yuv420p` | `48.0s` | `48000 Hz 2ch AAC 327 kbps` | **`-14.0 LUFS`** | **`-3.1 dBTP`** | `19` cuts · `57` frame-exact foley hits |
+| `videos/apple-app-preview-iphone-69.mp4` | `1920x886` · `60/1` · H.264 `High` `yuv420p` | `25.0s` | `48000 Hz 2ch AAC 326 kbps` | **`-14.1 LUFS`** | **`-2.5 dBTP`** | `5` cuts · `13` frame-exact foley hits |
+| `videos/apple-app-preview-ipad-13.mp4` | `1600x1200` · `60/1` · H.264 `High` `yuv420p` | `25.0s` | `48000 Hz 2ch AAC 325 kbps` | **`-14.1 LUFS`** | **`-2.1 dBTP`** | `5` cuts · `13` frame-exact foley hits |
+| `videos/google-play-promo-1080p60.mp4` | `1920x1080` · `60/1` · H.264 `High` `yuv420p` | `45.0s` | `48000 Hz 2ch AAC 326 kbps` | **`-14.1 LUFS`** | **`-2.2 dBTP`** | `8` cuts · `24` frame-exact foley hits |
+| `videos/steam-gameplay-trailer-1080p60.mp4` | `1920x1080` · `60/1` · H.264 `High` `yuv420p` | `48.0s` | `48000 Hz 2ch AAC 329 kbps` | **`-14.2 LUFS`** | **`-2.0 dBTP`** | `9` cuts · `26` frame-exact foley hits |

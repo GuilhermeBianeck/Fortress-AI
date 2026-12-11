@@ -16,22 +16,22 @@
       "videos/apple-app-preview-iphone-69.mp4": {
         "resolution": "1920x886",
         "fps": 60.0,
-        "durationSec": 24.0,
+        "durationSec": 25.0,
         "pixFmt": "yuv420p",
         "blackSegments": 0,
         "freezeSegmentsGt020s": 0,
-        "min1sOpticalMad": 1.647,
-        "detectedSceneCuts": 38
+        "min1sOpticalMad": 0.82,
+        "detectedSceneCuts": 9
       },
       "videos/apple-app-preview-ipad-13.mp4": {
         "resolution": "1600x1200",
         "fps": 60.0,
-        "durationSec": 24.0,
+        "durationSec": 25.0,
         "pixFmt": "yuv420p",
         "blackSegments": 0,
         "freezeSegmentsGt020s": 0,
-        "min1sOpticalMad": 2.112,
-        "detectedSceneCuts": 35
+        "min1sOpticalMad": 1.863,
+        "detectedSceneCuts": 5
       },
       "videos/google-play-promo-1080p60.mp4": {
         "resolution": "1920x1080",
@@ -40,8 +40,8 @@
         "pixFmt": "yuv420p",
         "blackSegments": 0,
         "freezeSegmentsGt020s": 0,
-        "min1sOpticalMad": 0.981,
-        "detectedSceneCuts": 76
+        "min1sOpticalMad": 0.651,
+        "detectedSceneCuts": 31
       },
       "videos/steam-gameplay-trailer-1080p60.mp4": {
         "resolution": "1920x1080",
@@ -50,62 +50,62 @@
         "pixFmt": "yuv420p",
         "blackSegments": 0,
         "freezeSegmentsGt020s": 0,
-        "min1sOpticalMad": 0.983,
-        "detectedSceneCuts": 57
+        "min1sOpticalMad": 0.653,
+        "detectedSceneCuts": 12
       }
     },
     "gate4_audioMaster": {
       "videos/apple-app-preview-iphone-69.mp4": {
         "sampleRateHz": 48000,
         "channels": 2,
-        "bitrateKbps": 325.8,
-        "integratedLufs": -13.9,
-        "truePeakDbtp": -3.0,
+        "bitrateKbps": 326.4,
+        "integratedLufs": -14.1,
+        "truePeakDbtp": -2.5,
         "silentGapsGt030s": 0,
         "fourBandFullnessPct": 100.0,
-        "spectralEntropy": 0.764,
-        "stereoSideRms": 0.0377,
-        "eventsMatchedWithin2Frames": "33/33 (100.0%)"
+        "spectralEntropy": 0.753,
+        "stereoSideRms": 0.0552,
+        "eventsMatchedWithin2Frames": "13/13 (100.0%)"
       },
       "videos/apple-app-preview-ipad-13.mp4": {
         "sampleRateHz": 48000,
         "channels": 2,
         "bitrateKbps": 325.8,
-        "integratedLufs": -13.9,
-        "truePeakDbtp": -3.0,
+        "integratedLufs": -14.1,
+        "truePeakDbtp": -2.1,
         "silentGapsGt030s": 0,
         "fourBandFullnessPct": 100.0,
-        "spectralEntropy": 0.764,
-        "stereoSideRms": 0.0377,
-        "eventsMatchedWithin2Frames": "33/33 (100.0%)"
+        "spectralEntropy": 0.752,
+        "stereoSideRms": 0.0553,
+        "eventsMatchedWithin2Frames": "13/13 (100.0%)"
       },
       "videos/google-play-promo-1080p60.mp4": {
         "sampleRateHz": 48000,
         "channels": 2,
-        "bitrateKbps": 327.0,
-        "integratedLufs": -13.9,
-        "truePeakDbtp": -1.4,
+        "bitrateKbps": 326.6,
+        "integratedLufs": -14.1,
+        "truePeakDbtp": -2.2,
         "silentGapsGt030s": 0,
         "fourBandFullnessPct": 100.0,
-        "spectralEntropy": 0.767,
-        "stereoSideRms": 0.0453,
-        "eventsMatchedWithin2Frames": "54/54 (100.0%)"
+        "spectralEntropy": 0.758,
+        "stereoSideRms": 0.0665,
+        "eventsMatchedWithin2Frames": "24/24 (100.0%)"
       },
       "videos/steam-gameplay-trailer-1080p60.mp4": {
         "sampleRateHz": 48000,
         "channels": 2,
-        "bitrateKbps": 327.6,
-        "integratedLufs": -14.0,
-        "truePeakDbtp": -3.1,
+        "bitrateKbps": 329.6,
+        "integratedLufs": -14.2,
+        "truePeakDbtp": -2.0,
         "silentGapsGt030s": 0,
         "fourBandFullnessPct": 100.0,
-        "spectralEntropy": 0.767,
-        "stereoSideRms": 0.044,
-        "eventsMatchedWithin2Frames": "57/57 (100.0%)"
+        "spectralEntropy": 0.764,
+        "stereoSideRms": 0.0657,
+        "eventsMatchedWithin2Frames": "26/26 (100.0%)"
       }
     },
     "gate5_playable": {
-      "loadMs": 64,
+      "loadMs": 62,
       "errors": [],
       "uiAudit": {
         "logoOk": true,
@@ -115,8 +115,8 @@
         "rafFrames": 333,
         "shotsFired": 2,
         "cratersCarved": 2,
-        "totalDamage": 378,
-        "timeLeft": 27.1613000000001,
+        "totalDamage": 428,
+        "timeLeft": 27.16380000000607,
         "ended": false,
         "endCardVisible": false,
         "audioActive": true,
@@ -128,11 +128,11 @@
         "sfxTriggered": 5
       },
       "end": {
-        "rafFrames": 365,
+        "rafFrames": 367,
         "shotsFired": 2,
         "cratersCarved": 2,
-        "totalDamage": 378,
-        "timeLeft": 27.1445000000001,
+        "totalDamage": 428,
+        "timeLeft": 27.13200000000607,
         "ended": true,
         "endCardVisible": true,
         "audioActive": true,
@@ -145,7 +145,7 @@
       }
     },
     "gate6_manifest": {
-      "manifestBytes": 12331,
+      "manifestBytes": 12323,
       "verifiedLinks": 46
     }
   },

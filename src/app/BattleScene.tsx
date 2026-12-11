@@ -15,7 +15,15 @@ import type {
   ItemId,
   TeamId,
 } from '@shared/types';
-import { GameEngine, getWeaponConfig, type MatchInitOptions } from '@core/index';
+import {
+  computeWorldAngleRad,
+  GameEngine,
+  getMuzzlePosition,
+  getPhysicsConfig,
+  getWeaponConfig,
+  simulateBallisticShot,
+  type MatchInitOptions,
+} from '@core/index';
 import {
   MatchPerformanceTracker,
   saveLocalBattleRecap,
@@ -79,6 +87,27 @@ declare global {
       stepFrame: (dtSec?: number) => { frameIndex: number; phase: string; projectiles: number };
       setCamera: (x: number, y: number, zoom?: number, freePan?: boolean) => void;
       setCinematicCamera: (x: number, y: number, fovZoom?: number, trauma?: number) => void;
+      setSmoothCinematicTarget: (
+        x: number,
+        y: number,
+        fovZoom?: number,
+        omega?: number,
+        snap?: boolean,
+      ) => void;
+      solveTrailerShot: (
+        shooterId: string,
+        targetId: string,
+        preferHighAngle?: boolean,
+      ) => {
+        facing: 1 | -1;
+        angleDeg: number;
+        power: number;
+        flightTicks: number;
+        impactX: number;
+        impactY: number;
+        apexY: number;
+        missDistance: number;
+      } | null;
       clearCinematicCamera: () => void;
       releaseCamera: () => void;
       setAimPreview: (preview: AimDragPreview | null) => void;
@@ -602,15 +631,18 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       setHudState(structuredClone(engine.state));
 
       // Let the Two-Act Final Execution Kill-Cam Cinematic play out before presenting PostMatchModal!
+      // (Suppressed during deterministic manual-step trailer capture so wall-clock timers never pop UI over victory!)
       clearFinisherTimers();
-      finisherTimersRef.current.push(
-        window.setTimeout(() => {
-          setFinisherSkipVisible(true);
-        }, 950),
-        window.setTimeout(() => {
-          setPostMatchOpen(true);
-        }, Math.round(FINISHER_CINEMATIC_SEC * 1000)),
-      );
+      if (!manualStepRef.current) {
+        finisherTimersRef.current.push(
+          window.setTimeout(() => {
+            if (!manualStepRef.current) setFinisherSkipVisible(true);
+          }, 950),
+          window.setTimeout(() => {
+            if (!manualStepRef.current) setPostMatchOpen(true);
+          }, Math.round(FINISHER_CINEMATIC_SEC * 1000)),
+        );
+      }
     });
 
     if (isMultiplayer && multiplayerClient) {
@@ -744,6 +776,94 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
         setCinematicCamera: (x, y, fovZoom = 1.75, trauma) => {
           renderer.camera.setCinematicCamera(x, y, fovZoom, trauma);
+        },
+        setSmoothCinematicTarget: (x, y, fovZoom = 1.45, omega = 6.2, snap = false) => {
+          renderer.camera.setSmoothCinematicTarget(x, y, fovZoom, omega, snap);
+        },
+        solveTrailerShot: (shooterId, targetId, preferHighAngle = false) => {
+          const shooter = engine.getUnit(shooterId);
+          const target = engine.getUnit(targetId);
+          if (!shooter || !target) return null;
+          const weapon = getWeaponConfig(shooter.weaponId);
+          const physics = getPhysicsConfig();
+          const facing: 1 | -1 = target.x >= shooter.x ? 1 : -1;
+          const aimX = target.x;
+          const aimY = target.y - (target.isBoss ? 52 : 22);
+          const minA = Math.max(weapon.minAngleDeg, preferHighAngle ? 46 : Math.max(22, weapon.minAngleDeg));
+          const maxA = Math.min(weapon.maxAngleDeg, preferHighAngle ? Math.min(76, weapon.maxAngleDeg) : Math.min(66, weapon.maxAngleDeg));
+
+          let best: {
+            facing: 1 | -1;
+            angleDeg: number;
+            power: number;
+            flightTicks: number;
+            impactX: number;
+            impactY: number;
+            apexY: number;
+            missDistance: number;
+            score: number;
+          } | null = null;
+
+          for (let a = minA; a <= maxA; a += 1.5) {
+            const worldRad = computeWorldAngleRad(facing, shooter.slopeAngleRad, a);
+            const muzzle = getMuzzlePosition({ x: shooter.x, y: shooter.y }, worldRad);
+            for (let pi = 0; pi <= 56; pi++) {
+              const p = MIN_POWER + (pi / 56) * (MAX_POWER - MIN_POWER);
+              const sim = simulateBallisticShot(
+                muzzle.x,
+                muzzle.y,
+                worldRad,
+                p,
+                weapon,
+                engine.state.wind,
+                physics,
+                engine.terrain,
+                engine.state.units,
+                shooter.id,
+                engine.state.suddenDeathWaterY,
+                true,
+              );
+              const selfDist = Math.hypot(sim.impactX - shooter.x, sim.impactY - (shooter.y - 22));
+              if (selfDist < 95) continue;
+              let apexY = muzzle.y;
+              for (const pt of sim.points) {
+                if (pt.y < apexY) apexY = pt.y;
+              }
+              // Keep the entire parabolic arc inside the visible sky frame (never fly off top of screen!)
+              if (apexY < 80) continue;
+              const miss = Math.hypot(sim.impactX - aimX, sim.impactY - aimY);
+              const ticks = sim.points.length;
+              // Favor accurate hits with scenic 48..105-tick parabolic arcs
+              const arcPenalty =
+                ticks < 38 ? (38 - ticks) * 2.5 : ticks > 115 ? (ticks - 115) * 0.6 : 0;
+              const anglePref = preferHighAngle ? Math.abs(a - 54) * 0.25 : Math.abs(a - 42) * 0.2;
+              const score = miss + arcPenalty + anglePref;
+              if (!best || score < best.score) {
+                best = {
+                  facing,
+                  angleDeg: Math.round(a * 10) / 10,
+                  power: Math.round(p * 10) / 10,
+                  flightTicks: ticks,
+                  impactX: sim.impactX,
+                  impactY: sim.impactY,
+                  apexY,
+                  missDistance: Math.round(miss * 10) / 10,
+                  score,
+                };
+              }
+            }
+          }
+          if (!best) return null;
+          return {
+            facing: best.facing,
+            angleDeg: best.angleDeg,
+            power: best.power,
+            flightTicks: best.flightTicks,
+            impactX: best.impactX,
+            impactY: best.impactY,
+            apexY: best.apexY,
+            missDistance: best.missDistance,
+          };
         },
         clearCinematicCamera: () => {
           renderer.camera.clearCinematicCamera();
@@ -1006,19 +1126,28 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             ? scrubPowerRef.current / MAX_POWER
             : 0;
 
+        // In deterministic manual-step video capture mode, advance EXACTLY 1 physics tick BEFORE drawing canvas
+        // so 1 video frame === 1 exact 60Hz physics step (zero float-accumulator 0-tick/2-tick projectile stutter!)
+        let physicsMs = 0;
+        if (manualStepRef.current) {
+          const physStart = performance.now();
+          engine.stepTick();
+          accumulator = 0;
+          physicsMs = performance.now() - physStart;
+        }
+
         const ctx = canvas.getContext('2d');
         let hitStopped = false;
         if (ctx) {
           ctx.save();
           ctx.scale(dpr, dpr);
-          const r = renderer.renderFrame(ctx, cssW, cssH, dt, activePowerRatio);
+          const r = renderer.renderFrame(ctx, cssW, cssH, manualStepRef.current ? FIXED_DT : dt, activePowerRatio);
           hitStopped = r.hitStopped;
           ctx.restore();
         }
 
-        // Advance deterministic 60 Hz physics (paused cleanly during 40-80ms hit-stop!)
-        let physicsMs = 0;
-        if (!hitStopped) {
+        // Advance deterministic 60 Hz physics in live wall-clock gameplay (paused cleanly during 40-80ms hit-stop!)
+        if (!manualStepRef.current && !hitStopped) {
           const physStart = performance.now();
           accumulator += dt;
           let steps = 0;

@@ -22,6 +22,10 @@ export class CameraController {
   private freePanActive = false;
   private cinematicLock = false;
   private cinematicFovZoom = 1.0;
+  private cinematicSmoothOmega = 0;
+  private velX = 0;
+  private velY = 0;
+  private velZoom = 0;
 
   shakeOffsetX = 0;
   shakeOffsetY = 0;
@@ -41,6 +45,10 @@ export class CameraController {
     this.finisherHoldSec = 0;
     this.freePanActive = false;
     this.cinematicLock = false;
+    this.cinematicSmoothOmega = 0;
+    this.velX = 0;
+    this.velY = 0;
+    this.velZoom = 0;
   }
 
   /**
@@ -49,6 +57,7 @@ export class CameraController {
    */
   setCinematicCamera(wx: number, wy: number, worldFovZoom = 1.65, trauma?: number): void {
     this.cinematicLock = true;
+    this.cinematicSmoothOmega = 0;
     this.freePanActive = true;
     this.hitStopSec = 0;
     this.impactHoldSec = 0;
@@ -63,9 +72,43 @@ export class CameraController {
     }
   }
 
+  /**
+   * Smooth C2-continuous critically-damped Steadicam target for 60fps video capture:
+   * glides effortlessly along live projectile trajectories without 1-frame snaps, hit-stop freezes, or 19 Hz shake flicker.
+   */
+  setSmoothCinematicTarget(
+    wx: number,
+    wy: number,
+    worldFovZoom = 1.45,
+    omega = 6.2,
+    snap = false,
+  ): void {
+    this.cinematicLock = true;
+    this.cinematicSmoothOmega = Math.max(1.5, omega);
+    this.freePanActive = true;
+    this.hitStopSec = 0;
+    this.impactHoldSec = 0;
+    this.cinematicFovZoom = Math.max(0.75, Math.min(2.6, worldFovZoom));
+    this.targetX = wx;
+    this.targetY = wy;
+    this.targetZoom = this.cinematicFovZoom;
+    if (snap) {
+      this.x = wx;
+      this.y = wy;
+      this.velX = 0;
+      this.velY = 0;
+      this.velZoom = 0;
+      this.trauma = 0;
+    }
+  }
+
   clearCinematicCamera(): void {
     this.cinematicLock = false;
+    this.cinematicSmoothOmega = 0;
     this.freePanActive = false;
+    this.velX = 0;
+    this.velY = 0;
+    this.velZoom = 0;
   }
 
   setTarget(x: number, y: number, zoom?: number): void {
@@ -80,6 +123,11 @@ export class CameraController {
 
   focusImpact(x: number, y: number, blastRadius: number, isUltimate: boolean): void {
     if (this.finisherHoldSec > 0) return;
+    if (this.cinematicLock && this.cinematicSmoothOmega > 0) {
+      // Gentle low-frequency lens thud only (zero hit-stop freeze, zero zoom override!)
+      this.trauma = Math.min(0.28, this.trauma + (isUltimate ? 0.22 : 0.15));
+      return;
+    }
     this.freePanActive = false;
     this.targetX = x;
     this.targetY = y;
@@ -134,10 +182,15 @@ export class CameraController {
   }
 
   addTrauma(amount: number): void {
+    if (this.cinematicLock && this.cinematicSmoothOmega > 0) {
+      this.trauma = Math.min(0.28, this.trauma + Math.max(0, amount * 0.35));
+      return;
+    }
     this.trauma = Math.min(1, this.trauma + Math.max(0, amount));
   }
 
   triggerHitStop(ms: number): void {
+    if (this.cinematicLock && this.cinematicSmoothOmega > 0) return;
     const sec = Math.max(0.04, Math.min(0.08, ms / 1000));
     this.hitStopSec = Math.max(this.hitStopSec, sec);
   }
@@ -167,6 +220,7 @@ export class CameraController {
   }
 
   releaseFreePan(): void {
+    if (this.cinematicLock) return;
     this.freePanActive = false;
     if (this.finisherHoldSec <= 0) {
       this.targetZoom = 1.0;
@@ -196,19 +250,21 @@ export class CameraController {
   }
 
   update(dt: number, viewportWidth: number, viewportHeight: number): { frozen: boolean } {
-    // Advance trauma shake even during hit-stop for visceral crunch!
-    this.shakeSeed += dt * 52;
+    const isSmoothSteadicam = this.cinematicLock && this.cinematicSmoothOmega > 0;
+    // Advance trauma shake (gentle low-frequency 4.5px max recoil in Steadicam mode to eliminate 19 Hz flicker!)
+    this.shakeSeed += dt * (isSmoothSteadicam ? 15 : 52);
     if (this.trauma > 0) {
-      const shake = this.trauma * this.trauma * this.maxShakePx;
+      const maxPx = isSmoothSteadicam ? 5.0 : this.maxShakePx;
+      const shake = this.trauma * this.trauma * maxPx;
       this.shakeOffsetX = Math.sin(this.shakeSeed * 1.7) * shake;
       this.shakeOffsetY = Math.cos(this.shakeSeed * 2.3) * shake * 0.85;
-      this.trauma = Math.max(0, this.trauma - dt * 1.9);
+      this.trauma = Math.max(0, this.trauma - dt * (isSmoothSteadicam ? 2.4 : 1.9));
     } else {
       this.shakeOffsetX = 0;
       this.shakeOffsetY = 0;
     }
 
-    if (this.hitStopSec > 0) {
+    if (!isSmoothSteadicam && this.hitStopSec > 0) {
       this.hitStopSec = Math.max(0, this.hitStopSec - dt);
       return { frozen: true };
     }
@@ -223,7 +279,41 @@ export class CameraController {
     // Compute minimum zoom so viewport fits comfortably inside 1600x900 world
     const coverZoom = Math.max(viewportWidth / WORLD_WIDTH, viewportHeight / WORLD_HEIGHT);
     if (this.cinematicLock) {
-      this.zoom = Math.max(coverZoom * 0.85, this.cinematicFovZoom * coverZoom);
+      const desiredZ = Math.max(coverZoom * 0.85, this.cinematicFovZoom * coverZoom);
+      if (this.cinematicSmoothOmega > 0) {
+        const w = this.cinematicSmoothOmega;
+        if (this.velZoom === 0 && Math.abs(this.zoom - 1.0) < 0.001 && Math.abs(desiredZ - this.zoom) > 0.25) {
+          this.zoom = desiredZ;
+        } else {
+          const az = w * w * (desiredZ - this.zoom) - 2 * w * this.velZoom;
+          this.velZoom += az * dt;
+          this.zoom = Math.max(coverZoom * 0.85, this.zoom + this.velZoom * dt);
+        }
+        const halfW = viewportWidth / (2 * this.zoom);
+        const halfH = viewportHeight / (2 * this.zoom);
+        const cX =
+          halfW >= WORLD_WIDTH * 0.5
+            ? WORLD_WIDTH * 0.5
+            : Math.max(halfW, Math.min(WORLD_WIDTH - halfW, this.targetX));
+        const cY =
+          halfH >= WORLD_HEIGHT * 0.5
+            ? WORLD_HEIGHT * 0.5
+            : Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, this.targetY));
+        const ax = w * w * (cX - this.x) - 2 * w * this.velX;
+        const ay = w * w * (cY - this.y) - 2 * w * this.velY;
+        this.velX += ax * dt;
+        this.velY += ay * dt;
+        this.x =
+          halfW >= WORLD_WIDTH * 0.5
+            ? WORLD_WIDTH * 0.5
+            : Math.max(halfW, Math.min(WORLD_WIDTH - halfW, this.x + this.velX * dt));
+        this.y =
+          halfH >= WORLD_HEIGHT * 0.5
+            ? WORLD_HEIGHT * 0.5
+            : Math.max(halfH, Math.min(WORLD_HEIGHT - halfH, this.y + this.velY * dt));
+        return { frozen: false };
+      }
+      this.zoom = desiredZ;
       const halfW = viewportWidth / (2 * this.zoom);
       const halfH = viewportHeight / (2 * this.zoom);
       const cX =

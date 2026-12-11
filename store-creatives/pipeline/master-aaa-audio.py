@@ -588,32 +588,57 @@ def master_and_mux(video_only_mp4: str, events_json: str, out_mp4: str, style: s
         raw_wav = os.path.join(tmp, "raw_mix.wav")
         master_wav = os.path.join(tmp, "master_14lufs.wav")
 
-        # Ceiling 0.72 (-2.85 dBFS) + 4x oversampled True-Peak limiter -> post-AAC true peak guaranteed <= -1.8 dBTP at -14.0 LUFS!
-        ceiling = 0.72
-        cur = mix.copy()
-        for _ in range(7):
-            shaped = ceiling * np.tanh(cur / ceiling)
-            write_wav_stereo(raw_wav, shaped)
-            cur_i, _ = measure_lufs_tp(raw_wav)
-            gain_db = -14.05 - cur_i
-            if abs(gain_db) < 0.08:
+        # 4x-oversampled zero-phase true-peak soft-clipper in NumPy so AAC MDCT never overshoots -1.5 dBTP at -14.1 LUFS!
+        def limit_true_peak_4x(sig: np.ndarray, tp_ceil: float) -> np.ndarray:
+            out_ch = []
+            n = sig.shape[0]
+            spec_bins = n // 2 + 1
+            # Gentle HF roll-off above 15.5 kHz in zero-phase domain before true-peak clip
+            freqs = np.fft.rfftfreq(n, d=1.0 / SR)
+            hf_mask = np.clip(1.0 - np.maximum(0.0, freqs - 15500.0) / 4500.0, 0.15, 1.0)
+            for ch in range(sig.shape[1]):
+                sp = np.fft.rfft(sig[:, ch]) * hf_mask
+                up_n = n * 4
+                up_sp = np.zeros(up_n // 2 + 1, dtype=np.complex128)
+                up_sp[:spec_bins] = sp * 4.0
+                up_wav = np.fft.irfft(up_sp, n=up_n)
+                up_lim = tp_ceil * np.tanh(up_wav / tp_ceil)
+                lim_sp = np.fft.rfft(up_lim)[:spec_bins] / 4.0
+                out_ch.append(np.fft.irfft(lim_sp, n=n))
+            return np.clip(np.column_stack(out_ch), -tp_ceil, tp_ceil)
+
+        ceiling = 0.58
+        target_lufs = -14.15
+        for _ in range(4):
+            cur = mix.copy()
+            for _ in range(6):
+                shaped = limit_true_peak_4x(cur, ceiling)
+                write_wav_stereo(raw_wav, shaped)
+                cur_i, _ = measure_lufs_tp(raw_wav)
+                gain_db = target_lufs - cur_i
+                if abs(gain_db) < 0.08:
+                    break
+                cur = cur * (10.0 ** (gain_db / 20.0))
+
+            cur = limit_true_peak_4x(cur, ceiling)
+            write_wav_stereo(master_wav, cur)
+
+            subprocess.run([
+                "ffmpeg", "-y",
+                "-i", video_only_mp4,
+                "-i", master_wav,
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy",
+                "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
+                "-shortest", "-movflags", "+faststart",
+                out_mp4,
+            ], check=True, capture_output=True)
+
+            chk_lufs, chk_tp = measure_lufs_tp(out_mp4)
+            if chk_tp <= -1.3 and -14.9 <= chk_lufs <= -13.1:
                 break
-            cur = cur * (10.0 ** (gain_db / 20.0))
-
-        cur = np.clip(ceiling * np.tanh(cur / ceiling), -ceiling, ceiling)
-        write_wav_stereo(master_wav, cur)
-
-        subprocess.run([
-            "ffmpeg", "-y",
-            "-i", video_only_mp4,
-            "-i", master_wav,
-            "-map", "0:v:0", "-map", "1:a:0",
-            "-c:v", "copy",
-            "-af", "lowpass=f=15500,aresample=192000,alimiter=limit=0.74:level=disabled:attack=0.5:release=30,aresample=48000",
-            "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
-            "-shortest", "-movflags", "+faststart",
-            out_mp4,
-        ], check=True, capture_output=True)
+            ceiling *= 0.85
+            target_lufs = max(-14.55, target_lufs - 0.12)
 
     lufs, tp = measure_lufs_tp(out_mp4)
     stats = {
