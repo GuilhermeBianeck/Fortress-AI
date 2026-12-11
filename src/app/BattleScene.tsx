@@ -24,6 +24,7 @@ import type { BattleReviewDetail } from '@shared/platformTypes';
 import { buildAIWorldSnapshot, decideAITurnCommands } from '@ai/index';
 import {
   BattleRenderer,
+  FINISHER_CINEMATIC_SEC,
   type AimDragPreview,
   type LoadedAssets,
   type RendererMetrics,
@@ -114,11 +115,16 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [postMatchRewards, setPostMatchRewards] = useState<MatchRewardBreakdown | null>(null);
   const [storyResult, setStoryResult] = useState<StoryCompletionSummary | null>(null);
   const [battleReview, setBattleReview] = useState<BattleReviewDetail | null>(null);
+  const [scoutingTargetName, setScoutingTargetName] = useState<string | null>(null);
+  const [postMatchOpen, setPostMatchOpen] = useState(false);
+  const [finisherSkipVisible, setFinisherSkipVisible] = useState(false);
   const [coachExpanded, setCoachExpanded] = useState(false);
   const [storyUsedItemCount, setStoryUsedItemCount] = useState(0);
   const [storyUsedModCount, setStoryUsedModCount] = useState(0);
   const storyUsedItemCountRef = useRef(0);
   const storyUsedModCountRef = useRef(0);
+  const scoutIndexRef = useRef(0);
+  const finisherTimersRef = useRef<number[]>([]);
 
   // Power charging & power-bar scrubbing refs (60 FPS smooth)
   const perfTrackerRef = useRef<MatchPerformanceTracker | null>(null);
@@ -242,6 +248,13 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     setChargingPower(0);
   }, []);
 
+  const clearFinisherTimers = useCallback(() => {
+    for (const id of finisherTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    finisherTimersRef.current = [];
+  }, []);
+
   const assetsRef = useRef<LoadedAssets | null>(assets);
   assetsRef.current = assets;
 
@@ -256,20 +269,31 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     firstShotTrackedRef.current = false;
     storyUsedItemCountRef.current = 0;
     storyUsedModCountRef.current = 0;
+    scoutIndexRef.current = 0;
+    clearFinisherTimers();
     setStoryUsedItemCount(0);
     setStoryUsedModCount(0);
     setPostMatchRewards(null);
     setStoryResult(null);
     setBattleReview(null);
+    setScoutingTargetName(null);
+    setPostMatchOpen(false);
+    setFinisherSkipVisible(false);
     cancelAllActiveInputs();
 
     const perfTracker = new MatchPerformanceTracker();
     const detachPerfTracker = perfTracker.attachEngine(engine);
     perfTrackerRef.current = perfTracker;
 
+    const playerTeam: TeamId =
+      (isMultiplayer && localPlayerId
+        ? engine.getUnit(localPlayerId)?.team
+        : 'alpha') ?? 'alpha';
+
     const renderer = new BattleRenderer();
     if (assetsRef.current) renderer.setAssets(assetsRef.current);
     renderer.setExtendedAimSight(Boolean(extendedAimSight));
+    renderer.setPlayerTeam(playerTeam);
     renderer.attachEngine(engine);
     rendererRef.current = renderer;
 
@@ -278,10 +302,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     // Real mastered orchestral music runs via themeMusic in App.tsx; keep dynamic wind ambience live!
     audio.bgm.setWindAmbience(Math.abs(engine.state.wind));
 
-    const playerTeam: TeamId =
-      (isMultiplayer && localPlayerId
-        ? engine.getUnit(localPlayerId)?.team
-        : 'alpha') ?? 'alpha';
+    const offTurnStarted = engine.events.on('TURN_STARTED', () => {
+      scoutIndexRef.current = 0;
+      setScoutingTargetName(null);
+    });
+    const offProjFired = engine.events.on('PROJECTILE_FIRED', () => {
+      scoutIndexRef.current = 0;
+      setScoutingTargetName(null);
+    });
 
     const detachQuests = profileStore.quests.attachEventBus(
       engine.events,
@@ -291,6 +319,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
     const offMatchEnded = engine.events.on('MATCH_ENDED', (ev) => {
       cancelAllActiveInputs();
+      setScoutingTargetName(null);
       if (settledRef.current) return;
       settledRef.current = true;
       const myIds = getPlayerUnitIds(engine);
@@ -456,6 +485,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         setStoryResult(summary);
       }
       setHudState(structuredClone(engine.state));
+
+      // Let the Two-Act Final Execution Kill-Cam Cinematic play out before presenting PostMatchModal!
+      clearFinisherTimers();
+      finisherTimersRef.current.push(
+        window.setTimeout(() => {
+          setFinisherSkipVisible(true);
+        }, 950),
+        window.setTimeout(() => {
+          setPostMatchOpen(true);
+        }, Math.round(FINISHER_CINEMATIC_SEC * 1000)),
+      );
     });
 
     if (isMultiplayer && multiplayerClient) {
@@ -569,7 +609,10 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     }
 
     return () => {
+      clearFinisherTimers();
       delete window.__FORTRESS_DEBUG__;
+      offTurnStarted();
+      offProjFired();
       offMatchEnded();
       detachPerfTracker();
       perfTrackerRef.current = null;
@@ -593,6 +636,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     getPlayerUnitIds,
     dispatchCommand,
     cancelAllActiveInputs,
+    clearFinisherTimers,
   ]);
 
   // Keep renderer updated if assets arrive slightly after mount
@@ -794,11 +838,42 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       (!isMultiplayer || activeUnit.id === localPlayerId),
   );
 
+  const handleCenterCamera = useCallback(() => {
+    rendererRef.current?.camera.releaseFreePan();
+    scoutIndexRef.current = 0;
+    setScoutingTargetName(null);
+  }, []);
+
+  const handleScoutEnemy = useCallback(() => {
+    const engine = engineRef.current;
+    const renderer = rendererRef.current;
+    if (!engine || !renderer || engine.getPhase() === 'match_over') return;
+
+    const myTeam: TeamId =
+      (isMultiplayer && localPlayerId
+        ? engine.getUnit(localPlayerId)?.team
+        : 'alpha') ?? 'alpha';
+    const enemies = engine.state.units.filter((u) => u.alive && u.team !== myTeam);
+    if (enemies.length === 0) return;
+
+    // Cycle through each living enemy, then smoothly return to your own King!
+    if (scoutingTargetName !== null && scoutIndexRef.current >= enemies.length) {
+      handleCenterCamera();
+      return;
+    }
+
+    const idx = scoutIndexRef.current % enemies.length;
+    const target = enemies[idx]!;
+    scoutIndexRef.current = idx + 1;
+    renderer.camera.focusScoutTarget(target.x, target.y - (target.isBoss ? 48 : 30), 1.06);
+    setScoutingTargetName(target.name);
+  }, [isMultiplayer, localPlayerId, scoutingTargetName, handleCenterCamera]);
+
   const startCharge = useCallback(() => {
     const engine = engineRef.current;
     if (!isLocalPlayersTurn(engine) || chargingRef.current) return;
     getAudioEngine().unlock();
-    rendererRef.current?.camera.releaseFreePan();
+    handleCenterCamera();
     scrubPowerRef.current = null;
     chargingRef.current = true;
     crossedMemoryRef.current = false;
@@ -806,7 +881,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     chargePowerRef.current = MIN_POWER;
     setIsCharging(true);
     setChargingPower(MIN_POWER);
-  }, [isLocalPlayersTurn]);
+  }, [isLocalPlayersTurn, handleCenterCamera]);
 
   const releaseCharge = useCallback(() => {
     if (!chargingRef.current) return;
@@ -839,13 +914,13 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       }
       if (!isLocalPlayersTurn(engineRef.current)) return;
       getAudioEngine().unlock();
-      rendererRef.current?.camera.releaseFreePan();
+      handleCenterCamera();
       const clamped = Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(power * 10) / 10));
       scrubPowerRef.current = clamped;
       setIsCharging(true);
       setChargingPower(clamped);
     },
-    [isLocalPlayersTurn],
+    [isLocalPlayersTurn, handleCenterCamera],
   );
 
   const handlePowerScrubRelease = useCallback(
@@ -874,12 +949,12 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       const active = engine?.getActiveUnit();
       if (!engine || !active || !isLocalPlayersTurn(engine)) return;
       getAudioEngine().unlock();
-      rendererRef.current?.camera.releaseFreePan();
+      handleCenterCamera();
       hudMoveDirRef.current = dir;
       moveAccumSecRef.current = 0;
       dispatchCommand({ type: 'MOVE', unitId: active.id, direction: dir, steps: 1 });
     },
-    [isLocalPlayersTurn, dispatchCommand],
+    [isLocalPlayersTurn, dispatchCommand, handleCenterCamera],
   );
 
   const stopHudMove = useCallback(() => {
@@ -994,20 +1069,33 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     [isLocalPlayersTurn, dispatchCommand],
   );
 
-  // Keyboard controls: smooth hold A/D move, W/S angle, Space hold-to-charge & release-to-fire
+  // Keyboard controls: Tab/E scout enemy, C center camera, A/D move, W/S angle, Space hold-to-charge & release-to-fire
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const engine = engineRef.current;
-      const active = engine?.getActiveUnit();
-      if (!engine || !active || !isLocalPlayersTurn(engine)) return;
+      if (!engine || engine.getPhase() === 'match_over') return;
+
+      if (e.code === 'Tab' || e.code === 'KeyE') {
+        e.preventDefault();
+        if (!e.repeat) handleScoutEnemy();
+        return;
+      }
+      if (e.code === 'KeyC') {
+        e.preventDefault();
+        if (!e.repeat) handleCenterCamera();
+        return;
+      }
+
+      const active = engine.getActiveUnit();
+      if (!active || !isLocalPlayersTurn(engine)) return;
 
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault();
         if (!e.repeat) {
           kbMoveDirRef.current = -1;
           moveAccumSecRef.current = 0;
-          rendererRef.current?.camera.releaseFreePan();
+          handleCenterCamera();
           dispatchCommand({ type: 'MOVE', unitId: active.id, direction: -1, steps: 1 });
         }
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
@@ -1015,7 +1103,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         if (!e.repeat) {
           kbMoveDirRef.current = 1;
           moveAccumSecRef.current = 0;
-          rendererRef.current?.camera.releaseFreePan();
+          handleCenterCamera();
           dispatchCommand({ type: 'MOVE', unitId: active.id, direction: 1, steps: 1 });
         }
       } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
@@ -1062,7 +1150,14 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [isLocalPlayersTurn, dispatchCommand, startCharge, releaseCharge]);
+  }, [
+    isLocalPlayersTurn,
+    dispatchCommand,
+    startCharge,
+    releaseCharge,
+    handleScoutEnemy,
+    handleCenterCamera,
+  ]);
 
   const controlledUnit =
     isMultiplayer && localPlayerId
@@ -1108,6 +1203,20 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
 
+          // Tap/Click directly on an Off-Screen Enemy Edge Indicator to glide smoothly to that enemy!
+          const edgeEnemy = renderer.hitTestOffscreenEnemy(sx, sy);
+          if (edgeEnemy) {
+            renderer.camera.focusScoutTarget(
+              edgeEnemy.x,
+              edgeEnemy.y - (edgeEnemy.isBoss ? 48 : 30),
+              1.06,
+            );
+            setScoutingTargetName(edgeEnemy.name);
+            dragModeRef.current = 'none';
+            dragPointerIdRef.current = null;
+            return;
+          }
+
           const active = engine.getActiveUnit();
           if (isLocalPlayersTurn(engine) && active && active.alive) {
             const rig = renderer.rigs.get(active.id);
@@ -1116,6 +1225,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             const unitScreen = renderer.camera.worldToScreen(ux, uy - 24, rect.width, rect.height);
             const screenDist = Math.hypot(sx - unitScreen.x, sy - unitScreen.y);
             if (screenDist <= AIM_GRAB_SCREEN_RADIUS) {
+              handleCenterCamera();
               dragModeRef.current = 'aim';
               dragPointerIdRef.current = e.pointerId;
               aimStartScreenRef.current = { x: e.clientX, y: e.clientY };
@@ -1196,7 +1306,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           }
         }}
         onDoubleClick={() => {
-          rendererRef.current?.camera.releaseFreePan();
+          handleCenterCamera();
         }}
         onWheel={(e) => {
           const cam = rendererRef.current?.camera;
@@ -1206,7 +1316,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         }}
       />
 
-      {hudState && (
+      {hudState && hudState.phase !== 'match_over' && (
         <BattleHUD
           state={hudState}
           controlledUnit={controlledUnit}
@@ -1258,11 +1368,12 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
             }
           }}
           onMiniMapJump={(wx, wy) => {
+            setScoutingTargetName('Mapa');
             rendererRef.current?.camera.jumpToWorldPoint(wx, wy);
           }}
-          onCenterCamera={() => {
-            rendererRef.current?.camera.releaseFreePan();
-          }}
+          onCenterCamera={handleCenterCamera}
+          onScoutEnemy={handleScoutEnemy}
+          scoutingTargetName={scoutingTargetName}
           onOpenAudio={onOpenAudio}
           onExitMenu={() => {
             if (!settledRef.current && engineRef.current) {
@@ -1375,7 +1486,22 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         );
       })()}
 
-      {hudState?.phase === 'match_over' && hudState.winnerTeam && (
+      {/* Subtle skip control during the dramatic Final Execution Kill-Cam */}
+      {hudState?.phase === 'match_over' && !postMatchOpen && finisherSkipVisible && (
+        <button
+          type="button"
+          data-testid="finisher-skip-btn"
+          onClick={() => {
+            clearFinisherTimers();
+            setPostMatchOpen(true);
+          }}
+          className="fixed bottom-12 right-4 z-40 rounded-full border-2 border-[#f5cb69] bg-[#0b1f3f]/90 px-4 py-1.5 font-royal text-xs font-extrabold uppercase tracking-wider text-[#fff4cc] shadow-[0_8px_22px_rgba(0,0,0,0.6)] backdrop-blur-sm transition hover:brightness-115 active:scale-95"
+        >
+          Continuar →
+        </button>
+      )}
+
+      {hudState?.phase === 'match_over' && hudState.winnerTeam && postMatchOpen && (
         <PostMatchModal
           winnerTeam={hudState.winnerTeam}
           playerTeam={playerTeam}

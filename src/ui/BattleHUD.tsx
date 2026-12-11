@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ChevronUp,
   Crosshair,
+  Eye,
   Flame,
   LogOut,
   Smile,
@@ -48,6 +49,8 @@ export interface BattleHUDProps {
   onSendEmote: (emoteId: EmoteId) => void;
   onMiniMapJump: (worldX: number, worldY: number) => void;
   onCenterCamera: () => void;
+  onScoutEnemy?: () => void;
+  scoutingTargetName?: string | null;
   onOpenAudio: () => void;
   onExitMenu: () => void;
 }
@@ -99,6 +102,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   onSendEmote,
   onMiniMapJump,
   onCenterCamera,
+  onScoutEnemy,
+  scoutingTargetName = null,
   onOpenAudio,
   onExitMenu,
 }) => {
@@ -267,15 +272,35 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               ))}
           </div>
 
+          {onScoutEnemy && (
+            <button
+              type="button"
+              onClick={(e) => {
+                blurBtn(e);
+                onScoutEnemy();
+              }}
+              data-testid="hud-scout-enemy-btn"
+              aria-label={scoutingTargetName ? 'Voltar ao seu Rei' : 'Ver Inimigo'}
+              title={scoutingTargetName ? 'Ver próximo inimigo / Voltar (Tab ou E)' : 'Ver Inimigo antes de atirar (Tab ou E)'}
+              className={`royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px] ${
+                scoutingTargetName
+                  ? '!border-[#ffe28a] !bg-gradient-to-b !from-[#b91c1c] !to-[#7f1d1d] !text-[#fff7d6] shadow-[0_0_12px_rgba(248,113,113,0.7)]'
+                  : ''
+              }`}
+            >
+              <Eye className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
               blurBtn(e);
               onCenterCamera();
             }}
+            data-testid="hud-center-camera-btn"
             aria-label="Center Camera on Active King"
-            title="Center Camera"
-            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
+            title="Centralizar no seu Rei (C)"
+            className="royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px]"
           >
             <Crosshair className="h-4 w-4" />
           </button>
@@ -287,7 +312,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             }}
             aria-label="Audio Mixer"
             title="Audio Mixer"
-            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
+            className="royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px]"
           >
             <Volume2 className="h-4 w-4" />
           </button>
@@ -300,12 +325,32 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             data-testid="hud-exit-btn"
             aria-label="Return to Main Menu"
             title="Return to Main Menu"
-            className="royal-btn-brass !min-h-[42px] !min-w-[42px] !p-0"
+            className="royal-btn-brass !min-h-[36px] !min-w-[36px] !p-0 sm:!min-h-[42px] sm:!min-w-[42px]"
           >
             <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>
+
+      {/* Floating Scouting Banner cleanly anchored below top bar in open sky */}
+      {scoutingTargetName && (
+        <div className="pointer-events-none fixed inset-x-0 top-[62px] z-30 flex justify-center px-3 sm:top-[74px]">
+          <button
+            type="button"
+            data-testid="hud-scouting-pill"
+            onClick={(e) => {
+              blurBtn(e);
+              onCenterCamera();
+            }}
+            className="pointer-events-auto flex items-center gap-1.5 rounded-full border-2 border-[#f5cb69] bg-[#5c1118]/94 px-3.5 py-1 text-[11px] font-extrabold text-[#fff4cc] shadow-[0_6px_18px_rgba(0,0,0,0.52)] backdrop-blur-sm transition hover:brightness-110 active:scale-95"
+          >
+            <Eye className="h-3.5 w-3.5 shrink-0 text-[#ffd866]" />
+            <span>Alvo: {scoutingTargetName}</span>
+            <span className="text-[#fca5a5]">•</span>
+            <span className="text-[#fde68a]">Toque para voltar</span>
+          </button>
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* BOTTOM ROYAL ARTILLERY CONSOLE — Sculpted Navy, Brass & Ruby FIRE   */}

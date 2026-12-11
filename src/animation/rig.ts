@@ -378,11 +378,11 @@ export class CharacterRig {
       }
     }
 
-    // Knockout tumble
+    // Knockout tumble — slower dramatic arc so players savor the lethal execution blow!
     if (!unit.alive) {
       s.animState = 'ko';
-      s.koProgress = Math.min(1, s.koProgress + dt * 1.15);
-      s.koSpinRad += dt * 4.8;
+      s.koProgress = Math.min(1, s.koProgress + dt * 0.72);
+      s.koSpinRad += dt * 5.8;
     } else {
       s.koProgress = 0;
       s.koSpinRad = 0;
@@ -679,11 +679,48 @@ export function drawCharacterRig(
   ctx.translate(victoryArcX, -victoryBounce);
 
   if (!unit.alive) {
-    // Knockout tumble & fade
-    ctx.globalAlpha = Math.max(0, 1 - rigState.koProgress);
-    ctx.translate(0, -18 - rigState.koProgress * 12);
-    ctx.rotate(rigState.koSpinRad * -unit.facing);
-    ctx.translate(0, 18);
+    // Dramatic Execution Knockout Arc (Principles #1, #5, #7, #8, #10):
+    // Parabolic knockback launch + spinning tumble + flying golden crown secondary arc!
+    const p = rigState.koProgress;
+    const launchDir = -unit.facing;
+    const knockX = launchDir * p * 54;
+    const knockArcY = -Math.sin(Math.min(1, p * 1.15) * Math.PI) * 58 + p * p * 26;
+
+    // Secondary Action (#8): Golden Royal Crown pops off head on its own higher spinning arc!
+    if (p > 0.02 && p < 0.96) {
+      const crownX = launchDir * p * 26 - unit.facing * 6;
+      const crownY = -56 - Math.sin(Math.min(1, p * 1.05) * Math.PI) * 74 + p * p * 42;
+      const crownAlpha = Math.max(0, 1 - Math.max(0, (p - 0.65) / 0.35));
+      ctx.save();
+      ctx.globalAlpha = crownAlpha;
+      ctx.translate(crownX, crownY);
+      ctx.rotate(rigState.koSpinRad * 1.55 * launchDir);
+      // Stylized gilded royal crown silhouette with ruby center gem
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-10, 5);
+      ctx.lineTo(-11, -5);
+      ctx.lineTo(-5, 0);
+      ctx.lineTo(0, -8);
+      ctx.lineTo(5, 0);
+      ctx.lineTo(11, -5);
+      ctx.lineTo(10, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 1, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (p - 0.58) / 0.42));
+    ctx.translate(knockX, -22 + knockArcY);
+    ctx.rotate(rigState.koSpinRad * launchDir);
+    ctx.translate(0, 22);
   } else {
     ctx.rotate(renderSlope + (victoryLeap ? victoryLeap.rotRad * unit.facing : 0));
   }

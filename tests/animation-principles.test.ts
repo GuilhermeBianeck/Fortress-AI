@@ -12,6 +12,8 @@ import {
   volumePreservingScale,
 } from '@animation/index';
 import { DEFAULT_COSMETIC_LOADOUT, type UnitState } from '@shared/types';
+import { CameraController } from '@render/camera';
+import { FINISHER_CINEMATIC_SEC } from '@render/battleRenderer';
 
 function makeUnit(overrides: Partial<UnitState> = {}): UnitState {
   return {
@@ -184,5 +186,42 @@ describe('The 12 Principles of Animation — Kinematics, Grounding & Facing QA',
     expect(dustOnLand).toBe(true);
     for (let i = 0; i < 4; i++) rig.update(unit, 1 / 60, 0, 0, true);
     expect(rig.state.squashSpring.value).toBeLessThan(0.92);
+  });
+
+  it('CameraController supports smooth Enemy Scouting glide and Final Execution Kill-Cam lock', () => {
+    const cam = new CameraController();
+    cam.reset(300, 480, 1.0);
+
+    // Scout enemy on far right of battlefield (portrait mobile 390x844)
+    cam.focusScoutTarget(1320, 460, 1.08);
+    expect(cam.isFreePanActive()).toBe(true);
+    // Smooth glide: moves progressively across frames rather than teleporting in 1 frame
+    cam.update(1 / 60, 390, 844);
+    expect(cam.x).toBeGreaterThan(300);
+    expect(cam.x).toBeLessThan(1200);
+    for (let i = 0; i < 90; i++) cam.update(1 / 60, 390, 844);
+    expect(cam.x).toBeGreaterThan(1200);
+
+    // Viewport world bounds match current zoom and dimensions
+    const bounds = cam.getWorldViewBounds(390, 844);
+    expect(bounds.right - bounds.left).toBeCloseTo(bounds.width, 4);
+    expect(bounds.left).toBeLessThan(cam.x);
+    expect(bounds.right).toBeGreaterThan(cam.x);
+
+    // Final Execution Kill-Cam overrides free-pan, triggers hit-stop, and locks focus tightly!
+    cam.focusFinisher(1280, 440, 1.28, 1.65, 95, 0.9);
+    expect(cam.isFreePanActive()).toBe(false);
+    expect(cam.isHitStopped()).toBe(true);
+    const firstFrame = cam.update(1 / 60, 390, 844);
+    expect(firstFrame.frozen).toBe(true);
+
+    // Attempting to hijack camera during finisher hold is cleanly ignored
+    cam.setTarget(200, 400, 1.0);
+    for (let i = 0; i < 45; i++) cam.update(1 / 60, 390, 844);
+    expect(cam.x).toBeGreaterThan(1100);
+    expect(cam.zoom).toBeGreaterThan(1.1);
+
+    // Cinematic duration gives players ample time to watch the lethal kill before PostMatchModal
+    expect(FINISHER_CINEMATIC_SEC).toBeGreaterThanOrEqual(2.5);
   });
 });

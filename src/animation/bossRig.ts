@@ -12,6 +12,7 @@ import type { AssetImageMap } from './rig';
 export interface BossRigRenderOptions {
   hitFlashSec?: number;
   drawTelegraph?: boolean;
+  koProgress?: number; // 0..1 while playing meltdown execution animation after boss.alive === false
 }
 
 function drawCentered(
@@ -108,10 +109,12 @@ export function drawBossRig(
   timeSec: number,
   options: BossRigRenderOptions = {}
 ): void {
-  if (!boss.alive) return;
+  const koProgress = options.koProgress ?? 0;
+  const isDying = !boss.alive && koProgress > 0 && koProgress < 1;
+  if (!boss.alive && !isDying) return;
 
   const { hitFlashSec = 0, drawTelegraph = true } = options;
-  const isPhase2 = boss.bossPhase === 2;
+  const isPhase2 = boss.bossPhase === 2 || isDying;
   const plates: BossArmorPlate[] = boss.armorPlates ?? [];
   const allPlatesBroken = plates.length > 0 && plates.every((p) => p.destroyed);
 
@@ -121,16 +124,33 @@ export function drawBossRig(
   const engineRate = isPhase2 ? timing.breathRateRad * 2.1 : timing.breathRateRad;
   const enginePulse = Math.sin(timeSec * engineRate);
   const hitRecoil = hitFlashSec > 0 ? Math.min(1, hitFlashSec / 0.07) * 0.085 : 0;
-  const chassisScale = volumePreservingScale(1 + enginePulse * timing.breathAmp - hitRecoil, 0.86, 1.08);
-  const phase2TremorX = isPhase2 ? Math.sin(timeSec * 38) * 1.4 : 0;
+  const meltdownSquash = isDying ? Math.sin(koProgress * Math.PI * 5) * 0.08 + koProgress * 0.14 : 0;
+  const chassisScale = volumePreservingScale(
+    1 + enginePulse * timing.breathAmp - hitRecoil - meltdownSquash,
+    0.78,
+    1.12,
+  );
+  const phase2TremorX = isDying
+    ? Math.sin(timeSec * 68) * (4.5 + koProgress * 7.5)
+    : isPhase2
+      ? Math.sin(timeSec * 38) * 1.4
+      : 0;
+  const meltdownTilt = isDying ? Math.sin(koProgress * 11) * 0.06 + koProgress * 0.16 : 0;
+  const meltdownSinkY = isDying ? koProgress * koProgress * 18 : 0;
 
   // Draw active telegraph reticle first so boss hull stays clearly readable
-  if (drawTelegraph && boss.telegraph) {
+  if (!isDying && drawTelegraph && boss.telegraph) {
     drawBossTelegraph(ctx, boss.telegraph, assets, timeSec);
   }
 
   ctx.save();
-  ctx.translate(boss.x + phase2TremorX, boss.y);
+  if (isDying) {
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (koProgress - 0.62) / 0.38));
+  }
+  ctx.translate(boss.x + phase2TremorX, boss.y + meltdownSinkY);
+  if (meltdownTilt !== 0) {
+    ctx.rotate(meltdownTilt);
+  }
 
   // Heavy grounded tread contact shadow (widens slightly during hydraulic compression!)
   const shadow = computeGroundedShadow(0, chassisScale.sx);
@@ -250,15 +270,30 @@ export function drawBossRig(
     ctx.restore();
   }
 
-  // 4. Hit Flash overlay
-  if (hitFlashSec > 0) {
+  // 4. Hit Flash & Reactor Overload Meltdown overlay
+  if (hitFlashSec > 0 || isDying) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.min(0.78, (hitFlashSec / 0.07) * 0.78);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(0, -50, 62, 54, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const flashAlpha = isDying
+      ? Math.min(0.92, 0.28 + koProgress * 0.65 + Math.abs(Math.sin(timeSec * 28)) * 0.22)
+      : Math.min(0.78, (hitFlashSec / 0.07) * 0.78);
+    ctx.globalAlpha = flashAlpha;
+    if (isDying) {
+      const overloadGrad = ctx.createRadialGradient(0, -52, 6, 0, -52, 74 + koProgress * 28);
+      overloadGrad.addColorStop(0, '#ffffff');
+      overloadGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.85)');
+      overloadGrad.addColorStop(0.8, 'rgba(249, 115, 22, 0.5)');
+      overloadGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = overloadGrad;
+      ctx.beginPath();
+      ctx.arc(0, -52, 74 + koProgress * 28, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(0, -50, 62, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -273,31 +308,44 @@ export function drawBossMinion(
   minion: UnitState,
   assets: AssetImageMap,
   timeSec: number,
-  hitFlashSec = 0
+  hitFlashSec = 0,
+  koProgress = 0
 ): void {
-  if (!minion.alive) return;
+  const isDying = !minion.alive && koProgress > 0 && koProgress < 1;
+  if (!minion.alive && !isDying) return;
 
   // True flying drone: curved figure-8 arc hover + height-coupled ground shadow!
   const hoverHeight = 14 + Math.sin(timeSec * 4.8 + minion.x * 0.05) * 5.2;
   const hoverArcX = Math.cos(timeSec * 2.4 + minion.x * 0.05) * 2.4;
-  const tilt = Math.max(-0.22, Math.min(0.22, minion.vx * 0.002 + hoverArcX * 0.025));
+  const tilt = isDying
+    ? koProgress * 9.5 * -minion.facing
+    : Math.max(-0.22, Math.min(0.22, minion.vx * 0.002 + hoverArcX * 0.025));
   const sh = computeGroundedShadow(hoverHeight, 1, 34);
 
   ctx.save();
-  ctx.translate(minion.x, minion.y);
+  if (isDying) {
+    const arcX = -minion.facing * koProgress * 42;
+    const arcY = -Math.sin(koProgress * Math.PI) * 44 + koProgress * koProgress * 28;
+    ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (koProgress - 0.55) / 0.45));
+    ctx.translate(minion.x + arcX, minion.y + arcY);
+  } else {
+    ctx.translate(minion.x, minion.y);
+  }
 
   // Height-coupled ground shadow directly below flying drone
-  ctx.save();
-  ctx.fillStyle = `rgba(10, 15, 28, ${(0.38 * sh.alpha).toFixed(3)})`;
-  ctx.beginPath();
-  ctx.ellipse(hoverArcX * 0.5, 1, 14 * sh.scaleX, 4 * sh.scaleY, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  if (!isDying) {
+    ctx.save();
+    ctx.fillStyle = `rgba(10, 15, 28, ${(0.38 * sh.alpha).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(hoverArcX * 0.5, 1, 14 * sh.scaleX, 4 * sh.scaleY, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   const hoverY = 14 - hoverHeight;
   ctx.translate(hoverArcX, -24 + hoverY);
   ctx.rotate(tilt);
-  ctx.scale(minion.facing, 1);
+  ctx.scale(minion.facing * (isDying ? 1 - koProgress * 0.22 : 1), isDying ? 1 - koProgress * 0.22 : 1);
 
   // Thruster glow behind drone
   ctx.save();

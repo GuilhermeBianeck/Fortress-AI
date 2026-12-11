@@ -18,6 +18,7 @@ export class CameraController {
   private shakeSeed = 0;
   private hitStopSec = 0;
   private impactHoldSec = 0;
+  private finisherHoldSec = 0;
   private freePanActive = false;
 
   shakeOffsetX = 0;
@@ -35,12 +36,13 @@ export class CameraController {
     this.trauma = 0;
     this.hitStopSec = 0;
     this.impactHoldSec = 0;
+    this.finisherHoldSec = 0;
     this.freePanActive = false;
   }
 
   setTarget(x: number, y: number, zoom?: number): void {
     if (this.freePanActive) return;
-    if (this.impactHoldSec > 0) return;
+    if (this.impactHoldSec > 0 || this.finisherHoldSec > 0) return;
     this.targetX = x;
     this.targetY = y;
     if (zoom !== undefined) {
@@ -49,6 +51,7 @@ export class CameraController {
   }
 
   focusImpact(x: number, y: number, blastRadius: number, isUltimate: boolean): void {
+    if (this.finisherHoldSec > 0) return;
     this.freePanActive = false;
     this.targetX = x;
     this.targetY = y;
@@ -60,6 +63,46 @@ export class CameraController {
       ? vfxJson.hitStopMaxMs
       : Math.max(vfxJson.hitStopMinMs, Math.min(vfxJson.hitStopMaxMs, Math.round(blastRadius * 0.85)));
     this.triggerHitStop(hitStopMs);
+  }
+
+  /**
+   * Smoothly pans the camera to scout an enemy target without snapping, keeping
+   * free-pan active so the player can inspect elevation, cover, and distance before shooting.
+   */
+  focusScoutTarget(wx: number, wy: number, zoom = 1.06): void {
+    if (this.finisherHoldSec > 0) return;
+    this.freePanActive = true;
+    this.impactHoldSec = 0;
+    this.targetX = wx;
+    this.targetY = wy;
+    this.targetZoom = Math.max(0.8, Math.min(1.45, zoom));
+  }
+
+  /**
+   * Dramatic Final Execution / Victory Celebration camera lock. Overrides free-pan
+   * and normal impact holds so the lethal kill-cam stays perfectly framed.
+   */
+  focusFinisher(
+    wx: number,
+    wy: number,
+    zoom = 1.26,
+    holdSec = 1.65,
+    hitStopMs = 0,
+    traumaAdd = 0,
+  ): void {
+    this.freePanActive = false;
+    this.impactHoldSec = 0;
+    this.finisherHoldSec = Math.max(0, holdSec);
+    this.targetX = wx;
+    this.targetY = wy;
+    this.targetZoom = Math.max(0.8, Math.min(1.45, zoom));
+    if (traumaAdd > 0) {
+      this.addTrauma(traumaAdd);
+    }
+    if (hitStopMs > 0) {
+      const sec = Math.max(0.04, Math.min(0.11, hitStopMs / 1000));
+      this.hitStopSec = Math.max(this.hitStopSec, sec);
+    }
   }
 
   addTrauma(amount: number): void {
@@ -75,7 +118,12 @@ export class CameraController {
     return this.hitStopSec > 0;
   }
 
+  isFreePanActive(): boolean {
+    return this.freePanActive;
+  }
+
   panByScreenDelta(dxScreen: number, dyScreen: number): void {
+    if (this.finisherHoldSec > 0) return;
     this.freePanActive = true;
     this.targetX -= dxScreen / Math.max(0.5, this.zoom);
     this.targetY -= dyScreen / Math.max(0.5, this.zoom);
@@ -84,6 +132,7 @@ export class CameraController {
   }
 
   jumpToWorldPoint(wx: number, wy: number): void {
+    if (this.finisherHoldSec > 0) return;
     this.freePanActive = true;
     this.targetX = wx;
     this.targetY = wy;
@@ -91,10 +140,31 @@ export class CameraController {
 
   releaseFreePan(): void {
     this.freePanActive = false;
+    if (this.finisherHoldSec <= 0) {
+      this.targetZoom = 1.0;
+    }
   }
 
   setZoom(z: number): void {
+    if (this.finisherHoldSec > 0) return;
     this.targetZoom = Math.max(0.8, Math.min(1.45, z));
+  }
+
+  getWorldViewBounds(
+    viewportWidth: number,
+    viewportHeight: number,
+  ): { left: number; right: number; top: number; bottom: number; width: number; height: number } {
+    const z = Math.max(0.25, this.zoom);
+    const halfW = viewportWidth / (2 * z);
+    const halfH = viewportHeight / (2 * z);
+    return {
+      left: this.x - halfW,
+      right: this.x + halfW,
+      top: this.y - halfH,
+      bottom: this.y + halfH,
+      width: halfW * 2,
+      height: halfH * 2,
+    };
   }
 
   update(dt: number, viewportWidth: number, viewportHeight: number): { frozen: boolean } {
@@ -118,13 +188,17 @@ export class CameraController {
     if (this.impactHoldSec > 0) {
       this.impactHoldSec = Math.max(0, this.impactHoldSec - dt);
     }
+    if (this.finisherHoldSec > 0) {
+      this.finisherHoldSec = Math.max(0, this.finisherHoldSec - dt);
+    }
 
     // Compute minimum zoom so viewport fits comfortably inside 1600x900 world
     const coverZoom = Math.max(viewportWidth / WORLD_WIDTH, viewportHeight / WORLD_HEIGHT);
     const effectiveMinZoom = Math.max(0.8, coverZoom);
     const desiredZoom = Math.max(effectiveMinZoom, this.targetZoom * coverZoom);
 
-    const smooth = 1 - Math.exp(-dt * 6.5);
+    const smoothRate = this.finisherHoldSec > 0 ? 7.8 : 6.5;
+    const smooth = 1 - Math.exp(-dt * smoothRate);
     this.zoom += (desiredZoom - this.zoom) * smooth;
 
     const halfViewW = viewportWidth / (2 * this.zoom);

@@ -24,7 +24,9 @@ import {
   drawBossMinion,
   drawBossRig,
   drawCharacterRig,
+  easeInOutCubic,
   easeOutBack,
+  easeOutCubic,
   volumePreservingScale,
   type WeightClass,
 } from '@animation/index';
@@ -64,6 +66,52 @@ export interface RendererMetrics {
   activeParticles: number;
 }
 
+/** Total duration of the dramatic two-act Final Execution Kill-Cam before PostMatchModal opens. */
+export const FINISHER_CINEMATIC_SEC = 2.85;
+
+interface UnitKoAnim {
+  elapsed: number;
+  duration: number;
+  dirX: number;
+  secondaryBurstFired: boolean;
+  bossBlastStage: number;
+  isBoss: boolean;
+}
+
+interface LastKillContext {
+  victimId: string;
+  victimName: string;
+  victimX: number;
+  victimY: number;
+  isBoss: boolean;
+  killerName: string;
+  koReason: 'damage' | 'pitfall' | 'water' | 'lava';
+  element: 'physical' | 'fire' | 'ice' | 'lightning' | 'oil' | 'gravity';
+  explosionCosmeticId: string;
+}
+
+export interface FinisherState {
+  active: boolean;
+  elapsed: number;
+  totalDuration: number;
+  victimX: number;
+  victimY: number;
+  victimName: string;
+  killerName: string;
+  winnerTeam: 'alpha' | 'bravo' | 'draw';
+  isBoss: boolean;
+  koReason: 'damage' | 'pitfall' | 'water' | 'lava';
+  celebrationPanned: boolean;
+}
+
+interface OffscreenEnemyBadge {
+  unitId: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 const BIOME_SKY_TINT: Record<MapId, { overlay: string; valleyAlpha: number }> = {
   floating_islands: { overlay: 'rgba(255, 248, 225, 0.04)', valleyAlpha: 0.96 },
   twin_towers: { overlay: 'rgba(255, 224, 166, 0.14)', valleyAlpha: 0.94 },
@@ -94,6 +142,11 @@ export class BattleRenderer {
   private aimPreview: AimDragPreview | null = null;
   private bossHitFlashSec = 0;
   private unitHitFlashSec = new Map<string, number>();
+  private koAnims = new Map<string, UnitKoAnim>();
+  private lastKillContext: LastKillContext | null = null;
+  private finisher: FinisherState | null = null;
+  private offscreenEnemyBadges: OffscreenEnemyBadge[] = [];
+  private localPlayerTeam: 'alpha' | 'bravo' = 'alpha';
   private extendedAimSight = false;
   private timeSec = 0;
   private cloudScrollPx = 0;
@@ -118,6 +171,10 @@ export class BattleRenderer {
     this.extendedAimSight = enabled;
   }
 
+  setPlayerTeam(team: 'alpha' | 'bravo'): void {
+    this.localPlayerTeam = team;
+  }
+
   attachEngine(engine: GameEngine): void {
     this.detachEngine();
     this.engine = engine;
@@ -127,6 +184,10 @@ export class BattleRenderer {
     this.aimPreview = null;
     this.bossHitFlashSec = 0;
     this.unitHitFlashSec.clear();
+    this.koAnims.clear();
+    this.lastKillContext = null;
+    this.finisher = null;
+    this.offscreenEnemyBadges = [];
 
     if (this.assets) {
       this.terrainRenderer.bindMap(engine.state.mapId, this.assets, engine.terrain);
@@ -224,6 +285,7 @@ export class BattleRenderer {
     this.unsubscribers.push(
       bus.on('UNIT_DAMAGED', (ev) => {
         const target = engine.getUnit(ev.unitId);
+        const attacker = ev.attackerId ? engine.getUnit(ev.attackerId) : undefined;
         if (target?.isBoss) {
           this.bossHitFlashSec = 0.14;
         } else if (target?.monsterId) {
@@ -244,20 +306,54 @@ export class BattleRenderer {
         if (ev.isHighAngle) {
           this.vfx.spawnFloatingText(ev.x, ev.y - 42, 'HIGH ANGLE +15%', '#38bdf8', 1.15);
         }
+
+        // Start visible KO execution animation & record final-blow context whenever a unit drops to 0 HP!
+        if (target && ev.remainingHp <= 0) {
+          const launchDir = attacker ? (target.x >= attacker.x ? 1 : -1) : -target.facing;
+          this.startUnitKoAnim(target, launchDir);
+          this.lastKillContext = {
+            victimId: target.id,
+            victimName: target.name,
+            victimX: target.x,
+            victimY: target.y - (target.isBoss ? 48 : 26),
+            isBoss: target.isBoss,
+            killerName: attacker?.name ?? 'Artillery',
+            koReason: 'damage',
+            element: ev.element,
+            explosionCosmeticId: attacker?.cosmetics.explosionId ?? 'exp_standard',
+          };
+        }
       }),
     );
 
     this.unsubscribers.push(
       bus.on('UNIT_FELL', (ev) => {
         if (ev.ko) {
+          const target = engine.getUnit(ev.unitId);
+          const attacker = ev.attackerId ? engine.getUnit(ev.attackerId) : undefined;
           const txt =
             ev.reason === 'lava'
               ? 'MAGMA KO!'
               : ev.reason === 'water'
                 ? 'SPLASH KO!'
                 : 'PITFALL KO!';
-          this.vfx.spawnFloatingText(ev.x, Math.min(ev.y, WORLD_HEIGHT - 80), txt, '#f43f5e', 1.5);
+          const clampedY = Math.min(ev.y, WORLD_HEIGHT - 80);
+          this.vfx.spawnFloatingText(ev.x, clampedY, txt, '#f43f5e', 1.5);
           this.camera.addTrauma(0.55);
+          if (target) {
+            this.startUnitKoAnim(target, -target.facing);
+            this.lastKillContext = {
+              victimId: target.id,
+              victimName: target.name,
+              victimX: ev.x,
+              victimY: clampedY,
+              isBoss: target.isBoss,
+              killerName: attacker?.name ?? 'Gravity',
+              koReason: ev.reason === 'lava' ? 'lava' : ev.reason === 'water' ? 'water' : 'pitfall',
+              element: ev.reason === 'lava' ? 'fire' : ev.reason === 'water' ? 'ice' : 'physical',
+              explosionCosmeticId: attacker?.cosmetics.explosionId ?? 'exp_standard',
+            };
+          }
         } else if (ev.damage > 0) {
           this.vfx.spawnFloatingText(ev.x, ev.y - 24, `FALL -${ev.damage}`, '#fbbf24', 1.0);
         }
@@ -306,8 +402,98 @@ export class BattleRenderer {
             }
           }
         }
+
+        // Launch the dramatic Two-Act Final Execution Kill-Cam Cinematic!
+        const loserTeam = ev.winnerTeam === 'alpha' ? 'bravo' : ev.winnerTeam === 'bravo' ? 'alpha' : null;
+        const fallbackVictim =
+          engine.state.units.find((u) => u.isBoss && !u.alive) ??
+          engine.state.units.find((u) => !u.alive && (!loserTeam || u.team === loserTeam)) ??
+          engine.state.units[engine.state.units.length - 1];
+        const fallbackWinner =
+          engine.state.units.find((u) => u.alive && u.team === ev.winnerTeam) ??
+          engine.state.units.find((u) => u.team === ev.winnerTeam);
+
+        // Ensure every freshly killed unit without a running KO animation plays one (e.g. instant KO / QA trigger)
+        for (const u of engine.state.units) {
+          if (!u.alive && !this.koAnims.has(u.id)) {
+            this.startUnitKoAnim(u, -u.facing);
+          }
+        }
+
+        const ctxKill = this.lastKillContext;
+        const victimX = ctxKill?.victimX ?? fallbackVictim?.x ?? WORLD_WIDTH * 0.5;
+        const victimY = Math.min(
+          WORLD_HEIGHT - 70,
+          ctxKill?.victimY ?? (fallbackVictim ? fallbackVictim.y - (fallbackVictim.isBoss ? 48 : 26) : WORLD_HEIGHT * 0.5),
+        );
+        const victimName = ctxKill?.victimName ?? fallbackVictim?.name ?? 'Enemy';
+        const killerName = ctxKill?.killerName ?? fallbackWinner?.name ?? 'Commander';
+        const isBossKill = Boolean(ctxKill?.isBoss || ev.bossDefeated || fallbackVictim?.isBoss);
+        const koReason = ctxKill?.koReason ?? 'damage';
+        const expId = ctxKill?.explosionCosmeticId ?? fallbackWinner?.cosmetics.explosionId ?? 'exp_supernova_gold';
+
+        this.finisher = {
+          active: true,
+          elapsed: 0,
+          totalDuration: FINISHER_CINEMATIC_SEC,
+          victimX,
+          victimY,
+          victimName,
+          killerName,
+          winnerTeam: ev.winnerTeam,
+          isBoss: isBossKill,
+          koReason,
+          celebrationPanned: false,
+        };
+
+        // Act 1: Bullet-Time Kill-Cam zoom tightly onto executed enemy + 95ms hit-stop + crisp finisher burst!
+        this.camera.focusFinisher(victimX, victimY - 12, isBossKill ? 1.22 : 1.28, 1.68, 95, 0.92);
+        this.vfx.spawnExplosion(
+          victimX,
+          victimY + 8,
+          isBossKill ? 102 : 74,
+          ctxKill?.element ?? 'fire',
+          expId === 'exp_standard' ? 'exp_supernova_gold' : expId,
+          false,
+        );
+        this.vfx.spawnPaintedBurst(victimX, victimY - 6, isBossKill ? 116 : 86, 'royal_crown_burst', true);
       }),
     );
+  }
+
+  private startUnitKoAnim(unit: UnitState, dirX: number): void {
+    if (this.koAnims.has(unit.id)) return;
+    this.koAnims.set(unit.id, {
+      elapsed: 0,
+      duration: unit.isBoss ? 1.65 : unit.monsterId ? 1.35 : 1.1,
+      dirX: dirX === 0 ? 1 : Math.sign(dirX),
+      secondaryBurstFired: false,
+      bossBlastStage: 0,
+      isBoss: unit.isBoss,
+    });
+  }
+
+  isFinisherActive(): boolean {
+    return Boolean(this.finisher?.active);
+  }
+
+  getFinisherState(): FinisherState | null {
+    return this.finisher ? { ...this.finisher } : null;
+  }
+
+  /**
+   * Returns the enemy UnitState if the given canvas CSS point hits one of the
+   * clickable off-screen enemy edge indicator pills, otherwise null.
+   */
+  hitTestOffscreenEnemy(sx: number, sy: number): UnitState | null {
+    if (!this.engine || this.finisher?.active) return null;
+    for (const badge of this.offscreenEnemyBadges) {
+      if (sx >= badge.x && sx <= badge.x + badge.w && sy >= badge.y && sy <= badge.y + badge.h) {
+        const u = this.engine.getUnit(badge.unitId);
+        if (u && u.alive) return u;
+      }
+    }
+    return null;
   }
 
   detachEngine(): void {
@@ -369,6 +555,34 @@ export class BattleRenderer {
 
     const camRes = this.camera.update(dt, viewportWidth, viewportHeight);
 
+    // Bullet-Time Slow-Motion during Act 1 of the Final Execution Kill-Cam (0.28x -> smoothly 1.0x)
+    let animDt = dt;
+    if (this.finisher?.active) {
+      this.finisher.elapsed += dt;
+      const el = this.finisher.elapsed;
+      if (el < 0.95) {
+        animDt = dt * 0.28;
+      } else if (el < 1.48) {
+        const ramp = easeInOutCubic((el - 0.95) / 0.53);
+        animDt = dt * (0.28 + ramp * 0.72);
+      }
+
+      // Act 2 (1.65s): Smoothly pan from executed enemy to victorious King celebrating!
+      if (el >= 1.65 && !this.finisher.celebrationPanned) {
+        this.finisher.celebrationPanned = true;
+        if (this.finisher.winnerTeam !== 'draw') {
+          const winner =
+            engine.state.units.find((u) => u.alive && u.team === this.finisher!.winnerTeam) ??
+            engine.state.units.find((u) => u.team === this.finisher!.winnerTeam);
+          if (winner) {
+            this.camera.focusFinisher(winner.x, winner.y - 36, 1.14, 1.45, 0, 0.14);
+            this.vfx.spawnPaintedBurst(winner.x - 56, winner.y - 84, 62, 'royal_crown_burst', false);
+            this.vfx.spawnPaintedBurst(winner.x + 56, winner.y - 92, 62, 'royal_crown_burst', false);
+          }
+        }
+      }
+    }
+
     const effectiveChargeRatio =
       this.aimPreview?.active && !this.aimPreview.cancelled
         ? Math.max(chargeRatio, this.aimPreview.power / 100)
@@ -382,13 +596,38 @@ export class BattleRenderer {
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
         const dust = this.rigs.updateUnit(
           u,
-          dt,
+          animDt,
           engine.state.wind,
           isActive ? effectiveChargeRatio : 0,
           isActive,
         );
         if (dust && u.alive && u.grounded) {
           this.vfx.spawnDustStep(u.x, u.y);
+        }
+      }
+
+      // Advance per-unit KO animations & secondary execution bursts for Monsters and Ironclad Boss!
+      for (const [uid, ko] of this.koAnims) {
+        ko.elapsed += animDt;
+        const prog = Math.min(1, ko.elapsed / Math.max(0.01, ko.duration));
+        const unit = engine.getUnit(uid);
+        if (unit) {
+          if (ko.isBoss) {
+            const stages = [0.16, 0.42, 0.72];
+            if (ko.bossBlastStage < stages.length && prog >= stages[ko.bossBlastStage]!) {
+              const ox = (ko.bossBlastStage - 1) * 34;
+              const oy = -36 - (ko.bossBlastStage % 2) * 28;
+              this.vfx.spawnExplosion(unit.x + ox, unit.y + oy, 78 + ko.bossBlastStage * 16, 'fire', 'exp_supernova_gold', ko.bossBlastStage === 2);
+              this.camera.addTrauma(0.45);
+              ko.bossBlastStage++;
+            }
+          } else if (unit.monsterId && !ko.secondaryBurstFired && prog >= 0.45) {
+            ko.secondaryBurstFired = true;
+            const bx = unit.x + ko.dirX * 34;
+            const by = unit.y - 54;
+            this.vfx.spawnPaintedBurst(bx, by, 72, 'royal_crown_burst', false);
+            this.vfx.spawnExplosion(bx, by, 58, 'fire', 'exp_supernova_gold', false);
+          }
         }
       }
 
@@ -402,20 +641,20 @@ export class BattleRenderer {
       }
 
       // Update ambient weather & pooled 5-stage particles (bouncing off real Uint8Array terrain!)
-      this.vfx.updateAmbientWeather(dt, mapCfg.ambientKind, engine.state.wind, {
+      this.vfx.updateAmbientWeather(animDt, mapCfg.ambientKind, engine.state.wind, {
         x: 0,
         y: 0,
         width: WORLD_WIDTH,
         height: WORLD_HEIGHT,
       });
-      this.vfx.update(dt, engine.state.wind, (x, y) => engine.terrain.isSolid(x, y));
+      this.vfx.update(animDt, engine.state.wind, (x, y) => engine.terrain.isSolid(x, y));
 
       // Decay boss flash, monster hit flashes & emote bubbles
       if (this.bossHitFlashSec > 0) {
-        this.bossHitFlashSec = Math.max(0, this.bossHitFlashSec - dt);
+        this.bossHitFlashSec = Math.max(0, this.bossHitFlashSec - animDt);
       }
       for (const [uid, rem] of this.unitHitFlashSec) {
-        const next = rem - dt;
+        const next = rem - animDt;
         if (next <= 0) this.unitHitFlashSec.delete(uid);
         else this.unitHitFlashSec.set(uid, next);
       }
@@ -455,21 +694,35 @@ export class BattleRenderer {
     // 4. Units (Walking Living Kings Holding Guns + Boss Rig + Minions + Royal Nameplates)
     const imgMap = assets?.images ?? {};
     for (const u of engine.state.units) {
+      const koRec = this.koAnims.get(u.id);
+      const koProgress = koRec ? Math.min(1, koRec.elapsed / Math.max(0.01, koRec.duration)) : 0;
+
       if (u.isBoss) {
         drawBossRig(ctx, u, imgMap, this.timeSec, {
           hitFlashSec: this.bossHitFlashSec,
           drawTelegraph: true,
+          koProgress,
         });
         if (u.alive) this.drawBossOverheadBar(ctx, u);
       } else if (u.isMinion) {
-        drawBossMinion(ctx, u, imgMap, this.timeSec);
+        drawBossMinion(ctx, u, imgMap, this.timeSec, 0, koProgress);
         if (u.alive) this.drawUnitNameplate(ctx, u, u.id === engine.state.activeUnitId);
       } else if (u.monsterId) {
         const rig = this.rigs.getOrCreate(u);
         const isActive = u.id === engine.state.activeUnitId && engine.state.phase === 'aiming';
         const rx = rig.state.initialized ? rig.state.visualX : u.x;
         const ry = rig.state.initialized ? rig.state.visualY : u.y;
-        this.drawMonsterUnit(ctx, u, rig.state, rx, ry, isActive, isActive ? effectiveChargeRatio : 0);
+        this.drawMonsterUnit(
+          ctx,
+          u,
+          rig.state,
+          rx,
+          ry,
+          isActive,
+          isActive ? effectiveChargeRatio : 0,
+          koProgress,
+          koRec?.dirX ?? -u.facing,
+        );
         if (u.alive) {
           const scale = u.monsterScale ?? 1;
           const extraLift = Math.round((scale - 1) * 44) + 12;
@@ -569,8 +822,19 @@ export class BattleRenderer {
 
     ctx.restore(); // end world camera transform
 
-    // 8. Dramatic 0.52s "POW!" Ultimate Cut-In screen overlay
+    // 8. Clickable Off-Screen Enemy Edge Indicators during aiming phase (Desktop + Mobile!)
+    this.offscreenEnemyBadges = [];
+    if (!this.finisher?.active && engine.state.phase === 'aiming') {
+      this.drawOffscreenEnemyIndicators(ctx, engine, viewportWidth, viewportHeight);
+    }
+
+    // 9. Dramatic 0.52s "POW!" Ultimate Cut-In screen overlay
     this.vfx.renderUltimateOverlay(ctx, viewportWidth, viewportHeight);
+
+    // 10. Dramatic Two-Act Final Execution Kill-Cam Cinematic Staging Overlay!
+    if (this.finisher?.active) {
+      this.drawFinisherOverlay(ctx, viewportWidth, viewportHeight);
+    }
 
     ctx.restore();
 
@@ -954,8 +1218,11 @@ export class BattleRenderer {
     renderY: number,
     isActive: boolean,
     chargeRatio: number,
+    koProgress = 0,
+    koDirX = 1,
   ): void {
-    if (!unit.alive || !unit.monsterId) return;
+    const isDying = !unit.alive && koProgress > 0 && koProgress < 1;
+    if ((!unit.alive && !isDying) || !unit.monsterId) return;
     const sprite = getMonsterSpriteImage(unit.monsterId);
     const scale = unit.monsterScale ?? 1;
     const isStoryBoss = scale >= 1.24;
@@ -1003,6 +1270,33 @@ export class BattleRenderer {
 
     ctx.save();
     ctx.translate(renderX, renderY);
+
+    if (isDying) {
+      // Dramatic Story Monster Execution Arc: initial impact crush -> parabolic knockback spin -> shatter fade!
+      const p = koProgress;
+      const knockX = koDirX * p * 68;
+      const knockArcY = -Math.sin(Math.min(1, p * 1.1) * Math.PI) * 66 + p * p * 28;
+      const fadeAlpha = Math.max(0, 1 - Math.max(0, (p - 0.56) / 0.44));
+      const impactSquash = p < 0.14 ? 0.74 + (p / 0.14) * 0.36 : 1 + Math.sin(p * Math.PI) * 0.12;
+      const { sx: koSx, sy: koSy } = volumePreservingScale(impactSquash, 0.72, 1.28);
+
+      ctx.globalAlpha = fadeAlpha;
+      ctx.translate(knockX, -baseSize * 0.45 + knockArcY);
+      ctx.rotate(koDirX * p * 6.4);
+      ctx.scale((unit.facing === 1 ? -1 : 1) * koSx, koSy);
+      ctx.translate(0, baseSize * 0.45);
+
+      if (sprite) {
+        ctx.save();
+        if (p < 0.28 || (p > 0.44 && p < 0.6)) {
+          ctx.filter = 'brightness(2.35) contrast(1.2)';
+        }
+        ctx.drawImage(sprite, -baseSize * 0.5, -baseSize + 7, baseSize, baseSize);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
 
     // Physically coupled grounded contact shadow (tight beneath feet; shrinks ONLY for true flyers!)
     ctx.fillStyle = `rgba(7, 15, 28, ${(0.5 * shadow.alpha).toFixed(3)})`;
@@ -1189,6 +1483,251 @@ export class BattleRenderer {
     // Phase 2 threshold tick at 55%
     ctx.fillStyle = '#fff9db';
     ctx.fillRect(x - barW * 0.5 + barW * 0.55, y - 1, 2, barH + 2);
+    ctx.restore();
+  }
+
+  /**
+   * Draws clickable crimson-gold edge indicators pointing toward any living enemy unit
+   * currently outside the visible viewport (especially crucial on portrait mobile screens!).
+   */
+  private drawOffscreenEnemyIndicators(
+    ctx: CanvasRenderingContext2D,
+    engine: GameEngine,
+    vw: number,
+    vh: number,
+  ): void {
+    const active = engine.getActiveUnit();
+    if (!active || !active.alive) return;
+
+    const enemies = engine.state.units.filter((u) => u.alive && u.team !== active.team);
+    if (enemies.length === 0) return;
+
+    const marginX = 22;
+    const minY = Math.max(82, vh * 0.14);
+    const maxY = Math.max(minY + 60, vh - 210);
+    const pillH = 38;
+
+    const leftStack: Array<{ u: UnitState; sy: number; distM: number }> = [];
+    const rightStack: Array<{ u: UnitState; sy: number; distM: number }> = [];
+
+    for (const enemy of enemies) {
+      const sp = this.camera.worldToScreen(enemy.x, enemy.y - (enemy.isBoss ? 52 : 34), vw, vh);
+      if (sp.x >= marginX && sp.x <= vw - marginX && sp.y >= 40 && sp.y <= vh - 90) {
+        continue; // Already visible on screen!
+      }
+      const distM = Math.max(1, Math.round(Math.hypot(enemy.x - active.x, enemy.y - active.y) / 10));
+      const clampedY = Math.max(minY, Math.min(maxY, sp.y));
+      if (sp.x < vw * 0.5) {
+        leftStack.push({ u: enemy, sy: clampedY, distM });
+      } else {
+        rightStack.push({ u: enemy, sy: clampedY, distM });
+      }
+    }
+
+    const drawSideStack = (
+      items: Array<{ u: UnitState; sy: number; distM: number }>,
+      side: 'left' | 'right',
+    ) => {
+      items.sort((a, b) => a.sy - b.sy);
+      let lastBottom = minY - 8;
+      const pulse = Math.sin(this.timeSec * 5.2);
+
+      for (const item of items) {
+        const py = Math.max(lastBottom + 6, Math.min(maxY - pillH, item.sy - pillH * 0.5));
+        lastBottom = py + pillH;
+
+        const shortName =
+          item.u.name.length > 12 ? `${item.u.name.slice(0, 11)}…` : item.u.name;
+        const label = side === 'left' ? `◀ ${shortName}` : `${shortName} ▶`;
+        const sub = `${item.distM}m • VER`;
+
+        ctx.save();
+        ctx.font = '800 11px "Cinzel", Georgia, serif';
+        const textW = Math.max(ctx.measureText(label).width, 64);
+        const pillW = Math.min(132, Math.max(92, textW + 22));
+        const nudge = (side === 'right' ? 1 : -1) * (pulse * 2.5);
+        const px = side === 'left' ? 10 + nudge : vw - pillW - 10 + nudge;
+
+        this.offscreenEnemyBadges.push({
+          unitId: item.u.id,
+          x: Math.max(0, px - 6),
+          y: py - 4,
+          w: pillW + 12,
+          h: pillH + 8,
+        });
+
+        // Royal Crimson & Gold glassmorphic pill
+        const bgGrad = ctx.createLinearGradient(px, py, px, py + pillH);
+        bgGrad.addColorStop(0, 'rgba(122, 24, 30, 0.94)');
+        bgGrad.addColorStop(1, 'rgba(64, 14, 22, 0.95)');
+        ctx.fillStyle = bgGrad;
+        ctx.strokeStyle = `rgba(251, 211, 108, ${(0.78 + pulse * 0.18).toFixed(2)})`;
+        ctx.lineWidth = 1.9;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, pillH, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Enemy Name + Directional Arrow
+        ctx.fillStyle = '#fff3c9';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px + pillW * 0.5, py + 12);
+
+        // Distance + Tap to scout hint
+        ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#fecaca';
+        ctx.fillText(sub, px + pillW * 0.5, py + 23.5);
+
+        // Micro HP bar along bottom inside pill
+        const hpRatio = Math.max(0, Math.min(1, item.u.hp / Math.max(1, item.u.maxHp)));
+        const barX = px + 10;
+        const barW = pillW - 20;
+        const barY = py + pillH - 6.5;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(barX, barY, barW, 3.5);
+        ctx.fillStyle = item.u.isBoss ? '#f59e0b' : '#f87171';
+        ctx.fillRect(barX, barY, barW * hpRatio, 3.5);
+
+        ctx.restore();
+      }
+    };
+
+    drawSideStack(leftStack, 'left');
+    drawSideStack(rightStack, 'right');
+  }
+
+  /**
+   * Renders the dramatic Two-Act Final Execution Kill-Cam staging overlay:
+   * sliding cinematic letterbox bars, radial focus spotlight, and gilded execution banner!
+   */
+  private drawFinisherOverlay(
+    ctx: CanvasRenderingContext2D,
+    vw: number,
+    vh: number,
+  ): void {
+    const f = this.finisher;
+    if (!f || !f.active) return;
+
+    const el = f.elapsed;
+    const enterT = easeOutCubic(Math.min(1, el / 0.28));
+    const exitT = el > f.totalDuration - 0.3 ? Math.max(0, (f.totalDuration - el) / 0.3) : 1;
+    const alpha = Math.max(0, Math.min(1, enterT * exitT));
+
+    ctx.save();
+
+    // 1. Subtle radial spotlight vignette (Principle #3: Staging — keeps focus tightly on target!)
+    const vigGrad = ctx.createRadialGradient(
+      vw * 0.5,
+      vh * 0.48,
+      Math.min(vw, vh) * 0.22,
+      vw * 0.5,
+      vh * 0.5,
+      Math.max(vw, vh) * 0.72,
+    );
+    vigGrad.addColorStop(0, 'rgba(6, 12, 24, 0)');
+    vigGrad.addColorStop(1, `rgba(6, 12, 24, ${(0.52 * alpha).toFixed(3)})`);
+    ctx.fillStyle = vigGrad;
+    ctx.fillRect(0, 0, vw, vh);
+
+    // 2. Smoothly sliding top & bottom cinema letterbox bars
+    const maxBarH = Math.max(24, Math.min(44, Math.round(vh * 0.068)));
+    const barH = maxBarH * alpha;
+    ctx.fillStyle = '#050b16';
+    ctx.fillRect(0, 0, vw, barH);
+    ctx.fillRect(0, vh - barH, vw, barH);
+
+    // Gold hairline trim along letterbox inner edges
+    ctx.fillStyle = `rgba(245, 203, 105, ${(0.65 * alpha).toFixed(3)})`;
+    ctx.fillRect(0, barH - 1.5, vw, 1.5);
+    ctx.fillRect(0, vh - barH, vw, 1.5);
+
+    // 3. Initial bright golden impact flash pulse (0.00s - 0.22s)
+    if (el < 0.22) {
+      const flash = (1 - el / 0.22) * 0.32;
+      ctx.fillStyle = `rgba(255, 246, 200, ${flash.toFixed(3)})`;
+      ctx.fillRect(0, 0, vw, vh);
+    }
+
+    // 4. Heraldic Execution / Victory Banner bursting in with Principle #10 easeOutBack overshoot!
+    const bannerDelay = 0.08;
+    if (el >= bannerDelay) {
+      const bProgress = Math.min(1, (el - bannerDelay) / 0.34);
+      const popScale = easeOutBack(bProgress, 1.85);
+      const isAct2 = el >= 1.65;
+      const isSmall = vw < 520;
+
+      const headline = isAct2
+        ? f.winnerTeam === 'draw'
+          ? 'EMPATE REAL!'
+          : f.winnerTeam === this.localPlayerTeam
+            ? 'VITÓRIA REAL!'
+            : 'DERROTA!'
+        : f.isBoss
+          ? 'BOSS ANIQUILADO!'
+          : f.koReason === 'lava'
+            ? 'EXECUÇÃO NA LAVA!'
+            : f.koReason === 'water' || f.koReason === 'pitfall'
+              ? 'QUEDA FATAL!'
+              : 'EXECUÇÃO FINAL!';
+
+      const subtitle = isAct2
+        ? `${f.killerName} conquistou a arena`
+        : `${f.killerName} eliminou ${f.victimName}`;
+
+      const bannerY = barH + (isSmall ? 46 : 54);
+      const titleSize = isSmall ? 18 : 26;
+      const subSize = isSmall ? 11 : 13;
+
+      ctx.save();
+      ctx.translate(vw * 0.5, bannerY);
+      ctx.scale(popScale, popScale);
+      ctx.globalAlpha = Math.min(1, exitT);
+
+      ctx.font = `900 ${titleSize}px "Cinzel", Georgia, serif`;
+      const tw = ctx.measureText(headline).width;
+      const boxW = Math.min(vw - 24, Math.max(isSmall ? 240 : 320, tw + 56));
+      const boxH = isSmall ? 56 : 66;
+
+      // Dark royal crimson / sapphire plaque with forged gold border
+      const plaqueGrad = ctx.createLinearGradient(0, -boxH * 0.5, 0, boxH * 0.5);
+      if (isAct2) {
+        plaqueGrad.addColorStop(0, 'rgba(18, 52, 98, 0.94)');
+        plaqueGrad.addColorStop(1, 'rgba(8, 24, 52, 0.96)');
+      } else {
+        plaqueGrad.addColorStop(0, 'rgba(128, 22, 28, 0.95)');
+        plaqueGrad.addColorStop(1, 'rgba(52, 10, 18, 0.96)');
+      }
+      ctx.fillStyle = plaqueGrad;
+      ctx.strokeStyle = '#f6cb69';
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.roundRect(-boxW * 0.5, -boxH * 0.5, boxW, boxH, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Headline text with embossed shadow
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(12, 16, 28, 0.85)';
+      ctx.fillText(headline, 0, -6 + 2);
+      ctx.fillStyle = isAct2 ? '#ffe588' : '#fff3c4';
+      ctx.fillText(headline, 0, -6);
+
+      // Subtitle
+      ctx.font = `700 ${subSize}px system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = isAct2 ? '#bae6fd' : '#fecaca';
+      ctx.fillText(subtitle, 0, 16);
+
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 }
