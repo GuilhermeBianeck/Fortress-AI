@@ -106,20 +106,24 @@ export class GameEngine {
   private inBonusTurn = false;
   private lastAttackerByUnit = new Map<string, string>();
   private enableTurnTimer: boolean;
-  private windScale: number;
   private minionCounter = 0;
 
   constructor(options: MatchInitOptions, events?: TypedEventBus) {
     this.events = events ?? new TypedEventBus();
     this.physics = getPhysicsConfig();
     this.enableTurnTimer = options.enableTurnTimer ?? true;
-    this.windScale = options.windScale ?? 1;
+    const windScale = clamp(options.windScale ?? 1, 0, 1.5);
     this.prng = new Mulberry32(options.seed);
     this.terrain = TerrainBitmask.generate(options.mapId, options.seed);
 
     const mapCfg = getMapConfig(options.mapId);
-    const initialWind =
-      Math.round(this.prng.nextFloat(-5.5, 5.5) * mapCfg.windBias * this.windScale * 10) / 10;
+    const windCeiling =
+      windScale === 1
+        ? 10
+        : Math.min(10, Math.max(0, Math.round(10 * windScale * 10) / 10));
+    const rawInitialWind =
+      Math.round(this.prng.nextFloat(-5.5, 5.5) * mapCfg.windBias * windScale * 10) / 10;
+    const initialWind = clamp(rawInitialWind, -windCeiling, windCeiling);
 
     const defaultItemUses = {} as Record<ItemId, number>;
     for (const item of getAllItems()) {
@@ -218,6 +222,7 @@ export class GameEngine {
       activeUnitId: units[0]?.id ?? '',
       turnTimerSec: DEFAULT_TURN_TIMER_SEC,
       wind: initialWind,
+      windScale,
       suddenDeath: false,
       suddenDeathWaterY: initialWaterY,
       nextProjectileId: 1,
@@ -1218,12 +1223,6 @@ export class GameEngine {
         return;
       }
       if (!outcome.skippedDueToFreeze) {
-        if (this.windScale !== 1) {
-          this.state.wind = Math.max(
-            -10,
-            Math.min(10, Math.round(this.state.wind * this.windScale * 10) / 10),
-          );
-        }
         return;
       }
     }

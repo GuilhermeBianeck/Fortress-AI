@@ -147,6 +147,7 @@ export interface ProfileSnapshot {
   transactions: readonly LedgerTransaction[];
   claimableBattlePassCount: number;
   claimableQuestsCount: number;
+  matchesPlayed: number;
 }
 
 export interface ProfileStoreOptions {
@@ -828,6 +829,7 @@ export class ProfileStore {
 
     const claimableBp = this.battlePass.getClaimableRewards().length;
     const claimableQuests = this.quests.getClaimableQuests().length;
+    const matchesPlayed = this.getMatchesPlayed();
 
     const snapshot: ProfileSnapshot = Object.freeze({
       version: this.version,
@@ -843,11 +845,25 @@ export class ProfileStore {
       transactions: this.ledger.getTransactions(),
       claimableBattlePassCount: claimableBp,
       claimableQuestsCount: claimableQuests,
+      matchesPlayed,
     });
 
     this.cachedSnapshot = snapshot;
     return snapshot;
   };
+
+  /**
+   * Returns total settled local/PvE matches persisted in the append-only ledger.
+   */
+  getMatchesPlayed(): number {
+    let count = 0;
+    for (const tx of this.ledger.getTransactions()) {
+      if (tx.itemId === 'match_reward' && tx.delta > 0) {
+        count++;
+      }
+    }
+    return count;
+  }
 
   // ============================================================================
   // INTERNAL HELPERS

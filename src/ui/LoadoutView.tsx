@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Coins, Cpu, Crosshair, Lock, Map as MapIcon, Play, ShieldCheck, Shuffle, Sparkles } from 'lucide-react';
+import { ArrowLeft, Coins, Cpu, Crosshair, Lock, Map as MapIcon, Play, ShieldCheck, Shuffle, Sparkles, Wind } from 'lucide-react';
 import type { AIArchetype, AIDifficulty, MapId, WeaponClass, WeaponId } from '@shared/types';
 import { getAllMaps, getAllWeapons } from '@core/index';
+import { computeWindExperienceProfile, type WindExperienceProfile } from '@gameplay/index';
 import type { ProfileStore } from '@economy/index';
 import { getAssetUrl } from '@render/assetLoader';
 import { PAGE_BACKDROPS, resolveMapRealmArt } from '@sprites/aaaArt';
@@ -18,6 +19,7 @@ export interface LoadoutConfig {
 export interface LoadoutViewProps {
   config: LoadoutConfig;
   profileStore?: ProfileStore;
+  windExperienceProfile?: WindExperienceProfile;
   onChange: (next: LoadoutConfig) => void;
   onDeploy: () => void;
   onBack: () => void;
@@ -47,6 +49,7 @@ const EMPTY_SUB = () => () => {};
 export const LoadoutView: React.FC<LoadoutViewProps> = ({
   config,
   profileStore,
+  windExperienceProfile,
   onChange,
   onDeploy,
   onBack,
@@ -54,6 +57,17 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
   const snap = useSyncExternalStore(
     profileStore ? profileStore.subscribe : EMPTY_SUB,
     profileStore ? profileStore.getSnapshot : () => null,
+  );
+  const matchesPlayed = snap?.matchesPlayed ?? 0;
+  const battlePassXp = snap?.battlePass.xp ?? 0;
+  const resolvedWindProfile = useMemo(
+    () =>
+      windExperienceProfile ??
+      computeWindExperienceProfile({
+        localMatchesPlayed: matchesPlayed,
+        battlePassXp,
+      }),
+    [windExperienceProfile, matchesPlayed, battlePassXp],
   );
   const [classFilter, setClassFilter] = useState<WeaponClassFilter>('all');
   const [inspectedWeaponId, setInspectedWeaponId] = useState<WeaponId>(config.weaponId);
@@ -273,6 +287,12 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
                 <span className="royal-chip-pill is-sapphire font-mono">DMG {inspectedWeapon.baseDamage}</span>
                 <span className="royal-chip-pill is-sapphire font-mono">CRV {inspectedWeapon.carveRadius}</span>
                 <span className="royal-chip-pill is-sapphire font-mono">DLY {inspectedWeapon.turnDelay}</span>
+                <span
+                  className="royal-chip-pill is-sapphire font-mono"
+                  title="How strongly crosswinds push this projectile mid-flight"
+                >
+                  WIND {inspectedWeapon.windFactor <= 0.4 ? 'LOW' : inspectedWeapon.windFactor >= 1.1 ? 'HIGH' : 'MED'}
+                </span>
               </div>
             ) : (
               <button
@@ -474,6 +494,25 @@ export const LoadoutView: React.FC<LoadoutViewProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Progressive Wind Mastery Status */}
+              <div
+                data-testid="loadout-wind-progression"
+                className="rounded-xl border border-[#72dcff]/45 bg-[#081a36]/90 p-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[#9be8ff]">
+                    <Wind className="h-3.5 w-3.5 shrink-0 text-[#72dcff]" />
+                    <span>{resolvedWindProfile.tierLabel}</span>
+                  </div>
+                  <span className="rounded border border-[#72dcff]/50 bg-[#061328] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#dff7ff]">
+                    {Math.round(resolvedWindProfile.windScale * 100)}% WIND (MAX ±{resolvedWindProfile.maxWindCap.toFixed(1)})
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-[#bfd8f3]">
+                  {resolvedWindProfile.tierSummary}
+                </p>
               </div>
             </div>
           </div>

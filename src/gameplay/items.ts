@@ -53,7 +53,8 @@ export function applyTacticalItem(
     }
     case 'wind_reversal': {
       const prev = state.wind;
-      state.wind = prev === 0 ? 4.5 : -prev;
+      const scale = Math.min(1, Math.max(0.2, state.windScale ?? 1));
+      state.wind = prev === 0 ? Math.round(4.5 * scale * 10) / 10 : -prev;
       events.emit('WIND_CHANGED', { previousWind: prev, wind: state.wind });
       break;
     }

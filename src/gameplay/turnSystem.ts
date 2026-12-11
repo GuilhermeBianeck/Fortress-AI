@@ -7,7 +7,6 @@ import {
   SUDDEN_DEATH_TURN,
   UNIT_BASE_AP,
   WIND_MAX,
-  WIND_MIN,
 } from '@shared/constants';
 import type { TypedEventBus } from '@shared/events';
 import type { EngineState, UnitState } from '@shared/types';
@@ -90,12 +89,17 @@ export function beginNextTurn(
   state.turnNumber++;
   state.turnTimerSec = DEFAULT_TURN_TIMER_SEC;
 
-  // Wind variation each turn, scaled by map windBias
+  // Wind variation each turn, scaled by map windBias and match windScale (experience / stage)
   const mapCfg = getMapConfig(state.mapId);
+  const windScale = state.windScale ?? 1;
   const prevWind = state.wind;
-  const delta = prng.nextFloat(-3.2, 3.2) * mapCfg.windBias;
+  const delta = prng.nextFloat(-3.2, 3.2) * mapCfg.windBias * windScale;
+  const windCeiling =
+    windScale === 1
+      ? WIND_MAX
+      : Math.min(WIND_MAX, Math.max(0, Math.round(WIND_MAX * windScale * 10) / 10));
   let nextWind = Math.round((state.wind * 0.72 + delta) * 10) / 10;
-  nextWind = Math.max(WIND_MIN, Math.min(WIND_MAX, nextWind));
+  nextWind = Math.max(-windCeiling, Math.min(windCeiling, nextWind));
   state.wind = nextWind;
   if (Math.abs(nextWind - prevWind) > 0.05) {
     events.emit('WIND_CHANGED', { previousWind: prevWind, wind: nextWind });

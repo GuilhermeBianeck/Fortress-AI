@@ -25,6 +25,10 @@ import {
   type MatchInitOptions,
 } from '@core/index';
 import {
+  computeWindExperienceProfile,
+  type WindExperienceProfile,
+} from '@gameplay/index';
+import {
   MatchPerformanceTracker,
   saveLocalBattleRecap,
 } from '../platform/matchPerformanceTracker';
@@ -62,6 +66,7 @@ export interface BattleSceneProps {
   storyStage?: StoryStageDef | null;
   storyStore?: StoryStore | null;
   extendedAimSight?: boolean;
+  windExperienceProfile?: WindExperienceProfile;
   onPlayAgain: () => void;
   onReturnMenu: () => void;
   onReturnStoryMap?: () => void;
@@ -182,6 +187,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   storyStage = null,
   storyStore = null,
   extendedAimSight = false,
+  windExperienceProfile,
   onPlayAgain,
   onReturnMenu,
   onReturnStoryMap,
@@ -203,6 +209,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   const [scoutingTargetName, setScoutingTargetName] = useState<string | null>(null);
   const [postMatchOpen, setPostMatchOpen] = useState(false);
   const [hideHud, setHideHud] = useState(false);
+  const [captureActive, setCaptureActive] = useState(false);
   const manualStepRef = useRef(false);
   const manualFrameIndexRef = useRef(0);
   const captureEventLogRef = useRef<
@@ -348,7 +355,6 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
   }, []);
 
   const assetsRef = useRef<LoadedAssets | null>(assets);
-  assetsRef.current = assets;
 
   // Initialize deterministic engine, renderer, audio SFX/wind, quests, and multiplayer callbacks
   useEffect(() => {
@@ -382,9 +388,19 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         ? engine.getUnit(localPlayerId)?.team
         : 'alpha') ?? 'alpha';
 
+    const initialWindExp = computeWindExperienceProfile({
+      localMatchesPlayed: profileStore.getMatchesPlayed(),
+      storyStagesCompleted: storyStore ? storyStore.getSnapshot().completedCount : 0,
+      battlePassXp: profileStore.getSnapshot().battlePass.xp,
+    });
+
     const renderer = new BattleRenderer();
     if (assetsRef.current) renderer.setAssets(assetsRef.current);
     renderer.setExtendedAimSight(Boolean(extendedAimSight));
+    renderer.setWindExperienceAssist(
+      isMultiplayer ? 22 : initialWindExp.aimSightSteps,
+      isMultiplayer ? 0.65 : initialWindExp.driftGuideStrength,
+    );
     renderer.setPlayerTeam(playerTeam);
     renderer.attachEngine(engine);
     rendererRef.current = renderer;
@@ -754,6 +770,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
         setManualStepMode: (enabled) => {
           manualStepRef.current = enabled;
+          setCaptureActive(enabled);
           if (enabled) {
             manualFrameIndexRef.current = 0;
           }
@@ -959,6 +976,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           setHudState(structuredClone(engine.state));
         },
         setCaptureGrade: (grade) => {
+          setCaptureActive(Boolean(grade?.enabled));
           renderer.setCaptureGrade(grade);
           const canvas = canvasRef.current;
           if (canvas) {
@@ -1015,10 +1033,20 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
 
   // Keep renderer updated if assets arrive slightly after mount
   useEffect(() => {
+    assetsRef.current = assets;
     if (assets && rendererRef.current) {
       rendererRef.current.setAssets(assets);
     }
   }, [assets]);
+
+  // Sync wind experience aiming assist whenever profile updates
+  useEffect(() => {
+    if (!rendererRef.current || !windExperienceProfile) return;
+    rendererRef.current.setWindExperienceAssist(
+      isMultiplayer ? 22 : windExperienceProfile.aimSightSteps,
+      isMultiplayer ? 0.65 : windExperienceProfile.driftGuideStrength,
+    );
+  }, [isMultiplayer, windExperienceProfile]);
 
   // Cancel held inputs cleanly if browser window loses focus
   useEffect(() => {
@@ -1789,6 +1817,8 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           onCenterCamera={handleCenterCamera}
           onScoutEnemy={handleScoutEnemy}
           scoutingTargetName={scoutingTargetName}
+          windExperienceProfile={windExperienceProfile}
+          suppressCoachingAlerts={captureActive}
           onOpenAudio={onOpenAudio}
           onExitMenu={() => {
             if (!settledRef.current && engineRef.current) {

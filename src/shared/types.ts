@@ -296,6 +296,7 @@ export interface EngineState {
   activeUnitId: string;
   turnTimerSec: number;
   wind: number; // -10 .. +10
+  windScale?: number; // Experience/stage wind multiplier (0.14 .. 1.40, default 1)
   suddenDeath: boolean;
   suddenDeathWaterY: number;
   nextProjectileId: number;

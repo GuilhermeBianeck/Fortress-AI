@@ -161,11 +161,15 @@ export const StoryCampaignView: React.FC<StoryCampaignViewProps> = ({
     : armoryWeaponId;
 
   const windBadgeLabel =
-    selectedStage.windScale <= 0.4
+    selectedStage.windScale <= 0.25
       ? 'Calm Breeze'
-      : selectedStage.windScale >= 1.25
-        ? 'Fierce Gale'
-        : 'Dynamic Wind';
+      : selectedStage.windScale <= 0.5
+        ? 'Gentle Breeze'
+        : selectedStage.windScale <= 0.78
+          ? 'Moderate Wind'
+          : selectedStage.windScale >= 1.2
+            ? 'Fierce Gale'
+            : 'Dynamic Wind';
 
   return (
     <div

@@ -189,7 +189,10 @@ export function executeBossTurn(
         callbacks.spawnLaserBlast(boss, tel.targetX, tel.targetY, tel.radius, 185);
         break;
       case 'wind_storm': {
-        const stormWind = prng.next() < 0.5 ? -9.5 : 9.5;
+        const stormScale = Math.max(0.35, Math.min(1.25, state.windScale ?? 1));
+        const baseStorm = prng.next() < 0.5 ? -9.5 : 9.5;
+        const stormWind =
+          stormScale === 1 ? baseStorm : Math.round(baseStorm * stormScale * 10) / 10;
         callbacks.triggerWindStorm(boss, stormWind);
         callbacks.spawnMeteorVolley(boss, tel.targetX, 2, 95);
         break;

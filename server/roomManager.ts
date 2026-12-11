@@ -16,6 +16,7 @@ import {
   type WeaponId,
 } from '@shared/types';
 import { GameEngine } from '@core/engine';
+import { computeWindExperienceProfile } from '@gameplay/windProgression';
 import {
   analyzePlayerShotsForAimbot,
   TokenBucketLimiter,
@@ -572,11 +573,29 @@ export class RoomManager {
     room.pendingShotByUnit.clear();
     room.settled = false;
 
+    let roomWindScale = 1;
+    if (this.db) {
+      const dbMatchCounts: number[] = [];
+      for (const p of room.info.players) {
+        const profile = this.db.getAccountProfile(p.playerId);
+        if (profile) {
+          dbMatchCounts.push(this.db.getCareerStats(p.playerId).matchesPlayed);
+        }
+      }
+      if (dbMatchCounts.length > 0) {
+        const minMatches = Math.min(...dbMatchCounts);
+        roomWindScale = computeWindExperienceProfile({
+          onlineMatchesPlayed: minMatches,
+        }).windScale;
+      }
+    }
+
     room.engine = new GameEngine({
       seed: room.seed,
       mapId: room.info.mapId as MapId,
       mode: 'multiplayer_pvp',
       enableTurnTimer: false, // Server owns authoritative turn timer
+      windScale: roomWindScale,
       units: room.info.players.map((p) => ({
         id: p.playerId,
         name: p.name,

@@ -159,7 +159,10 @@ export class BattleRenderer {
   private offscreenEnemyBadges: OffscreenEnemyBadge[] = [];
   private localPlayerTeam: 'alpha' | 'bravo' = 'alpha';
   private extendedAimSight = false;
+  private aimSightSteps = 22;
+  private driftGuideStrength = 0.65;
   private timeSec = 0;
+  private windScrollPx = 0;
   private cloudScrollPx = 0;
   private captureGrade: CapturePostGrade | null = null;
   private suppressAimGuide = false;
@@ -182,6 +185,11 @@ export class BattleRenderer {
 
   setExtendedAimSight(enabled: boolean): void {
     this.extendedAimSight = enabled;
+  }
+
+  setWindExperienceAssist(aimSightSteps: number, driftGuideStrength: number): void {
+    this.aimSightSteps = Math.max(22, Math.min(42, Math.round(aimSightSteps)));
+    this.driftGuideStrength = Math.max(0, Math.min(1, driftGuideStrength));
   }
 
   setPlayerTeam(team: 'alpha' | 'bravo'): void {
@@ -554,8 +562,11 @@ export class BattleRenderer {
       return { hitStopped: false };
     }
 
-    // Drift clouds gently with battlefield wind
+    // Drift clouds & atmospheric wind ribbons with battlefield wind
     this.cloudScrollPx = (this.cloudScrollPx + (10 + engine.state.wind * 4.2) * dt) % 2400;
+    const windSign = engine.state.wind >= 0 ? 1 : -1;
+    const windSpeedPx = (58 + Math.abs(engine.state.wind) * 42) * windSign;
+    this.windScrollPx = (this.windScrollPx + windSpeedPx * dt) % 3200;
 
     // Keep terrain synced if snapshot replaced terrain wholesale
     this.terrainRenderer.syncIfReplaced(engine.terrain);
@@ -688,6 +699,9 @@ export class BattleRenderer {
     // -------------------------------------------------------------------------
     ctx.save();
     this.drawParallaxBackground(ctx, engine.state.mapId, viewportWidth, viewportHeight);
+    if (!this.captureGrade?.enabled) {
+      this.drawAtmosphericWindStreamlines(ctx, engine.state.wind, viewportWidth, viewportHeight);
+    }
 
     // Apply dynamic world camera transform
     ctx.save();
@@ -1030,6 +1044,61 @@ export class BattleRenderer {
     ctx.fillRect(0, 0, vw, vh);
   }
 
+  private drawAtmosphericWindStreamlines(
+    ctx: CanvasRenderingContext2D,
+    wind: number,
+    vw: number,
+    vh: number,
+  ): void {
+    const absWind = Math.abs(wind);
+    if (absWind < 0.75) return;
+
+    const norm = Math.min(1, (absWind - 0.5) / 8.5);
+    const ribbonCount = Math.min(11, Math.max(3, Math.round(2 + absWind * 1.05)));
+    const dir = wind >= 0 ? 1 : -1;
+    const baseLen = 68 + norm * 140;
+    const span = vw + baseLen * 2 + 160;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < ribbonCount; i++) {
+      const seedPhase = i * 137.5;
+      const laneRatio = 0.11 + ((i * 0.618034) % 1) * 0.56;
+      const speedMul = 0.78 + (i % 4) * 0.16;
+      const rawX = (this.windScrollPx * speedMul + seedPhase * 9.3 * dir) % span;
+      const headX = dir > 0 ? ((rawX + span) % span) - baseLen : vw + baseLen - (((-rawX) % span + span) % span);
+      const tailX = headX - dir * baseLen * (0.75 + (i % 3) * 0.18);
+      const midX = (headX + tailX) * 0.5;
+      const baseY = vh * laneRatio + Math.sin(this.timeSec * 1.6 + i * 1.9) * (6 + norm * 10);
+      const waveAmp = (4 + norm * 9) * (i % 2 === 0 ? 1 : -1);
+
+      const alpha = (0.08 + norm * 0.22) * (0.72 + (i % 3) * 0.14);
+      const grad = ctx.createLinearGradient(tailX, baseY, headX, baseY);
+      grad.addColorStop(0, 'rgba(220, 244, 255, 0)');
+      grad.addColorStop(
+        0.55,
+        absWind >= 5.5
+          ? `rgba(255, 224, 158, ${alpha.toFixed(3)})`
+          : `rgba(214, 243, 255, ${alpha.toFixed(3)})`,
+      );
+      grad.addColorStop(
+        0.92,
+        absWind >= 7.5
+          ? `rgba(255, 176, 124, ${(alpha * 1.25).toFixed(3)})`
+          : `rgba(240, 250, 255, ${(alpha * 1.15).toFixed(3)})`,
+      );
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.3 + norm * 1.7;
+      ctx.beginPath();
+      ctx.moveTo(tailX, baseY);
+      ctx.quadraticCurveTo(midX, baseY + waveAmp, headX, baseY - waveAmp * 0.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private drawHazardWater(ctx: CanvasRenderingContext2D, engine: GameEngine): void {
     const mapCfg = getMapConfig(engine.state.mapId);
     const waterY = engine.state.suddenDeathWaterY;
@@ -1163,9 +1232,12 @@ export class BattleRenderer {
         engine.state.suddenDeathWaterY,
         true,
       );
-      // Draw the exact opening arc (extended to 38 steps when Ranger's Wind Sight / Sovereign Aura PvE perk is active!)
+      // Draw the exact opening arc (extended automatically for beginners or when Ranger's Wind Sight PvE perk is active!)
       const isCapture = Boolean(this.captureGrade?.enabled);
-      let maxDots = Math.min(sim.points.length, isCapture ? 46 : this.extendedAimSight ? 38 : 22);
+      const targetSightDots = isCapture
+        ? 46
+        : Math.max(this.extendedAimSight ? 38 : 22, this.aimSightSteps);
+      let maxDots = Math.min(sim.points.length, targetSightDots);
       if (isCapture) {
         // Clamp trajectory arc before top HUD / editorial headline band so zero dots or target rings clip top UI!
         const minSafeScreenY = Math.max(76, viewportHeight * 0.22);
@@ -1174,6 +1246,92 @@ export class BattleRenderer {
           if (sy < minSafeScreenY) {
             maxDots = i;
             break;
+          }
+        }
+      }
+
+      // Zero-Wind Reference Ghost Arc + Horizontal Wind-Push Vectors so beginners SEE wind bending their shot!
+      if (
+        !isCapture &&
+        this.driftGuideStrength > 0.05 &&
+        Math.abs(engine.state.wind) >= 0.65 &&
+        weapon.windFactor > 0.05 &&
+        maxDots > 5
+      ) {
+        const simNoWind = simulateBallisticShot(
+          exactMuzzle.x,
+          exactMuzzle.y,
+          exactWorld,
+          previewPower,
+          weapon,
+          0,
+          getPhysicsConfig(),
+          engine.terrain,
+          engine.state.units,
+          unit.id,
+          engine.state.suddenDeathWaterY,
+          true,
+        );
+        const ghostDots = Math.min(maxDots, simNoWind.points.length);
+        if (ghostDots > 5) {
+          const endWindPt = sim.points[ghostDots - 1]!;
+          const endCalmPt = simNoWind.points[ghostDots - 1]!;
+          const endDriftX = endWindPt.x - endCalmPt.x;
+          if (Math.abs(endDriftX) >= 4.5) {
+            const gAlpha = Math.min(0.62, (0.28 + Math.min(1, Math.abs(endDriftX) / 70) * 0.28) * (0.55 + this.driftGuideStrength * 0.45));
+            ctx.save();
+            // 1. Dashed Silver-Blue Zero-Wind Baseline ("where shot goes in 0 wind")
+            ctx.beginPath();
+            for (let i = 1; i < ghostDots; i++) {
+              const gp = simNoWind.points[i]!;
+              if (i === 1) ctx.moveTo(gp.x, gp.y);
+              else ctx.lineTo(gp.x, gp.y);
+            }
+            ctx.strokeStyle = `rgba(190, 228, 255, ${gAlpha.toFixed(3)})`;
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 2. Sideways Wind-Push Vectors connecting Zero-Wind baseline -> Wind-Curved trajectory
+            const anchorIndices = [Math.floor(ghostDots * 0.58), ghostDots - 1];
+            const isStrongPush = Math.abs(engine.state.wind) >= 5.0;
+            const vecColor = isStrongPush
+              ? `rgba(255, 152, 92, ${Math.min(0.9, gAlpha * 1.45).toFixed(3)})`
+              : `rgba(122, 228, 255, ${Math.min(0.88, gAlpha * 1.4).toFixed(3)})`;
+            ctx.strokeStyle = vecColor;
+            ctx.fillStyle = vecColor;
+            ctx.lineWidth = 1.9;
+            for (const idx of anchorIndices) {
+              const cp = simNoWind.points[idx];
+              const wp = sim.points[idx];
+              if (!cp || !wp) continue;
+              const dx = wp.x - cp.x;
+              const dy = wp.y - cp.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 7) continue;
+              ctx.beginPath();
+              ctx.moveTo(cp.x, cp.y);
+              ctx.lineTo(wp.x, wp.y);
+              ctx.stroke();
+              // Small directional arrowhead pointing toward the wind-bent arc
+              const uxVec = dx / dist;
+              const uyVec = dy / dist;
+              const headLen = Math.min(6.5, dist * 0.42);
+              ctx.beginPath();
+              ctx.moveTo(wp.x, wp.y);
+              ctx.lineTo(
+                wp.x - uxVec * headLen - uyVec * headLen * 0.58,
+                wp.y - uyVec * headLen + uxVec * headLen * 0.58,
+              );
+              ctx.lineTo(
+                wp.x - uxVec * headLen + uyVec * headLen * 0.58,
+                wp.y - uyVec * headLen - uxVec * headLen * 0.58,
+              );
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
           }
         }
       }
@@ -1249,9 +1407,14 @@ export class BattleRenderer {
       ctx.stroke();
 
       // Floating Royal Brass readout badge above pointer (clamped inside visible viewport!)
+      const absLiveWind = Math.abs(engine.state.wind);
+      const windSuffix =
+        !this.captureGrade?.enabled && absLiveWind >= 1.2 && !preview.cancelled
+          ? ` • ${engine.state.wind > 0 ? '→' : '←'} ${absLiveWind.toFixed(1)}`
+          : '';
       const text = preview.cancelled
         ? 'CANCEL'
-        : `${Math.round(preview.angleDeg)}° • ${Math.round(preview.power)} PWR`;
+        : `${Math.round(preview.angleDeg)}° • ${Math.round(preview.power)} PWR${windSuffix}`;
       ctx.font = '800 12px "Cinzel", Georgia, serif';
       const padW = Math.max(82, ctx.measureText(text).width + 20);
       const halfViewW = viewportWidth / (2 * Math.max(0.5, this.camera.zoom));

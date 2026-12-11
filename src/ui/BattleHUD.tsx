@@ -1,4 +1,4 @@
-import React, { useRef, useState, type CSSProperties } from 'react';
+import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -23,7 +23,12 @@ import type {
   WeaponId,
 } from '@shared/types';
 import { getAllComboModifiers, getAllItems, getAllWeapons, getMapConfig, getWeaponConfig } from '@core/index';
-import { getTurnOrderPreview } from '@gameplay/index';
+import {
+  describeWindTactics,
+  getTurnOrderPreview,
+  type WindExperienceProfile,
+  type WindSeverityLevel,
+} from '@gameplay/index';
 import { getAssetUrl } from '@render/assetLoader';
 import { battleArt } from '@sprites/battleArt';
 
@@ -51,6 +56,8 @@ export interface BattleHUDProps {
   onCenterCamera: () => void;
   onScoutEnemy?: () => void;
   scoutingTargetName?: string | null;
+  windExperienceProfile?: WindExperienceProfile;
+  suppressCoachingAlerts?: boolean;
   onOpenAudio: () => void;
   onExitMenu: () => void;
 }
@@ -71,6 +78,42 @@ const COMBO_SHORT_LABEL: Record<ComboModifierId, string> = {
   damage_50: '+50%',
   triple_shot: '×3 Shot',
   double_turn: '+Turn',
+};
+
+const WIND_SEVERITY_STYLES: Record<
+  WindSeverityLevel,
+  { text: string; barLit: string; pillBorder: string; pillBg: string }
+> = {
+  calm: {
+    text: 'text-[#95e5ff]',
+    barLit: 'bg-[#7cdfff]',
+    pillBorder: 'border-[#7cdfff]/50',
+    pillBg: 'bg-[#0b2546]/92',
+  },
+  breeze: {
+    text: 'text-[#73f3c6]',
+    barLit: 'bg-[#56ebb7]',
+    pillBorder: 'border-[#56ebb7]/55',
+    pillBg: 'bg-[#092b29]/92',
+  },
+  moderate: {
+    text: 'text-[#ffe180]',
+    barLit: 'bg-[#ffd257]',
+    pillBorder: 'border-[#ffd257]/65',
+    pillBg: 'bg-[#2c2108]/92',
+  },
+  strong: {
+    text: 'text-[#ffa34b]',
+    barLit: 'bg-[#ff9233]',
+    pillBorder: 'border-[#ff9233]/75',
+    pillBg: 'bg-[#361a07]/94',
+  },
+  gale: {
+    text: 'text-[#ff725e]',
+    barLit: 'bg-[#ff5a47] animate-pulse',
+    pillBorder: 'border-[#ff6a57]/80',
+    pillBg: 'bg-[#3d1012]/95',
+  },
 };
 
 function computeBarPower(el: HTMLElement, clientX: number): number {
@@ -104,11 +147,14 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   onCenterCamera,
   onScoutEnemy,
   scoutingTargetName = null,
+  windExperienceProfile,
+  suppressCoachingAlerts = false,
   onOpenAudio,
   onExitMenu,
 }) => {
   const [emoteOpen, setEmoteOpen] = useState(false);
   const [weaponOpen, setWeaponOpen] = useState(false);
+  const [dismissedAdvisoryTurn, setDismissedAdvisoryTurn] = useState<number>(0);
 
   // Pointer capture tracking for interactive Power Bar scrub & FIRE hold button
   const powerTrackRef = useRef<HTMLDivElement | null>(null);
@@ -126,10 +172,37 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 
   const windMag = Math.abs(state.wind).toFixed(1);
   const windDir = state.wind > 0.15 ? '→' : state.wind < -0.15 ? '←' : '•';
+  const windInfo = describeWindTactics(
+    state.wind,
+    canControl && displayUnit ? displayUnit.facing : undefined,
+  );
+  const windStyle = WIND_SEVERITY_STYLES[windInfo.severity];
   const timerSec = Math.ceil(state.turnTimerSec);
   const timerUrgent = timerSec <= 5 && state.phase === 'aiming';
 
   const powerActive = isCharging || chargingPower >= MIN_POWER;
+
+  const isBeginnerCoaching = Boolean(windExperienceProfile?.showCoachingTips);
+  const shouldShowWindAdvisory =
+    !suppressCoachingAlerts &&
+    canControl &&
+    state.phase === 'aiming' &&
+    !powerActive &&
+    dismissedAdvisoryTurn !== state.turnNumber &&
+    windInfo.coachingTip !== null &&
+    (isBeginnerCoaching || windInfo.severity === 'strong' || windInfo.severity === 'gale');
+
+  const windAdvisory = shouldShowWindAdvisory ? windInfo.coachingTip : null;
+
+  // Auto-fade the turn-start wind advisory after 5.2s via async timer callback
+  useEffect(() => {
+    if (!windAdvisory) return;
+    const turnToDismiss = state.turnNumber;
+    const timer = window.setTimeout(() => {
+      setDismissedAdvisoryTurn(turnToDismiss);
+    }, 5200);
+    return () => window.clearTimeout(timer);
+  }, [state.turnNumber, windAdvisory]);
   const livePower = powerActive ? Math.max(0, Math.min(100, chargingPower)) : 0;
   const shownPowerNum = powerActive ? Math.round(livePower) : Math.round(displayUnit?.lastPower ?? 0);
 
@@ -201,11 +274,40 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             >
               {phaseHeadline}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#85dfff]">
+            <div className={`flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold ${windStyle.text}`}>
               <Wind className="h-3.5 w-3.5 shrink-0" />
               <span>
                 WIND {windDir} {windMag}
               </span>
+              {/* 5-bar instant visual wind intensity meter */}
+              <span
+                className="inline-flex items-end gap-[2px] rounded bg-[#051226]/75 px-1 py-0.5"
+                data-testid="hud-wind-meter"
+                title={`${windInfo.severityLabel} (${windMag} / 10)`}
+                aria-label={`Wind strength ${windInfo.meterBars} of 5 (${windInfo.severityLabel})`}
+              >
+                {([1, 2, 3, 4, 5] as const).map((bar) => (
+                  <span
+                    key={bar}
+                    style={{ height: `${5 + bar * 1.4}px` }}
+                    className={`w-[3px] rounded-[1px] transition-colors ${
+                      bar <= windInfo.meterBars ? windStyle.barLit : 'bg-[#214169]/65'
+                    }`}
+                  />
+                ))}
+              </span>
+              {canControl && windInfo.relation !== 'calm' && (
+                <span
+                  data-testid="hud-wind-relation"
+                  className={`rounded border px-1 py-[1px] text-[9px] font-black uppercase tracking-wide ${
+                    windInfo.relation === 'headwind'
+                      ? 'border-[#ff9c59]/65 bg-[#3b1908]/85 text-[#ffc599]'
+                      : 'border-[#5cecb8]/60 bg-[#082d27]/85 text-[#a7ffe0]'
+                  }`}
+                >
+                  {windInfo.relationShortLabel}
+                </span>
+              )}
               <span className="hidden text-[#e6b348]/60 sm:inline">•</span>
               <span className="hidden text-[10px] font-bold text-[#ffe6a3] sm:inline" data-testid="hud-map-name">
                 {getMapConfig(state.mapId).name}
@@ -335,6 +437,26 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Non-blocking Turn-Start Wind Gust & Beginner Wind Coaching Pill (hides immediately when aiming/charging!) */}
+      {windAdvisory &&
+        !scoutingTargetName &&
+        canControl &&
+        state.phase === 'aiming' &&
+        !powerActive &&
+        !suppressCoachingAlerts && (
+          <div className="pointer-events-none fixed inset-x-0 top-[62px] z-20 flex justify-center px-3 sm:top-[72px]">
+            <button
+              type="button"
+              data-testid="hud-wind-advisory"
+              onClick={() => setDismissedAdvisoryTurn(state.turnNumber)}
+              className={`pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-[11px] font-bold text-[#f2f8ff] shadow-[0_6px_18px_rgba(0,0,0,0.5)] backdrop-blur-sm transition ${windStyle.pillBorder} ${windStyle.pillBg}`}
+            >
+              <Wind className={`h-3.5 w-3.5 shrink-0 ${windStyle.text}`} />
+              <span className="leading-snug">{windAdvisory}</span>
+            </button>
+          </div>
+        )}
 
       {/* Floating Scouting Banner cleanly anchored below top bar in open sky */}
       {scoutingTargetName && (

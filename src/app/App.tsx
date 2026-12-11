@@ -4,6 +4,10 @@ import type { RoomInfo, SerializedSnapshot } from '@shared/protocol';
 import type { MapId, WeaponId } from '@shared/types';
 import { getAllMaps, type MatchInitOptions } from '@core/index';
 import {
+  computeWindExperienceProfile,
+  resolveStoryStageWindScale,
+} from '@gameplay/index';
+import {
   getProfileStore,
   identifyRevenueCatUser,
   initializeNativeMobileShell,
@@ -58,7 +62,27 @@ export const App: React.FC = () => {
   const profileStore = useMemo(() => getProfileStore(), []);
   const storyStore = useMemo(() => getStoryStore(), []);
   const platformClient = useMemo(() => getPlatformClient(), []);
+  const profileSnap = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
+  const storySnap = useSyncExternalStore(storyStore.subscribe, storyStore.getSnapshot);
   const platformSnap = useSyncExternalStore(platformClient.subscribe, platformClient.getSnapshot);
+  const windExperienceProfile = useMemo(
+    () =>
+      computeWindExperienceProfile({
+        localMatchesPlayed: profileSnap.matchesPlayed,
+        storyStagesCompleted: storySnap.completedCount,
+        battlePassXp: profileSnap.battlePass.xp,
+      }),
+    [profileSnap.matchesPlayed, storySnap.completedCount, profileSnap.battlePass.xp],
+  );
+  const readFreshWindProfile = useCallback(() => {
+    const pSnap = profileStore.getSnapshot();
+    const sSnap = storyStore.getSnapshot();
+    return computeWindExperienceProfile({
+      localMatchesPlayed: pSnap.matchesPlayed,
+      storyStagesCompleted: sSnap.completedCount,
+      battlePassXp: pSnap.battlePass.xp,
+    });
+  }, [profileStore, storyStore]);
   const mpClientRef = useRef<MultiplayerClient | null>(null);
   if (!mpClientRef.current) {
     mpClientRef.current = new MultiplayerClient();
@@ -501,6 +525,7 @@ export const App: React.FC = () => {
         );
       }
 
+      const windExp = readFreshWindProfile();
       setActiveSnapshot(null);
       setIsMultiplayerBattle(false);
       setActiveStoryStage(null);
@@ -510,6 +535,7 @@ export const App: React.FC = () => {
         mapId: resolvedMapId,
         mode,
         enableTurnTimer: true,
+        windScale: windExp.windScale,
         units,
       });
       setMatchKey((k) => k + 1);
@@ -520,7 +546,7 @@ export const App: React.FC = () => {
       });
       setScreen('battle');
     },
-    [callsign, loadout, pickRandomMapId, platformClient, profileStore, storyStore],
+    [callsign, loadout, pickRandomMapId, platformClient, profileStore, readFreshWindProfile, storyStore],
   );
 
   const startStoryStage = useCallback(
@@ -582,6 +608,12 @@ export const App: React.FC = () => {
         });
       });
 
+      const windExp = readFreshWindProfile();
+      const effectiveStageWindScale = resolveStoryStageWindScale(
+        stage.stage,
+        stage.windScale,
+        windExp,
+      );
       setActiveSnapshot(null);
       setIsMultiplayerBattle(false);
       setActiveStoryStage(stage);
@@ -593,7 +625,7 @@ export const App: React.FC = () => {
         mapId: stage.mapId,
         mode: 'story',
         enableTurnTimer: true,
-        windScale: stage.windScale,
+        windScale: effectiveStageWindScale,
         includeBossRaidUnit: stage.includeBossRaidUnit,
         units,
       });
@@ -606,12 +638,13 @@ export const App: React.FC = () => {
       });
       setScreen('battle');
     },
-    [callsign, platformClient, profileStore, storyStore],
+    [callsign, platformClient, profileStore, readFreshWindProfile, storyStore],
   );
 
   const startBossRaid = useCallback(() => {
     const cosmetics = profileStore.getLoadout();
     const pvePerks = storyStore.getAggregatePvEPerkEffects();
+    const windExp = readFreshWindProfile();
     const seed = (Date.now() & 0x7fffffff) || 54321;
     const playerDisplayName = callsign.trim() || 'Commander';
     setActiveSnapshot(null);
@@ -623,6 +656,7 @@ export const App: React.FC = () => {
       mapId: 'multi_tier_fortress',
       mode: 'boss_raid',
       enableTurnTimer: true,
+      windScale: windExp.windScale,
       units: [
         {
           id: 'player_1',
@@ -662,7 +696,7 @@ export const App: React.FC = () => {
       weaponId: loadout.weaponId,
     });
     setScreen('battle');
-  }, [callsign, loadout.weaponId, platformClient, profileStore, storyStore]);
+  }, [callsign, loadout.weaponId, platformClient, profileStore, readFreshWindProfile, storyStore]);
 
   const handleReturnMenu = useCallback(() => {
     getAudioEngine().bgm.stop();
@@ -861,6 +895,7 @@ export const App: React.FC = () => {
         <LoadoutView
           config={loadout}
           profileStore={profileStore}
+          windExperienceProfile={windExperienceProfile}
           onChange={setLoadout}
           onDeploy={() => startLocalSkirmish()}
           onBack={() => setScreen('menu')}
@@ -941,6 +976,7 @@ export const App: React.FC = () => {
           storyStage={activeStoryStage}
           storyStore={storyStore}
           extendedAimSight={activeExtendedAimSight}
+          windExperienceProfile={windExperienceProfile}
           onPlayAgain={() => {
             if (activeStoryStage) {
               startStoryStage(activeStoryStage, activeStoryWeaponId ?? undefined);
