@@ -42,6 +42,13 @@ export interface QuestClaimResult {
   message?: string;
 }
 
+export interface QuestResetTimers {
+  dailyPeriodKey: string;
+  weeklyPeriodKey: string;
+  nextDailyResetMs: number;
+  nextWeeklyResetMs: number;
+}
+
 export interface QuestServiceOptions {
   ledger: CurrencyLedger;
   battlePass: BattlePassService;
@@ -49,10 +56,59 @@ export interface QuestServiceOptions {
   storage?: StorageAdapter;
   storageKey?: string;
   definitions?: QuestDefinition[];
+  nowProvider?: () => number;
   onChange?: () => void;
 }
 
 const DEFAULT_QUESTS_STORAGE_KEY = 'fortress_ai:quests:v1';
+
+/** Returns the UTC day key `YYYY-MM-DD` for Daily Quest rollover at 00:00 UTC. */
+export function getUtcDailyPeriodKey(nowMs = Date.now()): string {
+  const d = new Date(nowMs);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Returns the ISO-8601 UTC week key `YYYY-Www` for Weekly Quest rollover every Monday 00:00 UTC. */
+export function getUtcWeeklyPeriodKey(nowMs = Date.now()): string {
+  const d = new Date(Date.UTC(new Date(nowMs).getUTCFullYear(), new Date(nowMs).getUTCMonth(), new Date(nowMs).getUTCDate()));
+  const dayNum = d.getUTCDay() || 7; // Mon=1 .. Sun=7
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86_400_000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+/** Computes milliseconds remaining until next Daily (00:00 UTC) and Weekly (Monday 00:00 UTC) resets. */
+export function getQuestResetTimers(nowMs = Date.now()): QuestResetTimers {
+  const d = new Date(nowMs);
+  const nextMidnight = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0, 0);
+  const dayOfWeek = d.getUTCDay(); // Sun=0, Mon=1 .. Sat=6
+  const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+  const nextMonday = Date.UTC(
+    d.getUTCFullYear(),
+    d.getUTCMonth(),
+    d.getUTCDate() + daysUntilMonday,
+    0,
+    0,
+    0,
+    0,
+  );
+  return {
+    dailyPeriodKey: getUtcDailyPeriodKey(nowMs),
+    weeklyPeriodKey: getUtcWeeklyPeriodKey(nowMs),
+    nextDailyResetMs: Math.max(0, nextMidnight - nowMs),
+    nextWeeklyResetMs: Math.max(0, nextMonday - nowMs),
+  };
+}
+
+interface PersistedQuestBundle {
+  dailyPeriodKey: string;
+  weeklyPeriodKey: string;
+  progress: QuestProgress[];
+}
 
 export function loadDefaultQuestDefinitions(): QuestDefinition[] {
   const raw = questsConfigJson as { quests: QuestDefinition[] };
@@ -65,10 +121,13 @@ export class QuestService {
   private readonly eventBus?: TypedEventBus;
   private readonly storage: StorageAdapter;
   private readonly storageKey: string;
+  private readonly nowProvider: () => number;
   private readonly onChange?: () => void;
   private readonly definitions: QuestDefinition[];
   private readonly definitionsById = new Map<string, QuestDefinition>();
   private readonly progressById = new Map<string, QuestProgress>();
+  private dailyPeriodKey: string;
+  private weeklyPeriodKey: string;
 
   constructor(options: QuestServiceOptions) {
     this.ledger = options.ledger;
@@ -76,7 +135,12 @@ export class QuestService {
     this.eventBus = options.eventBus;
     this.storage = options.storage ?? createSafeStorage();
     this.storageKey = options.storageKey ?? DEFAULT_QUESTS_STORAGE_KEY;
+    this.nowProvider = options.nowProvider ?? (() => Date.now());
     this.onChange = options.onChange;
+
+    const nowMs = this.nowProvider();
+    this.dailyPeriodKey = getUtcDailyPeriodKey(nowMs);
+    this.weeklyPeriodKey = getUtcWeeklyPeriodKey(nowMs);
 
     this.definitions = (options.definitions ?? loadDefaultQuestDefinitions()).map((q) =>
       Object.freeze({ ...q }),
@@ -86,6 +150,38 @@ export class QuestService {
     }
 
     this.reload();
+  }
+
+  /**
+   * Automatically resets Daily quests at 00:00 UTC and Weekly quests every Monday 00:00 UTC.
+   * Returns true if any cadence rolled over.
+   */
+  checkAndResetExpiredQuests(nowMs = this.nowProvider()): boolean {
+    const curDaily = getUtcDailyPeriodKey(nowMs);
+    const curWeekly = getUtcWeeklyPeriodKey(nowMs);
+    const resetDaily = curDaily !== this.dailyPeriodKey;
+    const resetWeekly = curWeekly !== this.weeklyPeriodKey;
+    if (!resetDaily && !resetWeekly) return false;
+
+    for (const def of this.definitions) {
+      if ((def.cadence === 'daily' && resetDaily) || (def.cadence === 'weekly' && resetWeekly)) {
+        this.progressById.set(def.id, {
+          questId: def.id,
+          current: 0,
+          completed: false,
+          claimed: false,
+        });
+      }
+    }
+    this.dailyPeriodKey = curDaily;
+    this.weeklyPeriodKey = curWeekly;
+    this.persist();
+    this.onChange?.();
+    return true;
+  }
+
+  getResetTimers(nowMs = this.nowProvider()): QuestResetTimers {
+    return getQuestResetTimers(nowMs);
   }
 
   getDefinitions(): readonly QuestDefinition[] {
@@ -111,6 +207,7 @@ export class QuestService {
   }
 
   getQuestsWithProgress(): QuestWithProgress[] {
+    this.checkAndResetExpiredQuests();
     return this.definitions.map((def) => {
       const p = this.progressById.get(def.id) ?? {
         questId: def.id,
@@ -138,6 +235,7 @@ export class QuestService {
     delta: number,
     emitBus?: TypedEventBus,
   ): QuestDefinition[] {
+    this.checkAndResetExpiredQuests();
     if (!Number.isFinite(delta) || delta <= 0) return [];
     const amount = Math.floor(delta);
     if (amount <= 0) return [];
@@ -287,6 +385,7 @@ export class QuestService {
    * Claims a completed quest, crediting rewardGold to the CurrencyLedger and rewardXp to BattlePass.
    */
   claimQuest(questId: string): QuestClaimResult {
+    this.checkAndResetExpiredQuests();
     const def = this.definitionsById.get(questId);
     if (!def) {
       return {
@@ -315,12 +414,13 @@ export class QuestService {
       };
     }
 
+    const periodKey = def.cadence === 'daily' ? this.dailyPeriodKey : this.weeklyPeriodKey;
     const creditResult = this.ledger.credit({
       itemId: `quest_${def.id}`,
       currency: 'gold',
       amount: def.rewardGold,
-      idempotencyKey: `quest:claim:${def.id}`,
-      reason: `Quest reward (${def.cadence}): ${def.title}`,
+      idempotencyKey: `quest:claim:${def.id}:${periodKey}`,
+      reason: `Quest reward (${def.cadence} ${periodKey}): ${def.title}`,
     });
 
     if (!creditResult.applied && !creditResult.duplicate) {
@@ -359,19 +459,43 @@ export class QuestService {
       });
     }
 
+    const nowMs = this.nowProvider();
+    const curDaily = getUtcDailyPeriodKey(nowMs);
+    const curWeekly = getUtcWeeklyPeriodKey(nowMs);
+    this.dailyPeriodKey = curDaily;
+    this.weeklyPeriodKey = curWeekly;
+
     const raw = this.storage.getItem(this.storageKey);
     if (!raw) return;
 
     try {
       const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return;
+      let entries: unknown[] = [];
+      let savedDaily = curDaily;
+      let savedWeekly = curWeekly;
 
-      for (const entry of parsed) {
+      if (Array.isArray(parsed)) {
+        // Legacy format migration: treat existing saved entries as current cycle
+        entries = parsed;
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        const bundle = parsed as Partial<PersistedQuestBundle>;
+        if (typeof bundle.dailyPeriodKey === 'string') savedDaily = bundle.dailyPeriodKey;
+        if (typeof bundle.weeklyPeriodKey === 'string') savedWeekly = bundle.weeklyPeriodKey;
+        if (Array.isArray(bundle.progress)) entries = bundle.progress;
+      } else {
+        return;
+      }
+
+      for (const entry of entries) {
         if (typeof entry !== 'object' || entry === null) continue;
         const candidate = entry as Partial<QuestProgress>;
         if (typeof candidate.questId !== 'string') continue;
         const def = this.definitionsById.get(candidate.questId);
         if (!def) continue;
+
+        // Skip expired period entries so rolled-over dailies/weeklies start fresh!
+        if (def.cadence === 'daily' && savedDaily !== curDaily) continue;
+        if (def.cadence === 'weekly' && savedWeekly !== curWeekly) continue;
 
         const current =
           typeof candidate.current === 'number' && Number.isFinite(candidate.current)
@@ -402,7 +526,11 @@ export class QuestService {
   }
 
   private persist(): void {
-    const serialized = this.getProgress();
-    this.storage.setItem(this.storageKey, JSON.stringify(serialized));
+    const payload: PersistedQuestBundle = {
+      dailyPeriodKey: this.dailyPeriodKey,
+      weeklyPeriodKey: this.weeklyPeriodKey,
+      progress: this.getProgress(),
+    };
+    this.storage.setItem(this.storageKey, JSON.stringify(payload));
   }
 }

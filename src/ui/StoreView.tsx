@@ -16,7 +16,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { getAudioEngine } from '@audio/index';
-import type { CheckoutResult, CheckoutSession, ProfileStore } from '@economy/index';
+import {
+  detectBillingPlatform,
+  type CheckoutResult,
+  type CheckoutSession,
+  type ProfileStore,
+} from '@economy/index';
 import { getAssetUrl, type LoadedAssets } from '@render/assetLoader';
 import { COURTYARD_THEMES, resolveCourtyardTheme } from '@sprites/courtyardThemes';
 import { COSMETIC_SHOWCASE_ART, PAGE_BACKDROPS, resolveGemBundleArt } from '@sprites/aaaArt';
@@ -197,7 +202,9 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
   const [checkoutSession, setCheckoutSession] = useState<CheckoutSession | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
   const [checkoutModalResult, setCheckoutModalResult] = useState<CheckoutResult | null>(null);
+  const billingPlatform = useMemo(() => detectBillingPlatform(), []);
 
   useEffect(() => {
     platform.trackEvent('store_viewed', 'store', { tab: 'all' });
@@ -301,6 +308,26 @@ export const StoreView: React.FC<StoreViewProps> = ({
         kind: 'error',
         text: result.message ?? `Could not equip "${item.name}".`,
       });
+    }
+  };
+
+  const handleRestorePurchases = async (): Promise<void> => {
+    if (restoreBusy) return;
+    playUiSoundSafe('click');
+    setRestoreBusy(true);
+    try {
+      const res = await profileStore.restorePurchases();
+      setFeedback({
+        kind: res.success ? 'success' : 'error',
+        text: res.message,
+      });
+    } catch (err) {
+      setFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Unable to restore purchases right now.',
+      });
+    } finally {
+      setRestoreBusy(false);
     }
   };
 
@@ -561,18 +588,41 @@ export const StoreView: React.FC<StoreViewProps> = ({
                     <h2 className="royal-title text-base uppercase">Royal Gem Vault &amp; Bundles</h2>
                   </div>
                   <p className="mt-1 text-xs text-[#d6e8f8]">
-                    Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium
-                    Battle Pass. Powered by safe sandbox Mock Checkout — zero real charges.
+                    {billingPlatform === 'ios_app_store'
+                      ? 'Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium Battle Pass via Apple App Store In-App Purchases.'
+                      : billingPlatform === 'google_play'
+                        ? 'Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium Battle Pass via Google Play Billing.'
+                        : 'Gems unlock strictly cosmetic King regalia, trails, detonations, and the Premium Battle Pass. Strictly Zero Pay-to-Win (+0 combat stats).'}
                   </p>
                 </div>
               </div>
-              <span className="royal-seal-green">Sandbox Demo Mode</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="restore-purchases-btn"
+                  disabled={restoreBusy}
+                  onClick={() => void handleRestorePurchases()}
+                  className="royal-btn-brass !min-h-[34px] px-3 text-[11px] font-extrabold uppercase"
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${restoreBusy ? 'animate-spin' : ''}`} />
+                  <span>{restoreBusy ? 'Restoring...' : 'Restore Purchases'}</span>
+                </button>
+                <span className="royal-seal-green">
+                  {billingPlatform === 'ios_app_store'
+                    ? 'App Store IAP'
+                    : billingPlatform === 'google_play'
+                      ? 'Google Play Billing'
+                      : 'Zero-P2W Verified'}
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {gemBundles.map((bundle) => {
                 const totalGems = bundle.gems + bundle.bonusGems;
                 const isBest = bundle.badge === 'BEST VALUE';
+                const isStarter = Boolean(bundle.oneTimeOffer);
+                const gemsPerUsd = Math.round(totalGems / Math.max(0.01, bundle.priceUsd));
                 const bundleArtUrl = resolveGemBundleArt(bundle.id);
                 return (
                   <div
@@ -585,7 +635,9 @@ export const StoreView: React.FC<StoreViewProps> = ({
                         className={`absolute right-2.5 top-2.5 z-10 rounded-full border-2 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-md ${
                           isBest
                             ? 'border-[#fff2b5] bg-gradient-to-b from-[#ffe276] to-[#d98d12] text-[#261403]'
-                            : 'border-[#82e2ff] bg-gradient-to-b from-[#2590fa] to-[#0f4ca8] text-[#ffffff]'
+                            : isStarter
+                              ? 'border-[#86efac] bg-gradient-to-b from-[#16a34a] to-[#065f46] text-[#f0fdf4]'
+                              : 'border-[#82e2ff] bg-gradient-to-b from-[#2590fa] to-[#0f4ca8] text-[#ffffff]'
                         }`}
                       >
                         {bundle.badge}
@@ -593,7 +645,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                     )}
 
                     <div className="flex flex-col items-center text-center">
-                      <div className="relative mt-4 h-32 w-32 overflow-hidden rounded-2xl border-2 border-[#f0c050]/75 bg-[#071429] shadow-[0_8px_24px_rgba(40,172,255,0.34)] transition-transform duration-300 group-hover:scale-105">
+                      <div className="relative mt-4 h-28 w-28 overflow-hidden rounded-2xl border-2 border-[#f0c050]/75 bg-[#071429] shadow-[0_8px_24px_rgba(40,172,255,0.34)] transition-transform duration-300 group-hover:scale-105">
                         <img
                           src={bundleArtUrl}
                           alt={bundle.name}
@@ -606,7 +658,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                         {bundle.name}
                       </h3>
 
-                      <div className="mt-2 flex items-baseline gap-1">
+                      <div className="mt-1.5 flex items-baseline gap-1">
                         <span className="font-mono text-2xl font-black text-[#72e6ff]">
                           {totalGems.toLocaleString()}
                         </span>
@@ -619,9 +671,13 @@ export const StoreView: React.FC<StoreViewProps> = ({
                             {bundle.gems.toLocaleString()} + {bundle.bonusGems.toLocaleString()} Bonus
                           </span>
                         ) : (
-                          <span className="text-[#9cb6d4]">Standard Starter Pouch</span>
+                          <span className="text-[#9cb6d4]">Standard Pouch</span>
                         )}
                       </div>
+
+                      <p className="mt-1 text-[10px] font-bold text-[#9fc3e6]">
+                        {gemsPerUsd} Gems / $1.00 USD
+                      </p>
                     </div>
 
                     <button
@@ -927,9 +983,19 @@ export const StoreView: React.FC<StoreViewProps> = ({
               <div className="flex items-center gap-2">
                 <CreditCard className="h-5 w-5 text-[#ffe187]" />
                 <div>
-                  <h3 className="royal-title text-sm uppercase">Mock Gem Checkout</h3>
+                  <h3 className="royal-title text-sm uppercase">
+                    {billingPlatform === 'ios_app_store'
+                      ? 'App Store Checkout'
+                      : billingPlatform === 'google_play'
+                        ? 'Google Play Checkout'
+                        : 'Royal Gem Checkout'}
+                  </h3>
                   <p className="text-[10px] font-bold uppercase text-[#88f2bd]">
-                    Sandbox Provider • Zero Real Payment
+                    {billingPlatform === 'ios_app_store'
+                      ? 'Apple StoreKit 2 • Zero-P2W Regalia'
+                      : billingPlatform === 'google_play'
+                        ? 'Google Play Billing • Zero-P2W Regalia'
+                        : 'Sandbox Test Mode • Zero Real Charge'}
                   </p>
                 </div>
               </div>

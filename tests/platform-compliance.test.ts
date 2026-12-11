@@ -47,8 +47,8 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
     });
     expect(gRes.status).toBe(201);
     const guest = (await gRes.json()) as { token: string; account: { accountId: string; gold: number; gems: number } };
-    expect(guest.account.gold).toBe(1400);
-    expect(guest.account.gems).toBe(350);
+    expect(guest.account.gold).toBe(500);
+    expect(guest.account.gems).toBe(150);
 
     // 2. Reject registration without ToS/Privacy clickwrap
     const badReg = await fetch(`${baseUrl}/api/auth/register`, {
@@ -83,7 +83,7 @@ describe('Platform Security, Auth, Anti-Cheat, GDPR (RGPD), US Compliance & Audi
     const reg = (await regRes.json()) as { token: string; account: { accountId: string; accountType: string; gold: number; ageTier: string } };
     expect(reg.account.accountId).toBe(guest.account.accountId);
     expect(reg.account.accountType).toBe('registered');
-    expect(reg.account.gold).toBe(1400);
+    expect(reg.account.gold).toBe(500);
     expect(reg.account.ageTier).toBe('adult');
 
     // 4. Reject invalid password login, accept valid password

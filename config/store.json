@@ -20,7 +20,7 @@
       "category": "character_skin",
       "rarity": "common",
       "currency": "gold",
-      "price": 750,
+      "price": 900,
       "assetId": "char_yeoman_archer_hat",
       "featured": true,
       "previewColor": "#22c55e",
@@ -34,7 +34,7 @@
       "category": "character_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1200,
+      "price": 1800,
       "assetId": "char_frost_knight_torso",
       "featured": true,
       "previewColor": "#38bdf8",
@@ -48,7 +48,7 @@
       "category": "character_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1350,
+      "price": 2000,
       "assetId": "char_siege_engineer_hat",
       "previewColor": "#d97706",
       "skinTheme": "siege_engineer",
@@ -61,7 +61,7 @@
       "category": "character_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1400,
+      "price": 2100,
       "assetId": "char_shieldmaiden_hat",
       "featured": true,
       "previewColor": "#3b82f6",
@@ -75,7 +75,7 @@
       "category": "character_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1600,
+      "price": 2300,
       "assetId": "char_court_magician_hat",
       "featured": true,
       "previewColor": "#6366f1",
@@ -89,7 +89,7 @@
       "category": "character_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1650,
+      "price": 2400,
       "assetId": "char_highland_maiden_hat",
       "previewColor": "#dc2626",
       "skinTheme": "highland_maiden",
@@ -102,7 +102,7 @@
       "category": "character_skin",
       "rarity": "epic",
       "currency": "gold",
-      "price": 2200,
+      "price": 3400,
       "assetId": "char_musketeer_hat",
       "previewColor": "#2563eb",
       "skinTheme": "musketeer",
@@ -115,7 +115,7 @@
       "category": "character_skin",
       "rarity": "epic",
       "currency": "gems",
-      "price": 450,
+      "price": 650,
       "assetId": "char_cyber_vanguard_torso",
       "featured": true,
       "previewColor": "#2563eb",
@@ -129,7 +129,7 @@
       "category": "character_skin",
       "rarity": "epic",
       "currency": "gems",
-      "price": 460,
+      "price": 680,
       "assetId": "char_pyro_sorceress_hat",
       "featured": true,
       "previewColor": "#f43f5e",
@@ -143,7 +143,7 @@
       "category": "character_skin",
       "rarity": "epic",
       "currency": "gems",
-      "price": 480,
+      "price": 700,
       "assetId": "char_shadow_rogue_hat",
       "previewColor": "#9f1239",
       "skinTheme": "shadow_rogue",
@@ -156,7 +156,7 @@
       "category": "character_skin",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 650,
+      "price": 1150,
       "assetId": "char_volcanic_raider_torso",
       "featured": true,
       "previewColor": "#ea580c",
@@ -170,7 +170,7 @@
       "category": "character_skin",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 680,
+      "price": 1200,
       "assetId": "char_valkyrie_captain_hat",
       "featured": true,
       "previewColor": "#eab308",
@@ -184,7 +184,7 @@
       "category": "character_skin",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 1150,
+      "price": 1850,
       "assetId": "char_sovereign_queen_hat",
       "featured": true,
       "previewColor": "#f43f5e",
@@ -198,7 +198,7 @@
       "category": "character_skin",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 950,
+      "price": 1850,
       "assetId": "char_frost_knight_hat",
       "featured": true,
       "previewColor": "#dc2626",
@@ -223,7 +223,7 @@
       "category": "weapon_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 900,
+      "price": 1300,
       "assetId": "wskin_glacial_prism",
       "previewColor": "#7dd3fc"
     },
@@ -234,7 +234,7 @@
       "category": "weapon_skin",
       "rarity": "rare",
       "currency": "gold",
-      "price": 950,
+      "price": 1400,
       "assetId": "wskin_damascus",
       "previewColor": "#cbd5e1"
     },
@@ -245,7 +245,7 @@
       "category": "weapon_skin",
       "rarity": "epic",
       "currency": "gold",
-      "price": 1600,
+      "price": 2600,
       "assetId": "wskin_gilded_royal",
       "previewColor": "#facc15"
     },
@@ -256,7 +256,7 @@
       "category": "weapon_skin",
       "rarity": "epic",
       "currency": "gems",
-      "price": 320,
+      "price": 460,
       "assetId": "wskin_neon_pulse",
       "featured": true,
       "previewColor": "#22d3ee"
@@ -268,7 +268,7 @@
       "category": "weapon_skin",
       "rarity": "epic",
       "currency": "gems",
-      "price": 340,
+      "price": 500,
       "assetId": "wskin_arcane_amethyst",
       "previewColor": "#a855f7"
     },
@@ -279,7 +279,7 @@
       "category": "weapon_skin",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 500,
+      "price": 820,
       "assetId": "wskin_molten_core",
       "previewColor": "#ef4444"
     },
@@ -290,7 +290,7 @@
       "category": "weapon_skin",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 540,
+      "price": 880,
       "assetId": "wskin_dragonbone",
       "previewColor": "#fb923c"
     },
@@ -301,7 +301,7 @@
       "category": "weapon_skin",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 850,
+      "price": 1450,
       "assetId": "wskin_imperial_crown",
       "previewColor": "#fde047"
     },
@@ -312,7 +312,7 @@
       "category": "weapon_skin",
       "rarity": "epic",
       "currency": "gold",
-      "price": 1400,
+      "price": 2400,
       "assetId": "wskin_gilded_royal",
       "featured": true,
       "previewColor": "#ef4444"
@@ -335,7 +335,7 @@
       "category": "trail",
       "rarity": "common",
       "currency": "gold",
-      "price": 450,
+      "price": 500,
       "assetId": "ui_trail_embers",
       "previewColor": "#fb923c"
     },
@@ -346,7 +346,7 @@
       "category": "trail",
       "rarity": "rare",
       "currency": "gold",
-      "price": 600,
+      "price": 900,
       "assetId": "ui_trail_plasma",
       "previewColor": "#06b6d4"
     },
@@ -357,7 +357,7 @@
       "category": "trail",
       "rarity": "rare",
       "currency": "gold",
-      "price": 700,
+      "price": 1050,
       "assetId": "ui_trail_frost",
       "previewColor": "#7dd3fc"
     },
@@ -368,7 +368,7 @@
       "category": "trail",
       "rarity": "epic",
       "currency": "gems",
-      "price": 240,
+      "price": 320,
       "assetId": "ui_trail_solar",
       "featured": true,
       "previewColor": "#fb923c"
@@ -380,7 +380,7 @@
       "category": "trail",
       "rarity": "epic",
       "currency": "gems",
-      "price": 260,
+      "price": 350,
       "assetId": "ui_trail_valkyrie",
       "previewColor": "#fde047"
     },
@@ -391,7 +391,7 @@
       "category": "trail",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 380,
+      "price": 580,
       "assetId": "ui_trail_aurora",
       "previewColor": "#a855f7"
     },
@@ -402,7 +402,7 @@
       "category": "trail",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 520,
+      "price": 950,
       "assetId": "ui_trail_dragon",
       "previewColor": "#f43f5e"
     },
@@ -413,7 +413,7 @@
       "category": "trail",
       "rarity": "epic",
       "currency": "gems",
-      "price": 260,
+      "price": 360,
       "assetId": "ui_trail_frost",
       "featured": true,
       "previewColor": "#fde047"
@@ -436,7 +436,7 @@
       "category": "explosion",
       "rarity": "rare",
       "currency": "gold",
-      "price": 750,
+      "price": 1200,
       "assetId": "ui_exp_frost",
       "previewColor": "#38bdf8"
     },
@@ -447,7 +447,7 @@
       "category": "explosion",
       "rarity": "rare",
       "currency": "gold",
-      "price": 800,
+      "price": 1300,
       "assetId": "ui_exp_alchemy",
       "previewColor": "#4ade80"
     },
@@ -458,7 +458,7 @@
       "category": "explosion",
       "rarity": "epic",
       "currency": "gems",
-      "price": 300,
+      "price": 400,
       "assetId": "ui_exp_cyber",
       "featured": true,
       "previewColor": "#22d3ee"
@@ -470,7 +470,7 @@
       "category": "explosion",
       "rarity": "epic",
       "currency": "gems",
-      "price": 320,
+      "price": 440,
       "assetId": "ui_exp_valkyrie",
       "previewColor": "#facc15"
     },
@@ -481,7 +481,7 @@
       "category": "explosion",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 450,
+      "price": 780,
       "assetId": "ui_exp_gold",
       "previewColor": "#fbbf24"
     },
@@ -492,7 +492,7 @@
       "category": "explosion",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 620,
+      "price": 1100,
       "assetId": "ui_exp_dragon",
       "previewColor": "#f43f5e"
     },
@@ -503,7 +503,7 @@
       "category": "explosion",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 420,
+      "price": 740,
       "assetId": "ui_exp_gold",
       "featured": true,
       "previewColor": "#fde047"
@@ -526,7 +526,7 @@
       "category": "emote",
       "rarity": "rare",
       "currency": "gold",
-      "price": 350,
+      "price": 600,
       "assetId": "emote_boom",
       "previewColor": "#ef4444"
     },
@@ -537,7 +537,7 @@
       "category": "emote",
       "rarity": "rare",
       "currency": "gold",
-      "price": 400,
+      "price": 650,
       "assetId": "emote_freeze",
       "previewColor": "#38bdf8"
     },
@@ -548,7 +548,7 @@
       "category": "emote",
       "rarity": "rare",
       "currency": "gold",
-      "price": 400,
+      "price": 650,
       "assetId": "emote_bullseye",
       "previewColor": "#22c55e"
     },
@@ -559,7 +559,7 @@
       "category": "emote",
       "rarity": "rare",
       "currency": "gold",
-      "price": 450,
+      "price": 750,
       "assetId": "emote_tavern",
       "previewColor": "#eab308"
     },
@@ -570,7 +570,7 @@
       "category": "emote",
       "rarity": "epic",
       "currency": "gems",
-      "price": 150,
+      "price": 200,
       "assetId": "emote_crown",
       "previewColor": "#facc15"
     },
@@ -581,7 +581,7 @@
       "category": "emote",
       "rarity": "epic",
       "currency": "gems",
-      "price": 180,
+      "price": 240,
       "assetId": "emote_jester",
       "previewColor": "#a855f7"
     },
@@ -603,7 +603,7 @@
       "category": "kill_banner",
       "rarity": "rare",
       "currency": "gold",
-      "price": 600,
+      "price": 900,
       "assetId": "ui_banner_archer",
       "previewColor": "#22c55e"
     },
@@ -614,7 +614,7 @@
       "category": "kill_banner",
       "rarity": "epic",
       "currency": "gold",
-      "price": 850,
+      "price": 1400,
       "assetId": "ui_banner_inferno",
       "previewColor": "#f97316"
     },
@@ -625,7 +625,7 @@
       "category": "kill_banner",
       "rarity": "epic",
       "currency": "gold",
-      "price": 950,
+      "price": 1600,
       "assetId": "ui_banner_shieldmaiden",
       "previewColor": "#38bdf8"
     },
@@ -636,7 +636,7 @@
       "category": "kill_banner",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 350,
+      "price": 500,
       "assetId": "ui_banner_celestial",
       "previewColor": "#eab308"
     },
@@ -647,7 +647,7 @@
       "category": "kill_banner",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 360,
+      "price": 540,
       "assetId": "ui_banner_archmage",
       "previewColor": "#818cf8"
     },
@@ -658,7 +658,7 @@
       "category": "kill_banner",
       "rarity": "epic",
       "currency": "gold",
-      "price": 850,
+      "price": 1400,
       "assetId": "ui_banner_celestial",
       "featured": true,
       "previewColor": "#dc2626"
@@ -681,7 +681,7 @@
       "category": "courtyard_theme",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1800,
+      "price": 2600,
       "assetId": "ui_scene_winter",
       "featured": true,
       "previewColor": "#7dd3fc"
@@ -693,7 +693,7 @@
       "category": "courtyard_theme",
       "rarity": "epic",
       "currency": "gems",
-      "price": 480,
+      "price": 680,
       "assetId": "ui_scene_wizard",
       "featured": true,
       "previewColor": "#818cf8"
@@ -705,7 +705,7 @@
       "category": "courtyard_theme",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 680,
+      "price": 1150,
       "assetId": "ui_scene_ember",
       "featured": true,
       "previewColor": "#fb923c"
@@ -740,7 +740,7 @@
       "category": "companion_relic",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1400,
+      "price": 2000,
       "assetId": "pet_siege_hound",
       "previewColor": "#d97706"
     },
@@ -751,7 +751,7 @@
       "category": "companion_relic",
       "rarity": "rare",
       "currency": "gold",
-      "price": 1500,
+      "price": 2200,
       "assetId": "pet_war_falcon",
       "featured": true,
       "previewColor": "#eab308"
@@ -763,7 +763,7 @@
       "category": "companion_relic",
       "rarity": "epic",
       "currency": "gems",
-      "price": 380,
+      "price": 520,
       "assetId": "pet_arcane_owl",
       "previewColor": "#38bdf8"
     },
@@ -774,7 +774,7 @@
       "category": "companion_relic",
       "rarity": "mythic",
       "currency": "gems",
-      "price": 750,
+      "price": 1350,
       "assetId": "pet_baby_dragon",
       "featured": true,
       "previewColor": "#f43f5e"
@@ -786,7 +786,7 @@
       "category": "companion_relic",
       "rarity": "legendary",
       "currency": "gems",
-      "price": 520,
+      "price": 880,
       "assetId": "pet_war_falcon",
       "featured": true,
       "previewColor": "#f59e0b"
@@ -794,35 +794,70 @@
   ],
   "gemBundles": [
     {
+      "id": "gems_starter",
+      "name": "Royal Starter Pack",
+      "gems": 100,
+      "bonusGems": 20,
+      "priceUsd": 0.99,
+      "badge": "STARTER +20%",
+      "appleProductId": "com.fortressbattle.gems.starter_100",
+      "googlePlayProductId": "com.fortressbattle.gems.starter_100",
+      "productType": "consumable",
+      "oneTimeOffer": true
+    },
+    {
       "id": "gems_pouch",
       "name": "Squire Gem Pouch",
       "gems": 300,
       "bonusGems": 0,
-      "priceUsd": 2.99
+      "priceUsd": 2.99,
+      "appleProductId": "com.fortressbattle.gems.pouch_300",
+      "googlePlayProductId": "com.fortressbattle.gems.pouch_300",
+      "productType": "consumable"
     },
     {
       "id": "gems_satchel",
       "name": "Knight's Satchel",
-      "gems": 750,
-      "bonusGems": 100,
-      "priceUsd": 6.99,
-      "badge": "POPULAR"
+      "gems": 500,
+      "bonusGems": 50,
+      "priceUsd": 4.99,
+      "badge": "POPULAR",
+      "appleProductId": "com.fortressbattle.gems.satchel_550",
+      "googlePlayProductId": "com.fortressbattle.gems.satchel_550",
+      "productType": "consumable"
     },
     {
       "id": "gems_chest",
       "name": "Citadel Vault",
-      "gems": 1800,
-      "bonusGems": 350,
-      "priceUsd": 14.99,
-      "badge": "BEST VALUE"
+      "gems": 1000,
+      "bonusGems": 200,
+      "priceUsd": 9.99,
+      "badge": "BEST VALUE",
+      "appleProductId": "com.fortressbattle.gems.vault_1200",
+      "googlePlayProductId": "com.fortressbattle.gems.vault_1200",
+      "productType": "consumable"
     },
     {
       "id": "gems_sovereign",
       "name": "Sovereign Treasury",
-      "gems": 4000,
-      "bonusGems": 1000,
-      "priceUsd": 29.99,
-      "badge": "+25% BONUS"
+      "gems": 2000,
+      "bonusGems": 600,
+      "priceUsd": 19.99,
+      "badge": "+30% BONUS",
+      "appleProductId": "com.fortressbattle.gems.treasury_2600",
+      "googlePlayProductId": "com.fortressbattle.gems.treasury_2600",
+      "productType": "consumable"
+    },
+    {
+      "id": "gems_emperor",
+      "name": "Imperial Crown Hoard",
+      "gems": 5000,
+      "bonusGems": 2000,
+      "priceUsd": 49.99,
+      "badge": "+40% MAX",
+      "appleProductId": "com.fortressbattle.gems.hoard_7000",
+      "googlePlayProductId": "com.fortressbattle.gems.hoard_7000",
+      "productType": "consumable"
     }
   ]
 }

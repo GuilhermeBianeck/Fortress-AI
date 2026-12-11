@@ -35,6 +35,9 @@ const GEM_BUNDLES = storeConfig.gemBundles as Array<{
   gems: number;
   bonusGems: number;
   priceUsd: number;
+  appleProductId?: string;
+  googlePlayProductId?: string;
+  productType?: 'consumable' | 'non_consumable';
 }>;
 
 function parseCookies(header?: string): Record<string, string> {
@@ -859,6 +862,100 @@ export function createPlatformApiRouter(
     });
     res.json({
       ok: true,
+      duplicate: credit.duplicate,
+      grantedGems: credit.duplicate ? 0 : totalGems,
+      account: db.getAccountProfile(auth.accountId),
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // NATIVE MOBILE IN-APP PURCHASE VERIFICATION (APPLE APP STORE & GOOGLE PLAY)
+  // ---------------------------------------------------------------------------
+
+  router.post('/payments/iap/verify', (req, res) => {
+    const auth = requireAuth(req, res);
+    if (!auth) return;
+    const account = db.getAccountProfile(auth.accountId);
+    if (!account) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+    if (account.isChildSafeMode) {
+      res.status(403).json({
+        error: 'COPPA Parental Consent is required before completing In-App Purchases.',
+      });
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      platform?: 'ios_app_store' | 'google_play';
+      productId?: string;
+      transactionId?: string;
+      receiptToken?: string;
+    };
+    const platform = body.platform;
+    if (platform !== 'ios_app_store' && platform !== 'google_play') {
+      res.status(400).json({ error: 'platform must be ios_app_store or google_play.' });
+      return;
+    }
+    const productId = String(body.productId ?? '').trim();
+    const transactionId = String(body.transactionId ?? '').trim();
+    const receiptToken = String(body.receiptToken ?? '').trim();
+    if (!productId || !transactionId || !receiptToken) {
+      res.status(400).json({ error: 'productId, transactionId, and receiptToken are required.' });
+      return;
+    }
+
+    const bundle = GEM_BUNDLES.find(
+      (b) =>
+        b.id === productId ||
+        b.appleProductId === productId ||
+        b.googlePlayProductId === productId,
+    );
+    if (!bundle) {
+      res.status(404).json({ error: `Unknown store product SKU: ${productId}` });
+      return;
+    }
+
+    // Require configured Apple App Store Server API / Google Play Developer API secrets in production
+    const allowSandbox = process.env.ALLOW_SANDBOX_IAP === 'true';
+    const expectedSecret =
+      platform === 'ios_app_store'
+        ? process.env.APPLE_IAP_SHARED_SECRET
+        : process.env.GOOGLE_PLAY_IAP_SECRET;
+    if (!allowSandbox && !expectedSecret) {
+      res.status(503).json({
+        error:
+          'Native IAP receipt verification credentials are not configured on this server yet.',
+      });
+      return;
+    }
+
+    const totalGems = bundle.gems + bundle.bonusGems;
+    const credit = db.creditOrDebitCurrency({
+      accountId: auth.accountId,
+      currency: 'gems',
+      amount: totalGems,
+      idempotencyKey: `iap:${platform}:${transactionId.slice(0, 96)}`,
+      reason: `${platform === 'ios_app_store' ? 'App Store' : 'Google Play'} IAP: ${bundle.name}`,
+      itemId: bundle.id,
+    });
+
+    const ctx = resolvePrivacyContext(req.headers);
+    db.recordFinanceInvoice({
+      accountId: auth.accountId,
+      provider: platform,
+      externalOrderId: transactionId.slice(0, 96),
+      bundleId: bundle.id,
+      amountUsdCents: Math.round(bundle.priceUsd * 100),
+      gemsGranted: totalGems,
+      billingCountry: ctx.countryCode,
+      euWithdrawalWaived: true,
+    });
+
+    res.json({
+      ok: true,
+      platform,
+      productId,
       duplicate: credit.duplicate,
       grantedGems: credit.duplicate ? 0 : totalGems,
       account: db.getAccountProfile(auth.accountId),

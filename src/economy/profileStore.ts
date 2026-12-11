@@ -37,6 +37,7 @@ import {
   type CheckoutResult,
   type CheckoutSession,
   type PaymentProvider,
+  type RestorePurchasesResult,
 } from './paymentProvider';
 import {
   QuestService,
@@ -51,8 +52,8 @@ import {
 } from './store';
 
 export const STARTER_GRANT_ID = 'starter_grant_v1';
-export const STARTER_GOLD_GRANT = 1400;
-export const STARTER_GEMS_GRANT = 350;
+export const STARTER_GOLD_GRANT = 500;
+export const STARTER_GEMS_GRANT = 150;
 
 const DEFAULT_PROFILE_STORAGE_KEY = 'fortress_ai:profile:v1';
 
@@ -557,6 +558,28 @@ export class ProfileStore {
     return result;
   }
 
+  /**
+   * Restores previous store purchases (mandatory for Apple App Store Guideline 3.1.1 & Google Play Billing)
+   * and reconciles all owned cosmetics, Armory unlocks, and Battle Pass entitlements from the ledger.
+   */
+  async restorePurchases(): Promise<RestorePurchasesResult> {
+    const providerResult: RestorePurchasesResult = this.paymentProvider.restorePurchases
+      ? await this.paymentProvider.restorePurchases()
+      : {
+          success: true,
+          provider: this.paymentProvider.providerName,
+          restoredCount: 0,
+          restoredItemIds: [],
+          message: 'Account inventory and entitlements reconciled from ledger.',
+        };
+    this.runBatched(() => {
+      this.seedStarterItems();
+      this.reconcileLoadoutWithOwnership();
+      this.persistProfile();
+    });
+    return providerResult;
+  }
+
   // ============================================================================
   // BATTLE PASS & QUESTS
   // ============================================================================
@@ -647,22 +670,22 @@ export class ProfileStore {
       }
 
       const goldBreakdown: RewardComponentBreakdown = {
-        baseMatch: 75,
-        victoryBonus: result.won ? 125 : 0,
-        damageBonus: Math.min(150, Math.floor(sanitizedDamage / 25)),
-        pitfallBonus: sanitizedPitfalls * 45,
-        elementalBonus: sanitizedReactions * 30,
-        highAngleBonus: sanitizedHighAngles * 25,
-        bossBonus: result.bossDefeated ? 200 : 0,
+        baseMatch: 60,
+        victoryBonus: result.won ? 100 : 0,
+        damageBonus: Math.min(120, Math.floor(sanitizedDamage / 30)),
+        pitfallBonus: sanitizedPitfalls * 40,
+        elementalBonus: sanitizedReactions * 25,
+        highAngleBonus: sanitizedHighAngles * 20,
+        bossBonus: result.bossDefeated ? 220 : 0,
       };
 
       const xpBreakdown: RewardComponentBreakdown = {
-        baseMatch: 60,
-        victoryBonus: result.won ? 90 : 0,
-        damageBonus: Math.min(120, Math.floor(sanitizedDamage / 30)),
+        baseMatch: 50,
+        victoryBonus: result.won ? 80 : 0,
+        damageBonus: Math.min(100, Math.floor(sanitizedDamage / 35)),
         pitfallBonus: sanitizedPitfalls * 35,
-        elementalBonus: sanitizedReactions * 25,
-        highAngleBonus: sanitizedHighAngles * 20,
+        elementalBonus: sanitizedReactions * 20,
+        highAngleBonus: sanitizedHighAngles * 15,
         bossBonus: result.bossDefeated ? 180 : 0,
       };
 

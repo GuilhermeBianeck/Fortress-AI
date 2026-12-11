@@ -245,7 +245,7 @@ describe('StoreService, Wardrobe Equip Validation & Zero-P2W Assertions', () => 
     const store = new StoreService({ ledger });
 
     expect(store.getAllItems().length).toBeGreaterThanOrEqual(20);
-    expect(store.getGemBundles().length).toBe(4);
+    expect(store.getGemBundles().length).toBe(6);
     expect(store.getFeaturedItems().length).toBeGreaterThan(0);
 
     const categories: CosmeticCategory[] = [
@@ -317,37 +317,55 @@ describe('StoreService, Wardrobe Equip Validation & Zero-P2W Assertions', () => 
     expect(badEquipEmote.error).toBe('NOT_OWNED');
     expect(profile.getLoadout().emoteIds).not.toContain('crown');
 
-    // Insufficient funds: Volcanic Raider costs 650 gems (starter has 350 gems)
+    // Insufficient funds: Volcanic Raider costs 1150 gems (starter has 150 gems)
     const tooExpensive = profile.purchaseItem('skin_volcanic_raider');
     expect(tooExpensive.success).toBe(false);
     expect(tooExpensive.error).toBe('INSUFFICIENT_FUNDS');
     expect(profile.ownsCosmetic('skin_volcanic_raider')).toBe(false);
-    expect(profile.getBalance('gems')).toBe(350);
+    expect(profile.getBalance('gems')).toBe(STARTER_GEMS_GRANT);
     expect(purchasedEvents).toHaveLength(0);
 
-    // Purchase Frost Knight (1200 gold) & Artillery Crown Emote (150 gems)
+    // Earn match Gold + top up small starter gems pack so we can buy Frost Knight (1800g) & Crown Emote (200 gems)
+    profile.ledger.credit({
+      itemId: 'test_gold_fund',
+      currency: 'gold',
+      amount: 2000,
+      idempotencyKey: 'test_gold_fund_1',
+      reason: 'Test match gold',
+    });
+    profile.ledger.credit({
+      itemId: 'test_gem_fund',
+      currency: 'gems',
+      amount: 100,
+      idempotencyKey: 'test_gem_fund_1',
+      reason: 'Test gem bonus',
+    });
+    const goldPreBuy = profile.getBalance('gold');
+    const gemsPreBuy = profile.getBalance('gems');
+
+    // Purchase Frost Knight (1800 gold) & Artillery Crown Emote (200 gems)
     const buySkin = profile.purchaseItem('skin_frost_knight');
     expect(buySkin.success).toBe(true);
     expect(profile.ownsCosmetic('skin_frost_knight')).toBe(true);
-    expect(profile.getBalance('gold')).toBe(STARTER_GOLD_GRANT - 1200);
+    expect(profile.getBalance('gold')).toBe(goldPreBuy - 1800);
     expect(purchasedEvents).toHaveLength(1);
     expect(purchasedEvents[0]).toEqual({
       itemId: 'skin_frost_knight',
       currency: 'gold',
-      price: 1200,
+      price: 1800,
     });
 
     // Duplicate purchase rejected without extra debit or extra event
     const dupBuy = profile.purchaseItem('skin_frost_knight');
     expect(dupBuy.success).toBe(false);
     expect(dupBuy.error).toBe('ALREADY_OWNED');
-    expect(profile.getBalance('gold')).toBe(STARTER_GOLD_GRANT - 1200);
+    expect(profile.getBalance('gold')).toBe(goldPreBuy - 1800);
     expect(purchasedEvents).toHaveLength(1);
 
     // Buy emote with gems
     const buyEmote = profile.purchaseItem('emote_crown');
     expect(buyEmote.success).toBe(true);
-    expect(profile.getBalance('gems')).toBe(STARTER_GEMS_GRANT - 150);
+    expect(profile.getBalance('gems')).toBe(gemsPreBuy - 200);
 
     // Equip purchased skin & emote
     const equipSkin = profile.equipCosmetic('skin_frost_knight');
@@ -363,8 +381,8 @@ describe('StoreService, Wardrobe Equip Validation & Zero-P2W Assertions', () => 
     // Reload profile from storage: ownership, loadout, and wallet persist without re-granting starter bonus
     const reloaded = createProfileStore(storage, new TypedEventBus());
     expect(reloaded.getBalances()).toEqual({
-      gold: STARTER_GOLD_GRANT - 1200,
-      gems: STARTER_GEMS_GRANT - 150,
+      gold: goldPreBuy - 1800,
+      gems: gemsPreBuy - 200,
     });
     expect(reloaded.ownsCosmetic('skin_frost_knight')).toBe(true);
     expect(reloaded.getLoadout().characterSkinId).toBe('skin_frost_knight');
@@ -383,28 +401,28 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(profile.battlePass.getCurrentTier()).toBe(0);
     expect(profile.ownsCosmetic('scene_christmas_wonderland')).toBe(true);
 
-    // Cannot claim Tier 1 before reaching 100 XP
+    // Cannot claim Tier 1 before reaching 200 XP
     const earlyClaim = profile.claimBattlePassReward(1, 'free');
     expect(earlyClaim.success).toBe(false);
     expect(earlyClaim.error).toBe('TIER_NOT_REACHED');
 
-    // Add 900 XP -> reaches Tier 5 (850 XP required)
-    const xpResult = profile.addBattlePassXp(900);
+    // Add 2100 XP -> reaches Tier 5 (2000 XP required)
+    const xpResult = profile.addBattlePassXp(2100);
     expect(xpResult.previousTier).toBe(0);
     expect(xpResult.newTier).toBe(5);
     expect(xpResult.tiersGained).toBe(5);
 
-    // Claim Free Tier 1 (200 Gold) & Free Tier 5 (cosmetic: exp_frost_shatter)
+    // Claim Free Tier 1 (250 Gold) & Free Tier 5 (cosmetic: exp_frost_shatter)
     const goldBefore = profile.getBalance('gold');
     const claimFree1 = profile.claimBattlePassReward(1, 'free');
     expect(claimFree1.success).toBe(true);
-    expect(profile.getBalance('gold')).toBe(goldBefore + 200);
+    expect(profile.getBalance('gold')).toBe(goldBefore + 250);
 
     // Duplicate free claim blocked
     const dupClaimFree1 = profile.claimBattlePassReward(1, 'free');
     expect(dupClaimFree1.success).toBe(false);
     expect(dupClaimFree1.error).toBe('ALREADY_CLAIMED');
-    expect(profile.getBalance('gold')).toBe(goldBefore + 200);
+    expect(profile.getBalance('gold')).toBe(goldBefore + 250);
 
     expect(profile.ownsCosmetic('exp_frost_shatter')).toBe(false);
     const claimFree5 = profile.claimBattlePassReward(5, 'free');
@@ -418,22 +436,22 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(blockedPrem.success).toBe(false);
     expect(blockedPrem.error).toBe('PREMIUM_REQUIRED');
 
-    // Starter gems = 350 < 600 premiumPriceGems -> fails with INSUFFICIENT_FUNDS
+    // Starter gems = 150 < 950 premiumPriceGems -> fails with INSUFFICIENT_FUNDS
     const failUnlock = profile.unlockPremiumBattlePass();
     expect(failUnlock.success).toBe(false);
     expect(failUnlock.error).toBe('INSUFFICIENT_FUNDS');
 
-    // Top up gems via MockCheckoutProvider (300 gems pouch -> 650 gems total)
-    const session = await profile.startGemCheckout('gems_pouch', 'bp_topup_1');
+    // Top up gems via MockCheckoutProvider (Citadel Vault $9.99 = 1200 gems -> 1350 gems total)
+    const session = await profile.startGemCheckout('gems_chest', 'bp_topup_1');
     await profile.completeGemCheckout(session.sessionId, 'confirm');
-    expect(profile.getBalance('gems')).toBe(650);
+    expect(profile.getBalance('gems')).toBe(1350);
 
-    // Unlock Premium Battle Pass (600 gems -> 50 gems left)
+    // Unlock Premium Battle Pass (950 gems -> 400 gems left)
     const unlockRes = profile.unlockPremiumBattlePass();
     expect(unlockRes.success).toBe(true);
     expect(unlockRes.unlockedRetroactiveCount).toBe(5);
     expect(profile.battlePass.isPremiumUnlocked()).toBe(true);
-    expect(profile.getBalance('gems')).toBe(50);
+    expect(profile.getBalance('gems')).toBe(400);
 
     // Previous reached Premium tiers stay unlocked for manual claiming (NOT auto-claimed)
     expect(profile.battlePass.getState().claimedPremiumTiers).toEqual([]);
@@ -443,9 +461,9 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     const dupUnlock = profile.unlockPremiumBattlePass();
     expect(dupUnlock.success).toBe(false);
     expect(dupUnlock.error).toBe('ALREADY_UNLOCKED');
-    expect(profile.getBalance('gems')).toBe(50);
+    expect(profile.getBalance('gems')).toBe(400);
 
-    // Claim Premium Tier 1 (cosmetic: banner_yuletide_king) & Premium Tier 2 (75 Gems)
+    // Claim Premium Tier 1 (cosmetic: banner_yuletide_king) & Premium Tier 2 (100 Gems)
     const claimPrem1 = profile.claimBattlePassReward(1, 'premium');
     expect(claimPrem1.success).toBe(true);
     expect(claimPrem1.unlockedItemId).toBe('banner_yuletide_king');
@@ -453,14 +471,14 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
 
     const claimPrem2 = profile.claimBattlePassReward(2, 'premium');
     expect(claimPrem2.success).toBe(true);
-    expect(profile.getBalance('gems')).toBe(125);
+    expect(profile.getBalance('gems')).toBe(500);
 
     // Reload BattlePassService standalone against same storage
     const reloadedBp = new BattlePassService({
       ledger: new CurrencyLedger({ storage }),
       storage,
     });
-    expect(reloadedBp.getXp()).toBe(900);
+    expect(reloadedBp.getXp()).toBe(2100);
     expect(reloadedBp.getCurrentTier()).toBe(5);
     expect(reloadedBp.isPremiumUnlocked()).toBe(true);
     expect(reloadedBp.isRewardClaimed(1, 'free')).toBe(true);
@@ -471,13 +489,20 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     const storage = createMemoryStorage();
     const profile = createProfileStore(storage, new TypedEventBus());
 
-    // Reach Tier 8 (1680 XP) and buy two Season 3 Christmas cosmetics from the Store beforehand:
-    // - banner_yuletide_king (Tier 1 Premium, 850 Gold -> 425 Gold duplicate refund)
-    // - trail_christmas_sleigh (Tier 8 Premium, 260 Gems -> 130 Gems duplicate refund)
-    profile.addBattlePassXp(1700);
+    // Reach Tier 8 (4400 XP) and buy two Season 3 Christmas cosmetics from the Store beforehand:
+    // - banner_yuletide_king (Tier 1 Premium, 1400 Gold -> 700 Gold duplicate refund)
+    // - trail_christmas_sleigh (Tier 8 Premium, 360 Gems -> 180 Gems duplicate refund)
+    profile.addBattlePassXp(4450);
     expect(profile.battlePass.getCurrentTier()).toBe(8);
 
-    const session = await profile.startGemCheckout('gems_chest', 'bp_dup_topup');
+    profile.ledger.credit({
+      itemId: 'test_gold_topup',
+      currency: 'gold',
+      amount: 2000,
+      idempotencyKey: 'bp_dup_gold_topup',
+      reason: 'Test gold top-up',
+    });
+    const session = await profile.startGemCheckout('gems_sovereign', 'bp_dup_topup');
     await profile.completeGemCheckout(session.sessionId, 'confirm');
 
     expect(profile.purchaseItem('banner_yuletide_king').success).toBe(true);
@@ -489,19 +514,19 @@ describe('BattlePassService — XP Progression, Premium Unlock & Reward Claiming
     expect(unlockRes.unlockedRetroactiveCount).toBe(8);
     expect(profile.getSnapshot().claimableBattlePassCount).toBe(16); // 8 free + 8 premium
 
-    // Manually claim Tier 1 Premium (already owned Gold cosmetic -> +425 Gold refund)
+    // Manually claim Tier 1 Premium (already owned Gold cosmetic -> +700 Gold refund)
     const goldBefore = profile.getBalance('gold');
     const dupGoldClaim = profile.claimBattlePassReward(1, 'premium');
     expect(dupGoldClaim.success).toBe(true);
-    expect(dupGoldClaim.duplicateCompensation).toEqual({ currency: 'gold', amount: 425 });
-    expect(profile.getBalance('gold')).toBe(goldBefore + 425);
+    expect(dupGoldClaim.duplicateCompensation).toEqual({ currency: 'gold', amount: 700 });
+    expect(profile.getBalance('gold')).toBe(goldBefore + 700);
 
-    // Manually claim Tier 8 Premium (already owned Gem cosmetic -> +130 Gems refund)
+    // Manually claim Tier 8 Premium (already owned Gem cosmetic -> +180 Gems refund)
     const gemsBefore = profile.getBalance('gems');
     const dupGemClaim = profile.claimBattlePassReward(8, 'premium');
     expect(dupGemClaim.success).toBe(true);
-    expect(dupGemClaim.duplicateCompensation).toEqual({ currency: 'gems', amount: 130 });
-    expect(profile.getBalance('gems')).toBe(gemsBefore + 130);
+    expect(dupGemClaim.duplicateCompensation).toEqual({ currency: 'gems', amount: 180 });
+    expect(profile.getBalance('gems')).toBe(gemsBefore + 180);
 
     // Manually claim Tier 4 Premium (unowned emote_freeze -> unlocks cosmetic without refund)
     const normalClaim = profile.claimBattlePassReward(4, 'premium');
@@ -688,21 +713,21 @@ describe('QuestService — TypedEventBus Auto-Tracking (All 6 Metrics) & Claimin
     expect(claimIncomplete.success).toBe(false);
     expect(claimIncomplete.error).toBe('QUEST_NOT_COMPLETED');
 
-    // Claim completed boss slayer quest -> +800 Gold & +600 Battle Pass XP
+    // Claim completed boss slayer quest -> +750 Gold & +700 Battle Pass XP
     const claimBoss = quests.claimQuest('weekly_boss_slayer');
     expect(claimBoss.success).toBe(true);
-    expect(claimBoss.rewardGold).toBe(800);
-    expect(claimBoss.rewardXp).toBe(600);
-    expect(ledger.getBalance('gold')).toBe(800);
-    expect(battlePass.getXp()).toBe(600);
-    expect(battlePass.getCurrentTier()).toBe(3); // Tier 3 requires 420 XP, Tier 4 requires 620 XP
+    expect(claimBoss.rewardGold).toBe(750);
+    expect(claimBoss.rewardXp).toBe(700);
+    expect(ledger.getBalance('gold')).toBe(750);
+    expect(battlePass.getXp()).toBe(700);
+    expect(battlePass.getCurrentTier()).toBe(2); // Tier 2 requires 500 XP, Tier 3 requires 900 XP
 
     // Double-claiming same quest rejected
     const dupClaim = quests.claimQuest('weekly_boss_slayer');
     expect(dupClaim.success).toBe(false);
     expect(dupClaim.error).toBe('QUEST_ALREADY_CLAIMED');
-    expect(ledger.getBalance('gold')).toBe(800);
-    expect(battlePass.getXp()).toBe(600);
+    expect(ledger.getBalance('gold')).toBe(750);
+    expect(battlePass.getXp()).toBe(700);
 
     // Detaching stops further tracking
     detach();
@@ -749,8 +774,8 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
 
     expect(breakdown.duplicate).toBe(false);
     expect(breakdown.goldEarned).toBeGreaterThan(400);
-    expect(breakdown.xpEarned).toBeGreaterThan(400);
-    expect(breakdown.battlePass.tiersGained).toBeGreaterThanOrEqual(2);
+    expect(breakdown.xpEarned).toBeGreaterThan(350);
+    expect(breakdown.battlePass.tiersGained).toBeGreaterThanOrEqual(1);
     expect(breakdown.newlyUnlockedTiers.length).toBe(breakdown.battlePass.tiersGained);
     expect(breakdown.newlyCompletedQuests.length).toBe(6);
     expect(breakdown.newBalances.gold).toBe(STARTER_GOLD_GRANT + breakdown.goldEarned);
@@ -802,9 +827,16 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
       updates++;
     });
 
-    // Top up gems & buy one item in each remaining category (all 8 wardrobe slots!)
-    const session = await profile.startGemCheckout('gems_sovereign', 'all_slots_order');
+    // Top up gems (Emperor Hoard 7000 gems) & buy one item in each remaining category (all 8 wardrobe slots!)
+    const session = await profile.startGemCheckout('gems_emperor', 'all_slots_order');
     await profile.completeGemCheckout(session.sessionId, 'confirm');
+    profile.ledger.credit({
+      itemId: 'test_armory_gold',
+      currency: 'gold',
+      amount: 2000,
+      idempotencyKey: 'test_armory_gold_order',
+      reason: 'Test gold for weapon forge',
+    });
 
     expect(profile.purchaseItem('skin_cyber_vanguard').success).toBe(true);
     expect(profile.purchaseItem('wskin_neon_pulse').success).toBe(true);
@@ -854,8 +886,8 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
     expect(profile.getBalance('gold')).toBe(goldBeforeForge - forgeRes.goldSpent);
     expect(profile.getBalance('gems')).toBe(gemsBeforeForge);
 
-    // Advance BP to 750 XP, then settle a match crossing Tier 5 (850 XP) to verify newlyUnlockedItems
-    profile.addBattlePassXp(750);
+    // Advance BP to 1920 XP, then settle a match crossing Tier 5 (2000 XP) to verify newlyUnlockedItems
+    profile.addBattlePassXp(1920);
     const breakdown = profile.settleMatchRewards(
       {
         won: true,
@@ -871,6 +903,112 @@ describe('ProfileStore — Reactive Subscriptions, Match Settlement & Singleton'
     expect(breakdown.newlyUnlockedItems.map((i) => i.id)).toContain('exp_frost_shatter');
 
     unsub();
+  });
+
+  it('automatically resets Daily quests at 00:00 UTC & Weekly quests on Monday 00:00 UTC without blocking future claims', () => {
+    const storage = createMemoryStorage();
+    const ledger = new CurrencyLedger({ storage });
+    const battlePass = new BattlePassService({ ledger, storage });
+    // Wednesday 2026-06-10 12:00 UTC
+    let mockNow = Date.UTC(2026, 5, 10, 12, 0, 0);
+    const quests = new QuestService({
+      ledger,
+      battlePass,
+      storage,
+      nowProvider: () => mockNow,
+    });
+
+    // Complete & claim daily_first_win and weekly_boss_slayer on Wednesday
+    quests.recordMatchSummary({
+      won: true,
+      damageDealt: 1200,
+      pitfallKills: 0,
+      elementalReactions: 0,
+      highAngleHits: 0,
+      bossDefeated: true,
+    });
+    expect(quests.claimQuest('daily_first_win').success).toBe(true);
+    expect(quests.claimQuest('weekly_boss_slayer').success).toBe(true);
+    // Same-day duplicate claim blocked
+    expect(quests.claimQuest('daily_first_win').error).toBe('QUEST_ALREADY_CLAIMED');
+
+    // Advance to Thursday 2026-06-11 00:05 UTC -> Daily resets, Weekly stays claimed!
+    mockNow = Date.UTC(2026, 5, 11, 0, 5, 0);
+    expect(quests.checkAndResetExpiredQuests(mockNow)).toBe(true);
+    expect(quests.getQuestProgress('daily_first_win')).toMatchObject({
+      current: 0,
+      completed: false,
+      claimed: false,
+    });
+    expect(quests.getQuestProgress('weekly_boss_slayer')).toMatchObject({
+      completed: true,
+      claimed: true,
+    });
+
+    // Re-earning & claiming Daily quest on Day 2 succeeds with new period idempotency key!
+    quests.recordMatchSummary({
+      won: true,
+      damageDealt: 500,
+      pitfallKills: 0,
+      elementalReactions: 0,
+      highAngleHits: 0,
+      bossDefeated: false,
+    });
+    expect(quests.claimQuest('daily_first_win').success).toBe(true);
+
+    // Advance to next Monday 2026-06-15 00:05 UTC -> Both Daily & Weekly reset cleanly!
+    mockNow = Date.UTC(2026, 5, 15, 0, 5, 0);
+    expect(quests.checkAndResetExpiredQuests(mockNow)).toBe(true);
+    expect(quests.getQuestProgress('weekly_boss_slayer')).toMatchObject({
+      current: 0,
+      completed: false,
+      claimed: false,
+    });
+  });
+
+  it('enforces Economy 2.0 mobile store invariants: Apple/Google SKUs, monotonic bonuses, non-exploitable BP, and Restore Purchases', async () => {
+    const storage = createMemoryStorage();
+    const profile = createProfileStore(storage, new TypedEventBus());
+    const bundles = profile.store.getGemBundles();
+
+    // 1. Complete Apple App Store & Google Play Billing SKU metadata on all 6 bundles
+    expect(bundles).toHaveLength(6);
+    for (const b of bundles) {
+      expect(b.appleProductId).toMatch(/^com\.fortressbattle\.gems\./);
+      expect(b.googlePlayProductId).toMatch(/^com\.fortressbattle\.gems\./);
+      expect(b.productType).toBe('consumable');
+      expect(b.priceUsd).toBeGreaterThanOrEqual(0.99);
+    }
+
+    // 2. Strictly monotonic Gems-per-USD across regular packs ($2.99 -> $49.99)
+    const regularPacks = bundles.filter((b) => !b.oneTimeOffer);
+    for (let i = 1; i < regularPacks.length; i++) {
+      const prevRate = (regularPacks[i - 1]!.gems + regularPacks[i - 1]!.bonusGems) / regularPacks[i - 1]!.priceUsd;
+      const curRate = (regularPacks[i]!.gems + regularPacks[i]!.bonusGems) / regularPacks[i]!.priceUsd;
+      expect(curRate).toBeGreaterThan(prevRate);
+    }
+
+    // 3. Battle Pass anti-exploit & Fortnite-style self-funding check
+    const tiers = profile.battlePass.getTiers();
+    const freeGems = tiers
+      .filter((t) => t.freeReward.kind === 'gems')
+      .reduce((s, t) => s + (t.freeReward.amount ?? 0), 0);
+    const premGems = tiers
+      .filter((t) => t.premiumReward.kind === 'gems')
+      .reduce((s, t) => s + (t.premiumReward.amount ?? 0), 0);
+    const passPrice = profile.battlePass.getPremiumPriceGems();
+    // Prevents Day-2 $0 free-roll of Premium Battle Pass
+    expect(STARTER_GEMS_GRANT + freeGems).toBeLessThan(passPrice);
+    // Completing Tier 20 as Premium owner returns 100% of pass price in Gems (ethical retention)
+    expect(freeGems + premGems).toBe(passPrice);
+
+    // 4. Mandatory Restore Purchases works cleanly and verifies prior ledger purchases
+    const s = await profile.startGemCheckout('gems_starter', 'restore_test_order');
+    await profile.completeGemCheckout(s.sessionId, 'confirm');
+    const restoreRes = await profile.restorePurchases();
+    expect(restoreRes.success).toBe(true);
+    expect(restoreRes.restoredCount).toBe(1);
+    expect(restoreRes.restoredItemIds).toContain('gems_starter');
   });
 
   it('recovers gracefully from corrupted storage payloads without crashing', () => {

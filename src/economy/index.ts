@@ -16,11 +16,16 @@ export {
 
 export {
   MockCheckoutProvider,
+  NativeStoreBillingProvider,
+  detectBillingPlatform,
+  type BillingPlatform,
   type CheckoutOutcome,
   type CheckoutResult,
   type CheckoutSession,
   type MockCheckoutProviderOptions,
+  type NativeBillingBridge,
   type PaymentProvider,
+  type RestorePurchasesResult,
 } from './paymentProvider';
 
 export {
@@ -56,11 +61,15 @@ export {
 
 export {
   QuestService,
+  getQuestResetTimers,
+  getUtcDailyPeriodKey,
+  getUtcWeeklyPeriodKey,
   loadDefaultQuestDefinitions,
   type ClaimQuestError,
   type MatchQuestSummary,
   type QuestClaimResult,
   type QuestMetric,
+  type QuestResetTimers,
   type QuestServiceOptions,
   type QuestWithProgress,
 } from './quests';

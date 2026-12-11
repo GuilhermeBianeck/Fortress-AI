@@ -56,8 +56,8 @@ import {
   type WeaponMasteryStat,
 } from '@shared/platformTypes';
 
-export const DEFAULT_STARTER_GOLD = 1400;
-export const DEFAULT_STARTER_GEMS = 350;
+export const DEFAULT_STARTER_GOLD = 500;
+export const DEFAULT_STARTER_GEMS = 150;
 const DEFAULT_OWNED_COSMETICS = [
   'skin_recruit',
   'wskin_default',

@@ -151,10 +151,12 @@ export const COSMETIC_SHOWCASE_ART: Record<string, string> = {
 };
 
 export const GEM_BUNDLE_ART: Record<string, string> = {
+  gems_starter: gemPouchUrl,
   gems_pouch: gemPouchUrl,
   gems_satchel: gemSatchelUrl,
   gems_chest: gemVaultUrl,
   gems_sovereign: gemSovereignUrl,
+  gems_emperor: gemSovereignUrl,
 };
 
 export const BATTLE_MODE_ART = {

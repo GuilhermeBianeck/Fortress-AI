@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Crosshair,
   Flame,
   Gem,
@@ -69,9 +70,33 @@ function renderMetricIcon(metric: QuestMetric): React.ReactNode {
   }
 }
 
+function formatResetCountdown(ms: number): string {
+  const totalMinutes = Math.max(1, Math.ceil(ms / 60_000));
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
 export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, onBack }) => {
   const snapshot = useSyncExternalStore(profileStore.subscribe, profileStore.getSnapshot);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setNowMs(t);
+      profileStore.quests.checkAndResetExpiredQuests(t);
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, [profileStore]);
+
+  const resetTimers = useMemo(
+    () => profileStore.quests.getResetTimers(nowMs),
+    [profileStore, nowMs],
+  );
 
   const quests = useMemo(() => {
     void snapshot.version;
@@ -422,7 +447,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
                     <h2 className="royal-title text-sm uppercase">Daily Decrees</h2>
                   </div>
                   <p className="text-[10px] font-semibold text-[#b8ddf7]">
-                    Fast tactical milestones for daily Gold &amp; BP XP
+                    Resets daily at 00:00 UTC •{' '}
+                    <span className="inline-flex items-center gap-0.5 font-mono font-bold text-[#ffe588]">
+                      <Clock className="h-2.5 w-2.5" />
+                      {formatResetCountdown(resetTimers.nextDailyResetMs)}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -444,7 +473,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({ profileStore, assets, on
                     <h2 className="royal-title text-sm uppercase">Weekly Campaigns</h2>
                   </div>
                   <p className="text-[10px] font-semibold text-[#e6d2a4]">
-                    Grand siege bounties &amp; massive season progression
+                    Resets Monday 00:00 UTC •{' '}
+                    <span className="inline-flex items-center gap-0.5 font-mono font-bold text-[#ffe588]">
+                      <Clock className="h-2.5 w-2.5" />
+                      {formatResetCountdown(resetTimers.nextWeeklyResetMs)}
+                    </span>
                   </p>
                 </div>
               </div>

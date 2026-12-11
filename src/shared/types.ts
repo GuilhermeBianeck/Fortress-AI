@@ -423,6 +423,14 @@ export interface GemBundle {
   bonusGems: number;
   priceUsd: number;
   badge?: string;
+  /** Apple App Store Connect SKU identifier (StoreKit 2). */
+  appleProductId?: string;
+  /** Google Play Console In-App Product SKU identifier (Play Billing Library). */
+  googlePlayProductId?: string;
+  /** Store classification required by Apple Guideline 3.1.1 & Google Play Billing. */
+  productType?: 'consumable' | 'non_consumable';
+  /** Highlighted low-friction introductory pack. */
+  oneTimeOffer?: boolean;
 }
 
 export interface BattlePassReward {
