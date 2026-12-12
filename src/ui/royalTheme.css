@@ -1996,14 +1996,33 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: 0 2px 7px;
   border-bottom: 1px solid rgba(232, 182, 76, 0.3);
 }
 
-.royal-hud-tactical-strip::-webkit-scrollbar {
+.royal-hud-combos-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.royal-combo-label-compact {
   display: none;
+}
+
+.royal-hud-items-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.royal-hud-utility-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .royal-hud-divider {
@@ -2034,7 +2053,7 @@ body,
 }
 
 .royal-hud-ap-track {
-  width: 64px;
+  width: 58px;
   height: 10px;
   overflow: hidden;
   border: 1.5px solid #d9a43d;
@@ -2063,7 +2082,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 30px;
+  min-height: 32px;
   padding: 3px 9px;
   border: 1.5px solid rgba(226, 176, 72, 0.72);
   border-radius: 8px;
@@ -2091,6 +2110,10 @@ body,
     0 0 14px rgba(42, 160, 255, 0.65);
 }
 
+.royal-tactical-chip.is-low-ap {
+  opacity: 0.54;
+}
+
 .royal-tactical-chip:disabled {
   opacity: 0.42;
   cursor: not-allowed;
@@ -2099,7 +2122,8 @@ body,
 .royal-tactical-cost {
   padding: 0 4px;
   border-radius: 4px;
-  background: rgba(5, 14, 28, 0.5);
+  background: rgba(5, 14, 28, 0.55);
+  color: #8af7bf;
   font-size: 10px;
   font-weight: 800;
 }
@@ -2107,22 +2131,29 @@ body,
 .royal-item-slot {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  gap: 1px;
+  width: 52px;
+  height: 38px;
+  padding: 2px 3px 1px;
   flex-shrink: 0;
   border: 1.5px solid rgba(226, 176, 72, 0.78);
   border-radius: 9px;
   background: linear-gradient(180deg, #213965 0%, #0f2040 100%);
   box-shadow: inset 0 1px 0 rgba(255, 246, 206, 0.3), 0 2px 0 #061224;
   cursor: pointer;
-  transition: filter 110ms ease, border-color 110ms ease;
+  transition: filter 110ms ease, border-color 110ms ease, transform 90ms ease;
 }
 
 .royal-item-slot:hover:not(:disabled) {
   filter: brightness(1.18);
   border-color: #ffe58e;
+}
+
+.royal-item-slot:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .royal-item-slot.is-armed {
@@ -2131,15 +2162,54 @@ body,
   box-shadow: 0 0 12px rgba(64, 240, 148, 0.62);
 }
 
+.royal-item-slot.is-low-ap {
+  opacity: 0.52;
+}
+
 .royal-item-slot:disabled {
-  opacity: 0.36;
+  opacity: 0.34;
   cursor: not-allowed;
+}
+
+.royal-item-icon {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.royal-item-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #e9f2ff;
+  letter-spacing: 0.01em;
+}
+
+.royal-item-ap {
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  padding: 0 3px;
+  border: 1px solid rgba(123, 247, 183, 0.55);
+  border-radius: 4px;
+  background: #061529;
+  color: #84f7be;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 12px;
 }
 
 .royal-item-count {
   position: absolute;
   bottom: -4px;
-  right: -4px;
+  right: -3px;
   min-width: 15px;
   padding: 0 3px;
   border: 1px solid #e6b347;
@@ -2148,46 +2218,230 @@ body,
   color: #ffe58f;
   font-size: 9px;
   font-weight: 900;
-  line-height: 13px;
+  line-height: 12px;
   text-align: center;
 }
 
-.royal-pow-chip {
+.royal-utility-slot {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 3px 10px;
-  border: 1.5px solid rgba(204, 170, 96, 0.55);
-  border-radius: 8px;
-  background: #0b1c38;
-  color: #b7cae0;
-  font-family: 'Cinzel', Georgia, serif;
-  font-size: 10px;
-  font-weight: 900;
-  white-space: nowrap;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(226, 176, 72, 0.78);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #213965 0%, #0f2040 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 206, 0.3), 0 2px 0 #061224;
+  color: #ffe394;
   cursor: pointer;
-  transition: filter 110ms ease;
+  transition: filter 110ms ease, border-color 110ms ease;
 }
 
-.royal-pow-chip:disabled {
-  opacity: 0.58;
+.royal-utility-slot:hover {
+  filter: brightness(1.18);
+  border-color: #ffe799;
+}
+
+.royal-utility-slot.is-active {
+  border-color: #7ee3ff;
+  background: linear-gradient(180deg, #2587eb 0%, #114ea8 100%);
+  color: #ffffff;
+}
+
+.royal-arsenal-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, calc(100vw - 16px));
+  max-height: min(440px, 54vh);
+  overflow: hidden;
+  border: 2px solid #e8b84e;
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(62, 152, 255, 0.22) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(22, 46, 88, 0.97) 0%, rgba(12, 27, 58, 0.98) 54%, rgba(6, 15, 34, 0.99) 100%);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 210, 0.5),
+    0 4px 0 #5b3609,
+    0 18px 42px rgba(2, 8, 22, 0.86);
+  color: #fff6dc;
+}
+
+/* Medium compact widths (681px..940px): keep 1-row tactical strip slim by hiding item text labels */
+@media (max-width: 940px) and (min-width: 681px) {
+  .royal-item-slot {
+    width: 35px;
+    height: 33px;
+    padding: 0;
+  }
+  .royal-item-label {
+    display: none;
+  }
+}
+
+.royal-hud-fire-cluster {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Sculpted Heroic POW Ultimate Medallion with Live Liquid Rage Meter */
+.royal-pow-crest {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  min-height: 52px;
+  padding: 5px 10px 9px;
+  flex-shrink: 0;
+  border: 2px solid rgba(228, 178, 78, 0.74);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(76, 144, 240, 0.18) 0%, transparent 62%),
+    linear-gradient(180deg, #172b52 0%, #0c1934 60%, #070f21 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 244, 206, 0.42),
+    inset 0 -2px 0 rgba(78, 48, 10, 0.8),
+    0 3px 0 #4a2c07,
+    0 6px 14px rgba(4, 12, 26, 0.55);
+  color: #e9f2ff;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: filter 110ms ease, border-color 110ms ease, box-shadow 110ms ease, transform 80ms ease;
+}
+
+.royal-pow-crest:hover:not(:disabled) {
+  filter: brightness(1.14);
+  border-color: #ffe388;
+}
+
+.royal-pow-crest:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.royal-pow-crest:disabled {
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
-.royal-pow-chip.is-ready {
-  border-color: #ffde73;
-  background: linear-gradient(180deg, #ea6f1f 0%, #a3330f 100%);
-  color: #fff8dc;
-  box-shadow: 0 0 12px rgba(255, 152, 46, 0.55);
+.royal-pow-liquid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(234, 88, 12, 0.36) 0%,
+    rgba(245, 158, 11, 0.5) 70%,
+    rgba(253, 224, 71, 0.58) 100%
+  );
+  box-shadow: inset -1.5px 0 6px rgba(253, 224, 71, 0.55);
+  pointer-events: none;
+  transition: width 180ms ease;
 }
 
-.royal-pow-chip.is-armed {
-  border-color: #fff7c2;
-  background: linear-gradient(180deg, #ffe574 0%, #de8e12 100%);
-  color: #261302;
-  box-shadow: 0 0 16px rgba(255, 224, 102, 0.8);
-  animation: pulse 1.2s ease-in-out infinite;
+.royal-pow-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.royal-pow-kicker {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #f6d58e;
+}
+
+.royal-pow-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #fff6dc;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.royal-pow-rail {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 3.5px;
+  z-index: 1;
+  height: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(232, 182, 76, 0.42);
+  border-radius: 999px;
+  background: rgba(4, 10, 22, 0.85);
+}
+
+.royal-pow-rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f97316 0%, #facc15 68%, #fef9c3 100%);
+  transition: width 180ms ease;
+}
+
+.royal-pow-crest.is-filling {
+  border-color: #f0b94b;
+}
+
+.royal-pow-crest.is-ready {
+  border-color: #ffea8a;
+  background:
+    radial-gradient(ellipse at 50% 85%, rgba(255, 226, 122, 0.35) 0%, transparent 65%),
+    linear-gradient(180deg, #f97316 0%, #c2410c 54%, #7c2d12 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 251, 225, 0.78),
+    0 3px 0 #571d08,
+    0 0 20px rgba(251, 146, 60, 0.72);
+}
+
+.royal-pow-crest.is-ready .royal-pow-kicker {
+  color: #fff8c8;
+}
+
+.royal-pow-crest.is-armed {
+  border-color: #fffbeb;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 54%, #b45309 100%);
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    0 3px 0 #5c2b06,
+    0 0 24px rgba(253, 224, 71, 0.92);
+  animation: pulse 1.25s ease-in-out infinite;
+}
+
+.royal-pow-crest.is-armed .royal-pow-liquid {
+  opacity: 0;
+}
+
+.royal-pow-crest.is-armed .royal-pow-kicker,
+.royal-pow-crest.is-armed .royal-pow-title {
+  color: #261102;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .royal-hud-main-row {
@@ -2510,6 +2764,17 @@ body,
     0 0 22px rgba(255, 152, 46, 0.82);
 }
 
+.royal-fire-btn.is-pow-armed {
+  border-color: #fff4a6;
+  background:
+    radial-gradient(ellipse at 50% 80%, rgba(254, 240, 138, 0.44) 0%, transparent 62%),
+    linear-gradient(180deg, #ff7c29 0%, #dc2626 52%, #881313 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 251, 225, 0.84),
+    0 3px 0 #5f150e,
+    0 0 24px rgba(251, 191, 36, 0.78);
+}
+
 .royal-fire-btn:disabled {
   background: linear-gradient(180deg, #323c4e 0%, #1c2433 100%);
   border-color: #7c899e;
@@ -2519,8 +2784,8 @@ body,
   cursor: not-allowed;
 }
 
-/* Mobile Portrait (<= 640px) Battle HUD */
-@media (max-width: 640px) {
+/* Mobile Portrait & Narrow Viewports (<= 680px): 100% Zero-Overflow Visible Tactical Grid + POW beside FIRE */
+@media (max-width: 680px) {
   .royal-hud-root {
     padding: max(6px, env(safe-area-inset-top, 0px)) 6px
       max(6px, env(safe-area-inset-bottom, 0px)) 6px;
@@ -2537,58 +2802,142 @@ body,
     padding: 5px 12px;
   }
   .royal-battle-dock {
-    padding: 8px 9px 9px;
-    gap: 7px;
+    padding: 7px 8px 8px;
+    gap: 6px;
+  }
+  .royal-hud-divider-desktop {
+    display: none !important;
   }
   .royal-hud-tactical-strip {
-    gap: 6px;
-    padding-bottom: 6px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ap combos util'
+      'items items items';
+    align-items: center;
+    gap: 6px 5px;
+    padding: 0 0 6px;
+  }
+  .royal-hud-ap-group {
+    grid-area: ap;
+    gap: 4px;
   }
   .royal-hud-ap-track {
-    width: 44px;
+    width: 26px;
+    height: 9px;
+  }
+  .royal-hud-ap-val {
+    min-width: 22px;
+    font-size: 10.5px;
+  }
+  .royal-hud-combos-group {
+    grid-area: combos;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .royal-combo-label-full {
+    display: none;
+  }
+  .royal-combo-label-compact {
+    display: inline;
+  }
+  .royal-tactical-chip {
+    justify-content: center;
+    min-height: 30px;
+    padding: 2px 4px;
+    gap: 3px;
+    font-size: 10.5px;
+  }
+  .royal-tactical-cost {
+    padding: 0 3px;
+    font-size: 9.5px;
+  }
+  .royal-hud-utility-group {
+    grid-area: util;
+    gap: 4px;
+  }
+  .royal-utility-slot {
+    width: 30px;
+    height: 30px;
+  }
+  .royal-hud-items-group {
+    grid-area: items;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+  .royal-item-slot {
+    width: 100%;
+    height: 41px;
+    padding: 3px 2px 2px;
+  }
+  .royal-item-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .royal-item-label {
+    display: block;
+    font-size: 8px;
   }
   .royal-hud-main-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 7px;
+    gap: 6px;
   }
   .royal-weapon-tile {
     max-width: none;
-    min-height: 44px;
+    min-height: 42px;
     padding: 4px 6px;
     gap: 5px;
   }
   .royal-weapon-tile img {
-    width: 30px;
-    height: 22px;
+    width: 28px;
+    height: 21px;
   }
   .royal-aim-cluster {
     padding: 3px 5px;
-    gap: 5px;
+    gap: 4px;
   }
   .royal-ctrl-key {
-    width: 34px;
-    height: 34px;
+    width: 33px;
+    height: 33px;
   }
   .royal-angle-readout {
-    min-width: 38px;
+    min-width: 36px;
     font-size: 12px;
   }
   .royal-hud-power-wrap {
     grid-column: 1 / -1;
   }
   .royal-hud-power-track {
-    height: 26px;
+    height: 25px;
+  }
+  .royal-hud-fire-cluster {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(110px, 35%) minmax(0, 1fr);
+    gap: 7px;
+    width: 100%;
+  }
+  .royal-pow-crest {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 8px 8px;
   }
   .royal-fire-btn {
-    grid-column: 1 / -1;
     width: 100%;
+    min-width: 0;
     min-height: 48px;
-    font-size: 16px;
+    padding: 6px 12px;
+    font-size: 15.5px;
   }
 }
 
-/* Mobile Short Landscape (e.g. 844x390) Battle HUD */
+/* Mobile Short Landscape (e.g. 844x390 & 667x375): Ultra-Slim 1-Row Tactical Ribbon + POW beside FIRE */
 @media (max-height: 500px) and (orientation: landscape) {
   .royal-hud-root {
     padding: 4px max(8px, env(safe-area-inset-right, 0px)) 4px
@@ -2602,23 +2951,84 @@ body,
     gap: 10px;
   }
   .royal-battle-dock {
-    padding: 6px 10px;
+    padding: 5px 9px 6px;
     gap: 5px;
   }
+  .royal-hud-divider-desktop {
+    display: block !important;
+  }
   .royal-hud-tactical-strip {
-    padding-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px 4px;
+  }
+  .royal-hud-combos-group {
+    display: flex;
+    width: auto;
+    gap: 4px;
+  }
+  .royal-combo-label-full {
+    display: none;
+  }
+  .royal-combo-label-compact {
+    display: inline;
+  }
+  .royal-tactical-chip {
+    min-height: 28px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+  }
+  .royal-hud-items-group {
+    display: flex;
+    width: auto;
+    gap: 4px;
+  }
+  .royal-item-slot {
+    width: 32px;
+    height: 30px;
+    padding: 0;
+  }
+  .royal-item-label {
+    display: none;
+  }
+  .royal-utility-slot {
+    width: 30px;
+    height: 30px;
   }
   .royal-hud-main-row {
-    gap: 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .royal-weapon-tile {
+    max-width: 148px;
+    min-height: 44px;
   }
   .royal-hud-power-track {
     height: 22px;
   }
+  .royal-hud-fire-cluster {
+    display: flex;
+    width: auto;
+    gap: 6px;
+  }
+  .royal-pow-crest {
+    width: auto;
+    min-width: 98px;
+    min-height: 44px;
+    padding: 3px 8px 7px;
+  }
+  .royal-pow-title {
+    font-size: 11.5px;
+  }
   .royal-fire-btn {
-    min-width: 124px;
+    width: auto;
+    min-width: 118px;
     min-height: 44px;
     padding: 6px 12px;
-    font-size: 14px;
+    font-size: 13.5px;
   }
 }
 

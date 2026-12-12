@@ -9,8 +9,10 @@ import {
   Flame,
   LogOut,
   Smile,
+  Sparkles,
   Volume2,
   Wind,
+  X,
   Zap,
 } from 'lucide-react';
 import { MAX_POWER, MIN_POWER, WORLD_HEIGHT, WORLD_WIDTH } from '@shared/constants';
@@ -78,6 +80,33 @@ const COMBO_SHORT_LABEL: Record<ComboModifierId, string> = {
   damage_50: '+50%',
   triple_shot: '×3 Shot',
   double_turn: '+Turn',
+};
+
+const COMBO_COMPACT_LABEL: Record<ComboModifierId, string> = {
+  damage_50: '+50%',
+  triple_shot: '×3',
+  double_turn: '+Turn',
+};
+
+const COMBO_SUMMARY: Record<ComboModifierId, string> = {
+  damage_50: 'Boosts next shot damage by +50% (+30 turn delay).',
+  triple_shot: 'Fires 3 rapid shells at 56% damage each (+55 turn delay).',
+  double_turn: 'Grants an immediate bonus turn at 90% damage (+65 turn delay).',
+};
+
+const ITEM_SHORT_LABEL: Record<ItemId, string> = {
+  paper_plane: 'Glider',
+  shield: 'Shield',
+  heal: 'Elixir',
+  wind_reversal: 'Gale',
+  digging_charge: 'Keg',
+  power_boost: 'Pitch',
+};
+
+const ITEM_ARMED_BADGE: Partial<Record<ItemId, string>> = {
+  paper_plane: 'GLIDER TELEPORT',
+  digging_charge: '2× CRATER',
+  power_boost: '+50% FLAME',
 };
 
 const WIND_SEVERITY_STYLES: Record<
@@ -154,6 +183,11 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
 }) => {
   const [emoteOpen, setEmoteOpen] = useState(false);
   const [weaponOpen, setWeaponOpen] = useState(false);
+  const [arsenalGuideOpen, setArsenalGuideOpen] = useState(false);
+  const [tacticalFeedback, setTacticalFeedback] = useState<{
+    text: string;
+    tone: 'pow' | 'armed' | 'info';
+  } | null>(null);
   const [dismissedAdvisoryTurn, setDismissedAdvisoryTurn] = useState<number>(0);
 
   // Pointer capture tracking for interactive Power Bar scrub & FIRE hold button
@@ -161,6 +195,26 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   const powerScrubPointerRef = useRef<number | null>(null);
   const powerScrubCancelledRef = useRef(false);
   const firePointerRef = useRef<number | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showTacticalFeedback = (text: string, tone: 'pow' | 'armed' | 'info' = 'info') => {
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    setTacticalFeedback({ text, tone });
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setTacticalFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 3400);
+  };
 
   const items = getAllItems();
   const combos = getAllComboModifiers();
@@ -205,6 +259,34 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
   }, [state.turnNumber, windAdvisory]);
   const livePower = powerActive ? Math.max(0, Math.min(100, chargingPower)) : 0;
   const shownPowerNum = powerActive ? Math.round(livePower) : Math.round(displayUnit?.lastPower ?? 0);
+
+  const ragePct = displayUnit
+    ? Math.max(0, Math.min(100, Math.round((displayUnit.rage / Math.max(1, displayUnit.maxRage)) * 100)))
+    : 0;
+  const powReady = Boolean(displayUnit && displayUnit.rage >= displayUnit.maxRage);
+  const powArmed = Boolean(displayUnit && displayUnit.ultimateArmed && powReady);
+
+  const armedLoadoutBadges: Array<{ key: string; label: string; isPow?: boolean }> = [];
+  if (displayUnit) {
+    if (powArmed) {
+      armedLoadoutBadges.push({ key: 'pow', label: 'POW 1.55×', isPow: true });
+    }
+    for (const modId of displayUnit.activeModifiers) {
+      armedLoadoutBadges.push({
+        key: `mod_${modId}`,
+        label: COMBO_SHORT_LABEL[modId] ?? modId,
+      });
+    }
+    if (displayUnit.teleportArmed) {
+      armedLoadoutBadges.push({ key: 'item_glider', label: ITEM_ARMED_BADGE.paper_plane! });
+    }
+    if (displayUnit.diggingChargeActive) {
+      armedLoadoutBadges.push({ key: 'item_keg', label: ITEM_ARMED_BADGE.digging_charge! });
+    }
+    if (displayUnit.powerBoostActive) {
+      armedLoadoutBadges.push({ key: 'item_pitch', label: ITEM_ARMED_BADGE.power_boost! });
+    }
+  }
 
   const dockVars = {
     '--battle-hud-art': `url("${battleArt.url('hud')}")`,
@@ -487,9 +569,30 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       {/* =================================================================== */}
       {displayUnit && (
         <div className="royal-battle-dock" data-testid="hud-control-dock">
+          {/* Touch-Friendly Tactical Feedback Pill (POW charging info / Armed confirmation) */}
+          {tacticalFeedback && !powerActive && !arsenalGuideOpen && !weaponOpen && !emoteOpen && (
+            <div className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-[min(460px,calc(100vw-20px))] -translate-x-1/2">
+              <button
+                type="button"
+                data-testid="hud-tactical-feedback"
+                onClick={() => setTacticalFeedback(null)}
+                className={`pointer-events-auto flex w-full items-center justify-center gap-2 rounded-xl border-2 px-3 py-1.5 text-center text-[11px] font-extrabold shadow-[0_8px_22px_rgba(0,0,0,0.62)] backdrop-blur-sm ${
+                  tacticalFeedback.tone === 'pow'
+                    ? 'border-[#ffd966] bg-[#3b1506]/95 text-[#fff4c2]'
+                    : tacticalFeedback.tone === 'armed'
+                      ? 'border-[#7ee3ff] bg-[#0b2548]/95 text-[#eaf7ff]'
+                      : 'border-[#e2b55a] bg-[#0c1e3a]/95 text-[#fff3ce]'
+                }`}
+              >
+                <Flame className="h-3.5 w-3.5 shrink-0 text-[#ffb84d]" />
+                <span className="leading-snug">{tacticalFeedback.text}</span>
+              </button>
+            </div>
+          )}
+
           {/* Floating Emote Wheel Popover */}
           {emoteOpen && (
-            <div className="royal-navy-panel absolute bottom-full right-0 z-30 mb-2 flex items-center gap-1.5 p-1.5">
+            <div className="royal-navy-panel !absolute bottom-full right-0 z-30 mb-2 flex max-w-[calc(100vw-16px)] flex-wrap items-center justify-end gap-1.5 p-1.5">
               {EMOTES.map((em) => (
                 <button
                   key={em}
@@ -508,9 +611,175 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           )}
 
+          {/* Floating Tactical Arsenal & POW Guide Popover (100% Mobile + Desktop Ability Reference & Quick-Cast!) */}
+          {arsenalGuideOpen && (
+            <div
+              data-testid="hud-arsenal-popover"
+              className="royal-arsenal-popover"
+            >
+              <div className="flex items-center justify-between border-b border-[#e8b84e]/35 bg-[#091830] px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#ffd86b]" />
+                  <div>
+                    <div className="font-royal text-xs font-black tracking-wide text-[#fff4cc]">
+                      ROYAL TACTICAL ARSENAL &amp; POW
+                    </div>
+                    <div className="text-[10px] font-bold text-[#9ec5eb]">
+                      All 10 abilities available on Mobile &amp; Desktop • AP: {Math.round(displayUnit.ap)}/{displayUnit.maxAp}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    blurBtn(e);
+                    setArsenalGuideOpen(false);
+                  }}
+                  aria-label="Close Tactical Arsenal Guide"
+                  className="rounded-lg border border-[#e0ae46]/55 bg-[#13294d] p-1 text-[#ffe79e] hover:brightness-125"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5 overflow-y-auto p-2.5 text-left">
+                {/* Section 1: POW Ultimate */}
+                <div className="rounded-xl border border-[#f59e0b]/55 bg-gradient-to-r from-[#2c1407] via-[#1c1326] to-[#0d1e3a] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-royal text-xs font-black text-[#ffe48f]">
+                        <Flame className="h-3.5 w-3.5 shrink-0 text-[#ff9436]" />
+                        <span>POW ULTIMATE • 0 AP</span>
+                        <span className="rounded bg-[#061224]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#ffd466]">
+                          {ragePct}% / 100%
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10.5px] leading-snug text-[#e2ecf9]">
+                        Fills as you land hits (+24%) or absorb enemy fire. At 100%, tap{' '}
+                        <strong className="text-[#ffe48f]">POW</strong> next to{' '}
+                        <strong className="text-[#ff9c8f]">HOLD FIRE</strong> (or press{' '}
+                        <strong className="text-[#ffe48f]">P</strong>) to unleash{' '}
+                        <strong className="text-[#ffd666]">1.55× Damage + 1.45× Mega Crater</strong>!
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!canControl || !powReady}
+                      onClick={(e) => {
+                        blurBtn(e);
+                        onToggleUltimate();
+                        setArsenalGuideOpen(false);
+                      }}
+                      className={`shrink-0 rounded-lg border px-2.5 py-1.5 font-royal text-[10px] font-black ${
+                        powArmed
+                          ? 'border-[#fff7b8] bg-[#eab308] text-[#241102]'
+                          : powReady
+                            ? 'border-[#ffd86b] bg-[#d9480f] text-[#fff8dc]'
+                            : 'border-[#64748b]/45 bg-[#0f1f38] text-[#94a3b8] opacity-65'
+                      }`}
+                    >
+                      {powArmed ? 'ARMED ✓' : powReady ? 'ARM POW' : `${ragePct}%`}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Section 2: 3 AP Combo Modifiers */}
+                <div>
+                  <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-[#f3d691]">
+                    AP Combo Modifiers (Stack with Weapons)
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                    {combos.map((c) => {
+                      const active = displayUnit.activeModifiers.includes(c.id);
+                      const canAfford = active || displayUnit.ap >= c.apCost;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          disabled={!canControl || !canAfford}
+                          onClick={(e) => {
+                            blurBtn(e);
+                            onToggleModifier(c.id);
+                          }}
+                          className={`flex flex-col justify-between rounded-lg border p-2 text-left transition ${
+                            active
+                              ? 'border-[#7ee3ff] bg-[#1455b8]/75 text-white'
+                              : 'border-[#e0ae46]/45 bg-[#0c1e3a] text-[#eef5ff] hover:border-[#ffe28a] disabled:opacity-45'
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between gap-1">
+                            <span className="text-[11px] font-black text-[#fff2c6]">{c.name}</span>
+                            <span className="rounded bg-[#061224] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#7bf7b7]">
+                              {c.apCost} AP
+                            </span>
+                          </div>
+                          <span className="mt-1 text-[10px] leading-tight text-[#bfd4ec]">
+                            {COMBO_SUMMARY[c.id]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section 3: 6 Satchel Supplies */}
+                <div>
+                  <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-[#f3d691]">
+                    Royal Satchel Supplies (Tap Icon on HUD Anytime)
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {items.map((item) => {
+                      const uses = displayUnit.itemUses[item.id] ?? 0;
+                      const armed =
+                        (item.id === 'paper_plane' && displayUnit.teleportArmed) ||
+                        (item.id === 'digging_charge' && displayUnit.diggingChargeActive) ||
+                        (item.id === 'power_boost' && displayUnit.powerBoostActive);
+                      const iconUrl = getAssetUrl(item.icon);
+                      const canUse = canControl && uses > 0 && displayUnit.ap >= item.apCost;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={!canUse}
+                          onClick={(e) => {
+                            blurBtn(e);
+                            onUseItem(item.id);
+                            setArsenalGuideOpen(false);
+                          }}
+                          className={`flex items-start gap-2 rounded-lg border p-2 text-left transition ${
+                            armed
+                              ? 'border-[#7ff7ba] bg-[#0b5c34]/80 text-white'
+                              : 'border-[#e0ae46]/45 bg-[#0c1e3a] text-[#eef5ff] hover:border-[#ffe28a] disabled:opacity-45'
+                          }`}
+                        >
+                          {iconUrl && (
+                            <img src={iconUrl} alt={item.name} className="mt-0.5 h-6 w-6 shrink-0" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate text-[11px] font-black text-[#fff2c6]">
+                                {item.name}
+                              </span>
+                              <span className="shrink-0 rounded bg-[#061224] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#ffe38e]">
+                                {item.apCost} AP • ×{uses}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[10px] leading-tight text-[#bfd4ec]">
+                              {item.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Floating Royal Weapon Armory Popover */}
           {weaponOpen && (
-            <div className="royal-parchment absolute bottom-full left-0 z-30 mb-2 grid max-h-[55vh] w-[min(480px,calc(100vw-20px))] grid-cols-3 gap-1.5 overflow-y-auto p-2.5 sm:grid-cols-4">
+            <div className="royal-parchment !absolute bottom-full left-0 z-30 mb-2 grid max-h-[52vh] w-[min(480px,calc(100vw-16px))] grid-cols-3 gap-1.5 overflow-y-auto p-2.5 sm:grid-cols-4">
               {weapons.map((w) => (
                 <button
                   key={w.id}
@@ -537,7 +806,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           )}
 
-          {/* ROW 1: Compact Tactical Ribbon (AP | Concise Combos | 6 Satchel Items | POW | Emote) */}
+          {/* ROW 1: Zero-Overflow Tactical Deck (AP | 3 Combos | All 6 Satchel Items | Arsenal ? & Emotes) */}
           <div className="royal-hud-tactical-strip">
             {/* Gilded AP Meter */}
             <div className="royal-hud-ap-group">
@@ -551,36 +820,49 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               <span className="royal-hud-ap-val">{Math.round(displayUnit.ap)}</span>
             </div>
 
-            <div className="royal-hud-divider" />
+            <div className="royal-hud-divider royal-hud-divider-desktop" />
 
-            {/* Concise AP Combo Crests (zero word clipping!) */}
-            <div className="flex shrink-0 items-center gap-1">
+            {/* 3 Concise AP Combo Modifiers (100% visible on Mobile & Desktop) */}
+            <div className="royal-hud-combos-group">
               {combos.map((c) => {
                 const active = displayUnit.activeModifiers.includes(c.id);
+                const lacksAp = !active && displayUnit.ap < c.apCost;
                 return (
                   <button
                     key={c.id}
                     type="button"
                     disabled={!canControl}
+                    aria-pressed={active}
                     onClick={(e) => {
                       blurBtn(e);
+                      if (lacksAp) {
+                        showTacticalFeedback(
+                          `${c.name} requires ${c.apCost} AP (${Math.round(displayUnit.ap)} AP remaining this turn).`,
+                          'info',
+                        );
+                        return;
+                      }
                       onToggleModifier(c.id);
+                      if (!active) {
+                        showTacticalFeedback(`${c.name} armed! ${COMBO_SUMMARY[c.id]}`, 'armed');
+                      }
                     }}
                     data-testid={`combo-btn-${c.id}`}
                     title={`${c.name}: ${c.apCost} AP, +${c.turnDelay} Turn Delay`}
-                    className={`royal-tactical-chip ${active ? 'is-active' : ''}`}
+                    className={`royal-tactical-chip ${active ? 'is-active' : ''} ${lacksAp ? 'is-low-ap' : ''}`}
                   >
-                    <span>{COMBO_SHORT_LABEL[c.id] ?? c.name}</span>
+                    <span className="royal-combo-label-full">{COMBO_SHORT_LABEL[c.id] ?? c.name}</span>
+                    <span className="royal-combo-label-compact">{COMBO_COMPACT_LABEL[c.id] ?? c.name}</span>
                     <span className="royal-tactical-cost">{c.apCost}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="royal-hud-divider" />
+            <div className="royal-hud-divider royal-hud-divider-desktop" />
 
-            {/* 6 Royal Satchel Items */}
-            <div className="flex shrink-0 items-center gap-1">
+            {/* All 6 Royal Satchel Items — 100% visible 6-column grid on Mobile Portrait, inline row on Desktop/Landscape */}
+            <div className="royal-hud-items-group">
               {items.map((item) => {
                 const uses = displayUnit.itemUses[item.id] ?? 0;
                 const armed =
@@ -588,58 +870,67 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   (item.id === 'digging_charge' && displayUnit.diggingChargeActive) ||
                   (item.id === 'power_boost' && displayUnit.powerBoostActive);
                 const iconUrl = getAssetUrl(item.icon);
+                const lacksAp = uses > 0 && displayUnit.ap < item.apCost;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    disabled={!canControl || uses <= 0 || displayUnit.ap < item.apCost}
+                    disabled={!canControl || uses <= 0}
                     onClick={(e) => {
                       blurBtn(e);
+                      if (lacksAp) {
+                        showTacticalFeedback(
+                          `${item.name} costs ${item.apCost} AP (${Math.round(displayUnit.ap)} AP remaining).`,
+                          'info',
+                        );
+                        return;
+                      }
                       onUseItem(item.id);
+                      showTacticalFeedback(`${item.name}: ${item.description}`, 'armed');
                     }}
                     data-testid={`item-btn-${item.id}`}
                     title={`${item.name} (${item.apCost} AP, +${item.turnDelay} delay): ${item.description}`}
-                    className={`royal-item-slot ${armed ? 'is-armed' : ''}`}
+                    className={`royal-item-slot ${armed ? 'is-armed' : ''} ${lacksAp ? 'is-low-ap' : ''}`}
                   >
-                    {iconUrl && <img src={iconUrl} alt={item.name} className="h-5 w-5" />}
+                    <span className="royal-item-ap">{item.apCost}</span>
+                    {iconUrl && <img src={iconUrl} alt={item.name} className="royal-item-icon" />}
+                    <span className="royal-item-label">{ITEM_SHORT_LABEL[item.id]}</span>
                     <span className="royal-item-count">{uses}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="royal-hud-divider" />
+            <div className="royal-hud-divider royal-hud-divider-desktop" />
 
-            {/* POW Ultimate Crest & Emote Button */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            {/* Tactical Arsenal Guide (?) & Quick Emotes */}
+            <div className="royal-hud-utility-group">
               <button
                 type="button"
-                disabled={!canControl || displayUnit.rage < displayUnit.maxRage}
                 onClick={(e) => {
                   blurBtn(e);
-                  onToggleUltimate();
+                  setWeaponOpen(false);
+                  setEmoteOpen(false);
+                  setArsenalGuideOpen((o) => !o);
                 }}
-                data-testid="pow-ultimate-btn"
-                className={`royal-pow-chip ${
-                  displayUnit.ultimateArmed
-                    ? 'is-armed'
-                    : displayUnit.rage >= displayUnit.maxRage
-                      ? 'is-ready'
-                      : ''
-                }`}
+                data-testid="ability-guide-toggle"
+                aria-label="Tactical Arsenal & POW Guide"
+                title="Tactical Arsenal & POW Guide — View all abilities & AP costs"
+                className={`royal-utility-slot ${arsenalGuideOpen ? 'is-active' : ''}`}
               >
-                <Flame className="h-3.5 w-3.5 shrink-0" />
-                <span>POW {Math.round(displayUnit.rage)}%</span>
+                <span className="font-royal text-xs font-black leading-none">?</span>
               </button>
 
               <button
                 type="button"
                 onClick={(e) => {
                   blurBtn(e);
+                  setWeaponOpen(false);
+                  setArsenalGuideOpen(false);
                   setEmoteOpen((o) => !o);
                 }}
                 data-testid="emote-wheel-toggle"
-                className="royal-item-slot text-[#ffe394]"
+                className={`royal-utility-slot ${emoteOpen ? 'is-active' : ''}`}
                 title="Quick Emotes"
               >
                 <Smile className="h-4 w-4" />
@@ -647,7 +938,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             </div>
           </div>
 
-          {/* ROW 2: Weapon Crest | Walk & Angle Cluster | Dynamic Royal Power Meter | Ruby FIRE */}
+          {/* ROW 2: Weapon Crest | Walk & Angle Cluster | Dynamic Royal Power Meter | Heroic POW + Ruby FIRE */}
           <div className="royal-hud-main-row">
             {/* Active Weapon Emblem */}
             <button
@@ -655,6 +946,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               disabled={!canControl}
               onClick={(e) => {
                 blurBtn(e);
+                setArsenalGuideOpen(false);
+                setEmoteOpen(false);
                 setWeaponOpen((o) => !o);
               }}
               data-testid="hud-weapon-btn"
@@ -778,7 +1071,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
             {/* HERO DYNAMIC 60 FPS ROYAL POWER METER (Hold FIRE / Space OR Drag Bar!) */}
             <div className="royal-hud-power-wrap min-w-0 flex-1">
               <div className="royal-power-header">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className="font-royal text-[11px] font-black tracking-wider text-[#ffe7a6]">
                     POWER
                   </span>
@@ -788,13 +1081,35 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   >
                     {powerActive ? `${shownPowerNum}%` : displayUnit.lastPower !== null ? `${shownPowerNum}%` : 'READY'}
                   </output>
+
+                  {armedLoadoutBadges.length > 0 && (
+                    <div
+                      className="flex min-w-0 items-center gap-1 overflow-hidden"
+                      data-testid="hud-armed-badges"
+                    >
+                      {armedLoadoutBadges.map((b) => (
+                        <span
+                          key={b.key}
+                          className={`truncate rounded border px-1.5 py-[1px] text-[9px] font-black uppercase tracking-wide ${
+                            b.isPow
+                              ? 'border-[#fff29e] bg-[#d97706] text-[#fffbeb] shadow-[0_0_8px_rgba(251,191,36,0.65)]'
+                              : 'border-[#7ee3ff]/70 bg-[#12489c]/85 text-[#e6f6ff]'
+                          }`}
+                        >
+                          {b.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                <span className="hidden truncate text-[10px] font-semibold text-[#cde3f5] xl:inline">
-                  {powerActive
-                    ? 'Release to Fire • Drag off to Cancel'
-                    : 'Hold FIRE / SPACE • Drag Bar • or Drag King'}
-                </span>
+                {armedLoadoutBadges.length === 0 && (
+                  <span className="hidden truncate text-[10px] font-semibold text-[#cde3f5] xl:inline">
+                    {powerActive
+                      ? 'Release to Fire • Drag off to Cancel'
+                      : 'Hold FIRE / SPACE • Drag Bar • or Drag King'}
+                  </span>
+                )}
 
                 {displayUnit.lastPower !== null && (
                   <span className="royal-power-prev" data-testid="hud-memory-marker-label">
@@ -892,41 +1207,102 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               </div>
             </div>
 
-            {/* Iconic Jeweled Crimson Ruby FIRE Emblem (with full Pointer Capture!) */}
-            <button
-              type="button"
-              disabled={!canControl}
-              onPointerDown={(e) => {
-                if (!canControl) return;
-                e.preventDefault();
-                firePointerRef.current = e.pointerId;
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                onChargeStart();
-              }}
-              onPointerUp={(e) => {
-                if (firePointerRef.current !== e.pointerId) return;
-                firePointerRef.current = null;
-                e.preventDefault();
-                onChargeRelease();
-              }}
-              onPointerCancel={(e) => {
-                if (firePointerRef.current !== e.pointerId) return;
-                firePointerRef.current = null;
-                onChargeRelease();
-              }}
-              onClick={blurBtn}
-              data-testid="hud-fire-btn"
-              className={`royal-fire-btn ${isCharging ? 'is-charging' : ''}`}
-            >
-              <Zap className="h-4 w-4 shrink-0 fill-current text-[#ffdf87]" />
-              <span>
-                {isCharging
-                  ? `RELEASE ${Math.round(livePower)}`
-                  : canControl
-                    ? 'HOLD FIRE'
-                    : 'WAIT...'}
-              </span>
-            </button>
+            {/* PRIMARY COMBAT TRIGGER CLUSTER: Always-Visible Heroic POW Medallion + Jeweled Ruby FIRE */}
+            <div className="royal-hud-fire-cluster">
+              <button
+                type="button"
+                disabled={!canControl}
+                aria-pressed={powArmed}
+                data-pow-state={powArmed ? 'armed' : powReady ? 'ready' : 'charging'}
+                onClick={(e) => {
+                  blurBtn(e);
+                  if (!powReady) {
+                    showTacticalFeedback(
+                      `POW Ultimate (${ragePct}% / 100%): Deal or take damage to fill Rage — costs 0 AP for 1.55× Damage & Mega Crater!`,
+                      'pow',
+                    );
+                    return;
+                  }
+                  const willArm = !displayUnit.ultimateArmed;
+                  onToggleUltimate();
+                  if (willArm) {
+                    showTacticalFeedback(
+                      'POW ULTIMATE ARMED! Next shot unleashes 1.55× Damage & 1.45× Mega Crater (0 AP)!',
+                      'pow',
+                    );
+                  }
+                }}
+                data-testid="pow-ultimate-btn"
+                title={
+                  powArmed
+                    ? 'POW Ultimate ARMED (1.55× Damage, 1.45× Crater) — Tap or press P to disarm'
+                    : powReady
+                      ? 'POW Ultimate READY (0 AP)! Tap or press P to supercharge your next shot!'
+                      : `POW Ultimate charging (${ragePct}% / 100%) — Deal or take damage to fill`
+                }
+                className={`royal-pow-crest ${
+                  powArmed ? 'is-armed' : powReady ? 'is-ready' : ragePct > 0 ? 'is-filling' : ''
+                }`}
+              >
+                <span className="royal-pow-liquid" style={{ width: `${ragePct}%` }} />
+                <span className="royal-pow-content">
+                  <span className="royal-pow-kicker">
+                    {powArmed ? '1.55× ARMED' : powReady ? '0 AP • TAP!' : 'ULTIMATE'}
+                  </span>
+                  <span className="royal-pow-title">
+                    <Flame className="h-3.5 w-3.5 shrink-0" />
+                    <span>{powArmed ? 'POW ON' : powReady ? 'POW!' : `POW ${ragePct}%`}</span>
+                  </span>
+                </span>
+                <span className="royal-pow-rail">
+                  <span className="royal-pow-rail-fill" style={{ width: `${ragePct}%` }} />
+                </span>
+              </button>
+
+              {/* Iconic Jeweled Crimson Ruby FIRE Emblem (with full Pointer Capture!) */}
+              <button
+                type="button"
+                disabled={!canControl}
+                onPointerDown={(e) => {
+                  if (!canControl) return;
+                  e.preventDefault();
+                  firePointerRef.current = e.pointerId;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  onChargeStart();
+                }}
+                onPointerUp={(e) => {
+                  if (firePointerRef.current !== e.pointerId) return;
+                  firePointerRef.current = null;
+                  e.preventDefault();
+                  onChargeRelease();
+                }}
+                onPointerCancel={(e) => {
+                  if (firePointerRef.current !== e.pointerId) return;
+                  firePointerRef.current = null;
+                  onChargeRelease();
+                }}
+                onClick={blurBtn}
+                data-testid="hud-fire-btn"
+                className={`royal-fire-btn ${isCharging ? 'is-charging' : ''} ${
+                  powArmed ? 'is-pow-armed' : ''
+                }`}
+              >
+                {powArmed ? (
+                  <Flame className="h-4 w-4 shrink-0 fill-current text-[#fff29e]" />
+                ) : (
+                  <Zap className="h-4 w-4 shrink-0 fill-current text-[#ffdf87]" />
+                )}
+                <span>
+                  {isCharging
+                    ? `RELEASE ${Math.round(livePower)}`
+                    : !canControl
+                      ? 'WAIT...'
+                      : powArmed
+                        ? 'FIRE POW!'
+                        : 'HOLD FIRE'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       )}

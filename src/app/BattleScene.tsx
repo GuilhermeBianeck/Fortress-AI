@@ -86,6 +86,7 @@ declare global {
       getActiveUnitScreenPos: () => { x: number; y: number } | null;
       getAimPreview: () => AimDragPreview | null;
       executeCommand: (cmd: GameCommand) => void;
+      setActiveUnitRage?: (rage: number) => void;
       forceBossPhase2: () => void;
       forcePlayerWin: () => void;
       forcePlayerDefeat: () => void;
@@ -371,19 +372,11 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     engineRef.current = engine;
     settledRef.current = false;
     firstShotTrackedRef.current = false;
+    let disposed = false;
     storyUsedItemCountRef.current = 0;
     storyUsedModCountRef.current = 0;
     scoutIndexRef.current = 0;
     clearFinisherTimers();
-    setStoryUsedItemCount(0);
-    setStoryUsedModCount(0);
-    setPostMatchRewards(null);
-    setStoryResult(null);
-    setBattleReview(null);
-    setScoutingTargetName(null);
-    setPostMatchOpen(false);
-    setFinisherSkipVisible(false);
-    cancelAllActiveInputs();
 
     const perfTracker = new MatchPerformanceTracker();
     const detachPerfTracker = perfTracker.attachEngine(engine);
@@ -717,7 +710,19 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
       });
     }
 
-    setHudState(structuredClone(engine.state));
+    queueMicrotask(() => {
+      if (disposed) return;
+      setStoryUsedItemCount(0);
+      setStoryUsedModCount(0);
+      setPostMatchRewards(null);
+      setStoryResult(null);
+      setBattleReview(null);
+      setScoutingTargetName(null);
+      setPostMatchOpen(false);
+      setFinisherSkipVisible(false);
+      cancelAllActiveInputs();
+      setHudState(structuredClone(engine.state));
+    });
 
     // Expose QA hooks ONLY in local dev or explicit E2E test builds — NEVER in production bundles!
     if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_E2E_HOOKS === 'true') {
@@ -735,6 +740,17 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
         },
         getAimPreview: () => (aimPreviewRef.current ? { ...aimPreviewRef.current } : null),
         executeCommand: (cmd) => dispatchCommand(cmd),
+        setActiveUnitRage: (rage: number) => {
+          const active = engine.getActiveUnit();
+          if (active) {
+            active.rage = Math.max(0, Math.min(active.maxRage, rage));
+            if (active.rage < active.maxRage) {
+              active.ultimateArmed = false;
+            }
+            engine.state.turnTimerSec = Math.max(engine.state.turnTimerSec, 15);
+            setHudState(structuredClone(engine.state));
+          }
+        },
         forceBossPhase2: () => {
           const boss = engine.state.units.find((u) => u.isBoss);
           if (boss && boss.alive) {
@@ -1025,6 +1041,7 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
     }
 
     return () => {
+      disposed = true;
       clearFinisherTimers();
       delete window.__FORTRESS_DEBUG__;
       offTurnStarted();
@@ -1599,6 +1616,28 @@ export const BattleScene: React.FC<BattleSceneProps> = ({
           kbAngleDirRef.current = -1;
           angleAccumDegRef.current = 0;
           dispatchCommand({ type: 'AIM', unitId: active.id, angleDeg: active.aimAngleDeg - 1 });
+        }
+      } else if (e.code === 'KeyP' || e.code === 'KeyR') {
+        e.preventDefault();
+        if (!e.repeat && active.rage >= active.maxRage) {
+          dispatchCommand({
+            type: 'ARM_ULTIMATE',
+            unitId: active.id,
+            armed: !active.ultimateArmed,
+          });
+        }
+      } else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
+        e.preventDefault();
+        if (!e.repeat) {
+          const modMap: Record<string, ComboModifierId> = {
+            Digit1: 'damage_50',
+            Digit2: 'triple_shot',
+            Digit3: 'double_turn',
+          };
+          const modId = modMap[e.code];
+          if (modId) {
+            dispatchCommand({ type: 'TOGGLE_MODIFIER', unitId: active.id, modifierId: modId });
+          }
         }
       } else if (e.code === 'Space') {
         e.preventDefault();
